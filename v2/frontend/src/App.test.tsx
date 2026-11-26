@@ -266,16 +266,16 @@ describe('V2 workbench', () => {
     expect(screen.getByText('（覆盖 3/4 行）')).toBeInTheDocument()
     // #435 Phase 2：正式产物在时间线以紧凑台账行呈现。
     expect(screen.getByText('日志类型提取完成').closest('article')).toHaveClass('ledger-row')
-    expect(screen.getByRole('button', { name: '查看产物' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '下载产物' })).toBeInTheDocument()
-    // 批准图稿按钮行：全部操作按钮同属单行容器，不竖排分行。
-    const actionsRow = screen.getByRole('button', { name: '查看产物' }).closest('.lcr-actions-row')
-    expect(actionsRow).not.toBeNull()
-    for (const name of ['下载产物', '导出入口规则', '申请加入知识库', '标准字段映射', '提取字段枚举值']) {
-      expect(screen.getByText(name).closest('.lcr-actions-row')).toBe(actionsRow)
+    // #472 J3：分类卡恰一个主操作（默认下一步=标准字段映射），其余低频动作收进「···」次级区。
+    expect(screen.getByRole('button', { name: '标准字段映射' })).toHaveClass('button-primary')
+    expect(screen.queryByRole('button', { name: '查看产物' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+    const menu = screen.getByRole('menu', { name: '更多操作' })
+    for (const name of ['查看产物', '下载产物', '导出入口规则', '申请加入知识库', '提取字段枚举值']) {
+      expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument()
     }
     expect(screen.queryByText('raw secret')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '申请加入知识库' }))
+    fireEvent.click(within(menu).getByRole('menuitem', { name: '申请加入知识库' }))
     await waitFor(() => expect(api.submitLogKnowledge).toHaveBeenCalledWith('a1'))
   })
   it('exports entry rules directly to a downloaded file without the inline form', async () => {
@@ -293,7 +293,8 @@ describe('V2 workbench', () => {
     vi.mocked(api.run).mockImplementation(async id => id === 'export-run' ? { id, status: 'succeeded' } : { id, status: 'queued' })
     vi.mocked(api.mappingDownload).mockResolvedValue({ name: 'entry_rules.txt', blob: new Blob(['entry rules text']) })
     renderApp()
-    fireEvent.click(await screen.findByRole('button', { name: '导出入口规则' }))
+    fireEvent.click(await screen.findByRole('button', { name: '更多操作' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '导出入口规则' }))
     await waitFor(() => expect(saveDownload).toHaveBeenCalledWith({ name: 'entry_rules.txt', blob: expect.any(Blob) }))
     expect(api.operation).toHaveBeenCalledWith('conv-1', expect.objectContaining({
       step: expect.objectContaining({ type: 'export', source_ref: 'session.log_classification.entry_rules' }),
@@ -323,9 +324,11 @@ describe('V2 workbench', () => {
     vi.mocked(api.operation).mockResolvedValue({ task: { id: 'export-task', status: 'queued' }, run: { id: 'export-run', status: 'queued' } })
     vi.mocked(api.run).mockResolvedValue({ id: 'export-run', status: 'failed', error_message: '规则导出失败：来源已过期' })
     renderApp()
-    fireEvent.click(await screen.findByRole('button', { name: '导出入口规则' }))
+    fireEvent.click(await screen.findByRole('button', { name: '更多操作' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '导出入口规则' }))
     expect(await screen.findByText('规则导出失败：来源已过期')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('button', { name: '导出入口规则' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: '导出入口规则' })).toBeEnabled())
     expect(api.mappingDownload).not.toHaveBeenCalled()
   })
   it('guides to field mapping instead of queueing a doomed export when the session lacks mapping', async () => {
@@ -341,10 +344,12 @@ describe('V2 workbench', () => {
       analysis: {}, coverage: {},
     }, total_lines: 0, submission_eligible: false })
     renderApp()
-    fireEvent.click(await screen.findByRole('button', { name: '导出入口规则' }))
+    fireEvent.click(await screen.findByRole('button', { name: '更多操作' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '导出入口规则' }))
     expect(await screen.findByText('导出入口规则需要数据源产品/厂商：请先完成「标准字段映射」后重试。')).toBeInTheDocument()
     expect(api.operation).not.toHaveBeenCalled()
-    await waitFor(() => expect(screen.getByRole('button', { name: '导出入口规则' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+    await waitFor(() => expect(screen.getByRole('menuitem', { name: '导出入口规则' })).toBeEnabled())
   })
   it('keeps the conversation usable and retries a failed classification read', async () => {
     vi.mocked(api.conversation).mockResolvedValue({
@@ -371,9 +376,11 @@ describe('V2 workbench', () => {
     renderApp()
     expect(await screen.findByText('历史结果，可查看和下载。')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '历史类型' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '查看产物' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '下载产物' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '申请加入知识库' })).not.toBeInTheDocument()
+    // 无映射资格的历史卡：主操作回落为查看产物，下载进「···」次级区。
+    expect(screen.getByRole('button', { name: '查看产物' })).toHaveClass('button-primary')
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+    expect(screen.getByRole('menuitem', { name: '下载产物' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: '申请加入知识库' })).not.toBeInTheDocument()
   })
   it('discards a classification read completed after switching identity', async () => {
     const user = { id: 'u1', display_name: '测试用户', role: 'user' }

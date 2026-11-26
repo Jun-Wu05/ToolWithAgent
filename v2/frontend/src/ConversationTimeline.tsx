@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Artifact, type Conversation, type EnumPreview, type FieldChangeSummary, type FieldMappingArtifact, type FileRecord, type Message, type Run, type RunEvent, type Suggestion } from './api'
 import { businessName, phaseName, pipelineStageName, pipelineErrorName } from './BusinessWorkspace'
-import { StatusText } from './VisualPrimitives'
+import { ResultCard, StatusText } from './VisualPrimitives'
 
 const statusName: Record<string, string> = {
   queued: '排队中', pending: '排队中', running: '运行中', succeeded: '已完成',
@@ -120,7 +120,12 @@ export function FileRow({ file, actions }: { file: FileRecord; actions: Timeline
   const parseEligible = actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.parse_status === 'succeeded' && ['txt', 'log', 'json', 'jsonl', 'csv', 'xlsx'].includes(suffix)
   const mappingEligible = actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.mapping_eligible
   const source = { id: file.id, kind: 'file' as const, label: file.name }
-  return <div className="file-row"><span className="file-icon">▤</span><div className="file-main"><strong>{file.name}</strong><small>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</small>{parseEligible && <div className="file-actions"><label>分类特征字段（可选）<input aria-label={file.name + ' 分类特征字段'} placeholder="自动识别" value={actions.featureFields[file.id] || ''} onChange={event => actions.onFeatureField(file.id, event.target.value)} disabled={!!actions.actionBusy} /></label><button className="button-secondary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button></div>}{mappingEligible && <><button className="button-secondary mapping-entry" onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>{actions.mappingForm(source)}</>}</div><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} className="file-status" /></div>
+  return <ResultCard className="file-row" title={file.name}
+    meta={<><span className="file-icon" aria-hidden="true">▤</span><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
+    actions={<>{parseEligible && <button className="button-primary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button>}{mappingEligible && <button className="button-secondary mapping-entry" onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>}</>}>
+    {parseEligible && <div className="file-actions"><label>分类特征字段（可选）<input aria-label={file.name + ' 分类特征字段'} placeholder="自动识别" value={actions.featureFields[file.id] || ''} onChange={event => actions.onFeatureField(file.id, event.target.value)} disabled={!!actions.actionBusy} /></label></div>}
+    {mappingEligible && actions.mappingForm(source)}
+  </ResultCard>
 }
 
 /** 操作记录卡：还原用户真实提交的业务动作与参数，不以用户口吻伪造文本；身份与时间由轮次头统一提供（#472）。 */
@@ -167,20 +172,22 @@ function EnumPreviewCard({ fileId, actions }: { fileId: string; actions: Timelin
   const toggleSort = (column: string) => { setSort(sort === column ? '-' + column : sort === '-' + column ? '' : column); setPage(1) }
   const resetSelection = (name: string) => { setSheet(name); setPage(1); setQuery(''); setSort('') }
   return <>
-  <section className="result-card enum-result" aria-label="枚举映射预览">
-    <div className="enum-result-heading"><strong>枚举映射预览</strong><span>{result.current ? '● 待填充' : '历史预览'}</span></div>
+  <ResultCard className="enum-result" label="枚举映射预览" title="枚举映射预览" meta={<span className={result.current ? 'enum-result-state' : ''}>{result.current ? '● 待填充' : '历史预览'}</span>}
+    actions={result.current && actions.canOperate && actions.onStartFill ? <button className="button-primary" onClick={() => actions.onStartFill?.(fileId)}>开始填充</button> : undefined}>
     <p className="enum-result-meta">附件：{result.name} · 本次上传 {result.sheets.length} 个工作表 · 共 {result.sheets.reduce((total, item) => total + item.count, 0)} 条规则</p>
     <div role="tablist" aria-label="工作表">{result.sheets.map(item => <button type="button" role="tab" aria-selected={view.name === item.name} key={item.name} className="button-text" onClick={() => resetSelection(item.name)}>{item.name} {item.count}</button>)}</div>
     {open && <input aria-label="搜索全部映射" placeholder="搜索全部映射" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} />}
     <div className="enum-result-scroll"><table><thead><tr>{columns.map(name => <th key={name} scope="col" aria-sort={sort === name ? 'ascending' : sort === '-' + name ? 'descending' : 'none'}><button type="button" onClick={() => toggleSort(name)} aria-label={'按' + name + '排序'}>{name}{sort === name ? ' ↑' : sort === '-' + name ? ' ↓' : ''}</button></th>)}</tr></thead><tbody>{view.rows.map((row, index) => <tr key={(view.page - 1) * view.size + index}><td>{row['目标字段']}</td><td>{row['原始值']}</td><td>{row['映射值']}</td><td>{row.mappingType === 'REGULAR' ? '正则' : '相等'}</td></tr>)}</tbody></table></div>
-    <div className="enum-result-footer"><span>{open ? `共 ${view.total} 条` : `显示前 ${view.rows.length} 条，共 ${view.total} 条`}</span><div>{open && lastPage > 1 && <><button className="button-text" disabled={view.page <= 1} onClick={() => setPage(page - 1)}>上一页</button><span>{view.page} / {lastPage}</span><button className="button-text" disabled={view.page >= lastPage} onClick={() => setPage(page + 1)}>下一页</button></>}{(view.total > 5 || result.sheets.some(item => item.count > 5)) && <button className="button-text" onClick={() => { setOpen(!open); setPage(1) }}>{open ? '收起' : '查看全部'}</button>}{result.current && actions.canOperate && actions.onStartFill && <button className="button-secondary" onClick={() => actions.onStartFill?.(fileId)}>开始填充</button>}</div></div>
-  </section>
+    <div className="enum-result-footer"><span>{open ? `共 ${view.total} 条` : `显示前 ${view.rows.length} 条，共 ${view.total} 条`}</span><div>{open && lastPage > 1 && <><button className="button-text" disabled={view.page <= 1} onClick={() => setPage(page - 1)}>上一页</button><span>{view.page} / {lastPage}</span><button className="button-text" disabled={view.page >= lastPage} onClick={() => setPage(page + 1)}>下一页</button></>}{(view.total > 5 || result.sheets.some(item => item.count > 5)) && <button className="button-text" onClick={() => { setOpen(!open); setPage(1) }}>{open ? '收起' : '查看全部'}</button>}</div></div>
+  </ResultCard>
   {result.current && actions.fillForm && actions.fillForm(fileId)}
   </>
 }
 
 function FieldChangeCard({ change, actions }: { change: FieldChangeSummary; actions: TimelineActions }) {
-  return <article className="result-card"><strong>字段变更</strong><p>{{ ready: '待选择与应用', applying: '正在应用', applied: '已应用，可查看或撤销本次变更', undone: '已撤销，历史版本保留', cancelled: '已取消' }[change.status] || change.status}</p><button className="button-secondary" onClick={() => actions.onOpenFieldChanges(change.run_id)}>查看变更</button></article>
+  return <ResultCard title="字段变更" actions={<button className="button-primary" onClick={() => actions.onOpenFieldChanges(change.run_id)}>查看变更</button>}>
+    <p>{{ ready: '待选择与应用', applying: '正在应用', applied: '已应用，可查看或撤销本次变更', undone: '已撤销，历史版本保留', cancelled: '已取消' }[change.status] || change.status}</p>
+  </ResultCard>
 }
 
 export type StepLine = { label: string; detail: string; failed: boolean }

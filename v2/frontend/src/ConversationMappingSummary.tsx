@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type ApiError, type FieldMappingArtifact, type MappingCandidates, type MappingConflict, type MappingDraft, type MappingDraftSummary, type MappingProposal, type MappingStatus, type MappingView, type StandardField } from './api'
 import { StandardFieldPicker } from './StandardFieldPicker'
 import { MappingDialog } from './MappingDialog'
+import { ResultCard } from './VisualPrimitives'
 
 const labels: Record<MappingStatus, string> = { matched: '映射成功', unmatched: '未匹配', parse_error: '解析异常' }
 const summaryLimit = 8
@@ -143,16 +144,15 @@ export function MappingSummaryCard({ artifact, draftId, draftSummary, editable =
   // #461：卡片标题与摘要跟随输入意图——填充产物（operation 元数据）不再冒充「标准字段映射」。
   const fillTitle = artifact.operation === 'enum_fill' ? '枚举值填充完成' : artifact.operation === 'threat_fill' ? '威胁类型填充完成' : null
   // #465 三层分工：填充卡自足承载操作——无映射表格、无行内编辑、无草稿区、无后续处理入口，
-  // 只留标题 + 目标字段摘要 + 下载配置 / 在结果工作区打开。
-  if (fillTitle) return <article className="result-card mapping-summary-card" id={'mapping-' + artifact.id}>
-    <div className="result-heading"><strong>{fillTitle}</strong><span>{readableTime(artifact.created_at)}</span></div>
+  // 只留标题 + 目标字段摘要 + 单一主操作（默认先在结果工作区复核，无入口时下载配置即主操作）。
+  if (fillTitle) return <ResultCard className="mapping-summary-card" id={'mapping-' + artifact.id} title={fillTitle} meta={readableTime(artifact.created_at)}
+    actions={<>{onOpenDrawer && <button className="button-primary" onClick={onOpenDrawer}>在结果工作区打开</button>}<button className={onOpenDrawer ? 'button-secondary' : 'button-primary'} onClick={onDownload} disabled={downloading}>{downloading ? '下载中…' : '下载配置'}</button></>}>
     <p>{artifact.target_fields?.length ? <>目标字段 {artifact.target_fields.join('、')} · </> : null}填充已写入当前配置。</p>
     {!artifact.current && <p className="mapping-warning">结果已过期，可查看和下载历史配置。</p>}
-    <div className="mapping-actions"><button className="button-secondary" onClick={onDownload} disabled={downloading}>{downloading ? '下载中…' : '下载配置'}</button>{onOpenDrawer && <button className="button-secondary" onClick={onOpenDrawer}>在结果工作区打开</button>}</div>
     {downloadError && <p className="mapping-error" role="alert">{downloadError}</p>}
-  </article>
-  return <article className="result-card mapping-summary-card" id={'mapping-' + artifact.id}>
-    <div className="result-heading"><strong>标准字段映射完成</strong><span>{readableTime(artifact.created_at)}</span></div>
+  </ResultCard>
+  return <ResultCard className="mapping-summary-card" id={'mapping-' + artifact.id} title="标准字段映射完成" meta={readableTime(artifact.created_at)}
+    actions={<><button className="button-primary" onClick={onOpenFull} disabled={saving || !!pendingEdit || !!scope}>查看完整结果</button>{editable && artifact.current && !editing && <button className="button-secondary" onClick={() => setEditing(true)} disabled={saving || !!pendingEdit || !!scope}>行内调整</button>}{editing && <button className="button-secondary" onClick={() => { setEditing(false); setCatalog([]) }} disabled={saving || !!pendingEdit || !!scope}>结束调整</button>}{onOpenDrawer && <button className="button-secondary" onClick={onOpenDrawer} disabled={saving || !!pendingEdit || !!scope}>后续处理</button>}<button className="button-secondary" onClick={onDownload} disabled={downloading || saving || !!pendingEdit || !!scope}>{downloading ? '下载中…' : '下载配置'}</button></>}>
     <p>{artifact.summary.rule_count} 条子规则，{artifact.summary.field_count} 个字段 · 映射成功 {artifact.summary.matched_count} · 未匹配 {artifact.summary.unmatched_count} · 解析异常 {artifact.summary.parse_error_count}</p>
     {(artifact.summary.uncertain_annotation_count || 0) > 0 && <p className="mapping-warning">待人工确认：{artifact.summary.uncertain_annotation_count} 条事件名称标注。</p>}
     {artifact.summary.warning_codes?.includes('threat_chain_warning') && <p className="mapping-warning">威胁类型处理有提醒，请查看结果。</p>}
@@ -167,12 +167,11 @@ export function MappingSummaryCard({ artifact, draftId, draftSummary, editable =
     </section>}
     {editError && <div className="mapping-error" role="alert"><span>{editError}</span>{pendingEdit && !revisionConflict && <button className="button-secondary" onClick={() => void save(pendingEdit.operation_key, pendingEdit.proposal)} disabled={saving}>重试保存</button>}{mappingDraft && <button className="button-secondary" onClick={() => setReload(reload + 1)} disabled={saving}>重新加载草稿{pendingEdit ? '（放弃未保存选择）' : ''}</button>}</div>}
     {downloadError && <p className="mapping-error" role="alert">{downloadError}</p>}
-    <div className="mapping-actions"><button className="button-secondary" onClick={onOpenFull} disabled={saving || !!pendingEdit || !!scope}>查看完整结果</button>{onOpenDrawer && <button className="button-secondary" onClick={onOpenDrawer} disabled={saving || !!pendingEdit || !!scope}>后续处理</button>}{editable && artifact.current && !editing && <button className="button-secondary" onClick={() => setEditing(true)} disabled={saving || !!pendingEdit || !!scope}>行内调整</button>}{editing && <button className="button-secondary" onClick={() => { setEditing(false); setCatalog([]) }} disabled={saving || !!pendingEdit || !!scope}>结束调整</button>}<button className="button-secondary" onClick={onDownload} disabled={downloading || saving || !!pendingEdit || !!scope}>{downloading ? '下载中…' : '下载配置'}</button></div>
     {scope && <MappingDialog title={scope.kind === 'replacement' ? '确认替换映射' : '是否联动相同字段'} onClose={cancelScope}>
       {scope.kind === 'replacement' ? <p>标准字段“{scope.proposal.standard_field}”已被“{scope.occupied_by}”占用。确认后取消原占用者的映射，并改为“{scope.proposal.source_path}”。</p> : <p>当前子规则已自动保存。可选择其他完整路径相同的字段一并修改；默认只保留当前子规则。</p>}
       <p className="mono">{scope.proposal.source_path}</p><div className="mapping-link-list">{scope.candidates.items.map(item => <label key={item.sub_rule_id}><input type="checkbox" aria-label={'联动 ' + item.name} disabled={saving || !item.selectable || revisionConflict} checked={scope.proposal.linked_sub_rule_ids.includes(item.sub_rule_id)} onChange={event => setScope({ ...scope, key: crypto.randomUUID(), proposal: { ...scope.proposal, linked_sub_rule_ids: event.target.checked ? [...scope.proposal.linked_sub_rule_ids, item.sub_rule_id] : scope.proposal.linked_sub_rule_ids.filter(id => id !== item.sub_rule_id) } })} /><span>{item.name}<small>当前：{item.current_standard_field || '未映射'} · 样例：{item.samples.join('、') || '无非空样例'}</small>{!item.selectable && <small className="mapping-warning">{item.disabled_reason === 'mapping_source_not_editable' || !item.conflict_source_path ? '该字段不能修改，不能联动。' : '目标已被 ' + item.conflict_source_path + ' 占用，不能联动。'}</small>}</span></label>)}</div>
       {editError && <p className="mapping-error" role="alert">{editError}</p>}
       <div className="mapping-actions"><button className="button-text" data-dialog-cancel onClick={cancelScope} disabled={saving}>{scope.kind === 'replacement' ? '取消替换' : '仅保留当前子规则'}</button><button className="button-text" onClick={() => void confirmScope()} disabled={saving || revisionConflict}>{scope.kind === 'replacement' ? '确认替换并保存' : '保存所选联动'}</button></div>
     </MappingDialog>}
-  </article>
+  </ResultCard>
 }
