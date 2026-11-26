@@ -36,6 +36,41 @@ export function TaskHintBar({ state, status, title, description, children }: {
   </section>
 }
 
+/** 统一结果卡外壳（#472 C2）：标题/摘要/预览/操作区四段一体；标题统一为卡片内唯一 h3，不再混用 strong/h4。 */
+export function ResultCard({ id, className = '', title, meta, actions, children }: {
+  id?: string; className?: string; title: ReactNode; meta?: ReactNode
+  actions?: ReactNode; children?: ReactNode
+}) {
+  return <article className={'result-card' + (className ? ' ' + className : '')} id={id}>
+    <div className="result-card-head"><h3 className="result-card-title">{title}</h3>{meta != null && <div className="result-card-meta">{meta}</div>}</div>
+    {children}
+    {actions != null && <div className="result-card-actions">{actions}</div>}
+  </article>
+}
+
+export type OverflowItem = { key: string; label: string; onSelect: () => void; disabled?: boolean }
+
+/** 「···」次级操作区（#472 J3）：低频动作收进溢出菜单，每张结果卡的操作区至多一个主操作。 */
+export function OverflowMenu({ items, label = '更多操作' }: { items: OverflowItem[]; label?: string }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
+    const keyboard = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false) } }
+    document.addEventListener('mousedown', outside)
+    document.addEventListener('keydown', keyboard)
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', keyboard) }
+  }, [open])
+  if (!items.length) return null
+  return <div className="overflow-menu" ref={root}>
+    <button type="button" className="button-secondary overflow-toggle" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>···</button>
+    {open && <div className="overflow-list" role="menu" aria-label={label}>
+      {items.map(item => <button key={item.key} type="button" role="menuitem" className="overflow-item" disabled={item.disabled} onClick={() => { setOpen(false); item.onSelect() }}>{item.label}</button>)}
+    </div>}
+  </div>
+}
+
 export function fmtMs(value?: number | null) {
   if (value == null || !Number.isFinite(value) || value < 0) return '—'
   if (value < 1000) return Math.round(value) + ' ms'

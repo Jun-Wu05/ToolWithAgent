@@ -123,12 +123,14 @@
 
 /* User bubbles right; assistant prose left. Shared with the chat preview. */
 .timeline{width:100%;max-width:960px;gap:32px}
+/* #472 轮次分组：轮次间距沿用 32px，轮内成员 16px 收拢；轮次头每轮仅一个，保持可访问文字、不做视觉身份列。 */
+.chat-round{display:flex;flex-direction:column;gap:16px;width:100%;min-width:0}
+.chat-round .message-head{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .chat-row{display:flex;gap:0;align-items:flex-start;width:100%;min-width:0}
 .chat-row-user{justify-content:flex-end}
 .chat-row .chat-body{min-width:0;flex:1}
 .chat-row-user .chat-body{flex:0 1 auto;max-width:78%}
 .chat-row>.message{min-width:0;max-width:78%}
-.chat-row .message-head{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .chat-row .message.from-user{margin-left:auto;border-radius:18px;padding:14px 18px;background:var(--tint-primary)}
 .chat-row .message p{font-size:15px;line-height:1.8;margin:0;overflow-wrap:anywhere}
 .chat-run-row{margin-top:14px;flex-wrap:wrap;color:var(--muted-foreground)}

@@ -185,6 +185,16 @@ h1,h2,p{margin:0}
 .result-card{display:grid;gap:11px;background:var(--surface-card);border-radius:6px;padding:16px;color:var(--foreground);font-size:13px;line-height:1.5}
 .result-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .result-heading span{color:var(--muted-foreground);font-size:11px}
+.result-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.result-card-title{font-size:14px;font-weight:600;margin:0}
+.result-card-meta{color:var(--muted-foreground);font-size:11px;display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.result-card-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.overflow-menu{position:relative;margin-left:auto}
+.overflow-toggle{min-width:40px;padding:8px 10px;letter-spacing:2px;line-height:1}
+.overflow-list{position:absolute;right:0;bottom:calc(100% + 6px);z-index:6;min-width:160px;background:var(--surface-card);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 24px rgba(16,24,32,.14);display:grid;padding:4px}
+.overflow-item{border:0;background:transparent;text-align:left;padding:8px 12px;border-radius:6px;font-size:13px;color:var(--foreground);white-space:nowrap}
+.overflow-item:hover:not(:disabled){background:var(--surface-inset)}
+.overflow-item:disabled{color:var(--muted-foreground);cursor:default}
 .result-types{display:flex;gap:6px;flex-wrap:wrap}
 .result-types span{background:var(--surface-inset);padding:4px 8px;border-radius:999px}
 .rule-summary{white-space:pre-wrap;overflow-wrap:anywhere}

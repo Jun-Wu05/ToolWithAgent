@@ -139,15 +139,30 @@ it('aligns agent replies with one role cue and exposes the parameter form slot o
   expect(view.container.querySelectorAll('.chat-row-user')).toHaveLength(0)
 })
 
-it('keeps assistant identity accessible without a visual role column', () => {
+it('groups consecutive assistant messages into one round with a single accessible head (#472)', () => {
   const conversation: Conversation = { ...base, messages: [
     { id: 'one', actor: 'assistant', content: '文件校验完成。' },
     { id: 'two', actor: 'assistant', content: '正在处理字段映射。' },
   ], files: [], runs: [] }
   const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
   expect(view.container.querySelector('.chat-role')).toBeNull()
-  expect(view.container.querySelectorAll('.message-head strong')).toHaveLength(2)
+  // 轮次分组：两条助手消息同属一轮，轮次头只出现一次且保留可访问身份（无视觉身份列）。
+  expect(view.container.querySelectorAll('.chat-round')).toHaveLength(1)
+  expect(view.container.querySelectorAll('.message-head')).toHaveLength(1)
+  expect(view.container.querySelector('.message-head strong')).toHaveTextContent('ToolWithAgent')
   expect(view.container.querySelector('.chat-avatar')).toBeNull()
+})
+
+it('renders exactly one round head per user-initiated round and keeps per-message anchors (#472)', () => {
+  const view = render(<ConversationTimeline conversation={linkedConversation} actions={noopActions} renderers={renderers} />)
+  // m-file 开启轮次；m-op 开启轮次并吸收 m-reply；m-text 开启新轮次 → 三轮三头。
+  expect(view.container.querySelectorAll('.chat-round')).toHaveLength(3)
+  const heads = view.container.querySelectorAll('.message-head strong')
+  expect(heads).toHaveLength(3)
+  expect([...heads].map(element => element.textContent)).toEqual(['你', '你', '你'])
+  // 逐消息锚点保留，openHistory 定位助手回复不受分组影响。
+  expect(document.getElementById('message-m-reply')).not.toBeNull()
+  expect(document.getElementById('message-m-text')).not.toBeNull()
 })
 
 it('renders suggestion chips on assistant messages and forwards clicks (#435)', () => {

@@ -18,6 +18,19 @@ export type Turn = {
   runs: Run[]
 }
 
+export type Round = { head: Message; members: Turn[] }
+
+/** 轮次分组（#472）：用户输入开启新轮次，其后连续助手消息归入同轮；历史中助手先行的孤儿串也以首消息为轮次头。 */
+export function buildRounds(turns: Turn[]): Round[] {
+  const rounds: Round[] = []
+  for (const turn of turns) {
+    const last = rounds.at(-1)
+    if (turn.message.actor === 'user' || !last) rounds.push({ head: turn.message, members: [turn] })
+    else last.members.push(turn)
+  }
+  return rounds
+}
+
 export type UnlinkedInputs = { files: FileRecord[]; artifacts: Artifact[]; fieldChanges: FieldChangeSummary[]; runs: Run[] }
 
 /** 按消息建立轮次：输入记录、回复、产物与 Run 全部经稳定标识关联；时间相同按 id 稳定排序，不按相邻时间猜测。 */
@@ -110,20 +123,20 @@ export function FileRow({ file, actions }: { file: FileRecord; actions: Timeline
   return <div className="file-row"><span className="file-icon">▤</span><div className="file-main"><strong>{file.name}</strong><small>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</small>{parseEligible && <div className="file-actions"><label>分类特征字段（可选）<input aria-label={file.name + ' 分类特征字段'} placeholder="自动识别" value={actions.featureFields[file.id] || ''} onChange={event => actions.onFeatureField(file.id, event.target.value)} disabled={!!actions.actionBusy} /></label><button className="button-secondary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button></div>}{mappingEligible && <><button className="button-secondary mapping-entry" onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>{actions.mappingForm(source)}</>}</div><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} className="file-status" /></div>
 }
 
-/** 操作记录卡：还原用户真实提交的业务动作与参数，不以用户口吻伪造文本。 */
+/** 操作记录卡：还原用户真实提交的业务动作与参数，不以用户口吻伪造文本；身份与时间由轮次头统一提供（#472）。 */
 function OperationCard({ message, runs, actions }: { message: Message; runs: Run[]; actions: TimelineActions }) {
   const payload = message.payload || {}
   const action = String(payload.action || '')
   const current = runs.find(run => ['queued', 'pending', 'running', 'waiting_confirmation'].includes(run.status)) || runs.at(-1)
   const params = operationParamText(payload)
-  return <article className="message from-user operation-record" aria-label={'操作记录：' + businessName(action)}><div className="message-head"><strong>你</strong><time>{readableTime(message.created_at)}</time></div><p><span className="operation-badge">操作</span>{businessName(action)}</p>{params && <p className="operation-params">{params}</p>}{current && <div className="operation-status"><StatusText status={current.status} />{runs.length > 1 && <small>共 {runs.length} 次尝试</small>}<button className="button-text" onClick={() => actions.onOpenRun(current.id)}>查看执行详情</button></div>}</article>
+  return <article className="message from-user operation-record" aria-label={'操作记录：' + businessName(action)}><p><span className="operation-badge">操作</span>{businessName(action)}</p>{params && <p className="operation-params">{params}</p>}{current && <div className="operation-status"><StatusText status={current.status} />{runs.length > 1 && <small>共 {runs.length} 次尝试</small>}<button className="button-text" onClick={() => actions.onOpenRun(current.id)}>查看执行详情</button></div>}</article>
 }
 
 function FileMessageCard({ message, conversation, actions }: { message: Message; conversation: Conversation; actions: TimelineActions }) {
   const fileId = String(message.payload?.file_id || '')
   const live = conversation.files.find(file => file.id === fileId)
   const file: FileRecord = live || { id: fileId, name: String(message.payload?.name || '附件'), size: typeof message.payload?.size === 'number' ? message.payload.size : undefined, role: message.payload?.role as FileRecord['role'], parse_status: 'queued' }
-  return <article className="message from-user file-message" aria-label={'输入附件：' + file.name}><div className="message-head"><strong>你</strong><time>{readableTime(message.created_at)}</time></div><FileRow file={file} actions={actions} /></article>
+  return <article className="message from-user file-message" aria-label={'输入附件：' + file.name}><FileRow file={file} actions={actions} /></article>
 }
 
 /** 上传枚举附件的只读预览：服务端分页/搜索/排序，历史附件不提供当前填充入口。 */
@@ -229,18 +242,26 @@ export function ConversationTimeline({ conversation, actions, renderers }: {
   }
 }) {
   const { turns } = buildTurns(conversation)
+  const rounds = buildRounds(turns)
   const renderArtifact = (artifact: Artifact) => artifact.kind === 'field_mapping' ? renderers.mappingSummary(artifact) : artifact.kind === 'log_classification' ? renderers.classificationCard(artifact) : renderers.businessCard(artifact)
   return <div className="timeline">
     {conversation.messages.length === 0 && conversation.files.length === 0 && <div className="empty-state compact"><h2>这段会话还没有内容</h2><p>发送消息或上传文件，工作台会在这里显示进展。</p></div>}
-    {turns.map(({ message, artifacts, fieldChanges, runs }) => {
-      const turnRun = message.run_id ? runs.find(run => run.id === message.run_id) || conversation.runs.find(run => run.id === message.run_id) : undefined
-      const isUser = message.actor === 'user'
-      return <div className={'chat-row' + (isUser ? ' chat-row-user' : '')} key={message.id} id={'message-' + message.id}>
-        {message.kind === 'file'
-          ? <FileMessageCard message={message} conversation={conversation} actions={actions} />
-          : message.kind === 'operation'
-            ? <OperationCard message={message} runs={runs} actions={actions} />
-            : <div className={'chat-body'}><article className={'message ' + (isUser ? 'from-user' : '')}><div className="message-head"><strong>{isUser ? '你' : 'ToolWithAgent'}</strong><time>{readableTime(message.created_at)}</time></div><p>{message.content}</p>{!isUser && turnRun?.kind === 'file_ingest' && turnRun.status === 'succeeded' && conversation.files.some(file => file.id === turnRun.file_id && file.role === 'enum_mapping') && <EnumPreviewCard key={turnRun.file_id} fileId={turnRun.file_id!} actions={actions} />}{!isUser && !artifacts.some(artifact => artifact.kind === 'log_classification') && <SuggestionChips message={message} actions={actions} />}{artifacts.map(artifact => <div className="timeline-attached" key={artifact.id}>{renderArtifact(artifact)}</div>)}{fieldChanges.map(change => <div className="timeline-attached" key={change.run_id}><FieldChangeCard change={change} actions={actions} /></div>)}{turnRun && <div className="chat-run-row"><RunDisclosure run={turnRun} /><button className="button-text" onClick={() => actions.onOpenRun(turnRun.id)}>查看本次执行</button></div>}</article>{!isUser && renderers.paramsForm?.(message, turnRun)}</div>}
+    {rounds.map(({ head, members }) => {
+      const headIsUser = head.actor === 'user'
+      return <div className="chat-round" key={head.id}>
+        {/* 轮次头每轮只出现一次（#472）：沿用批准对话外观，仅保留可访问文字，不做视觉身份列。 */}
+        <div className="message-head round-head"><strong>{headIsUser ? '你' : 'ToolWithAgent'}</strong><time>{readableTime(head.created_at)}</time></div>
+        {members.map(({ message, artifacts, fieldChanges, runs }) => {
+          const turnRun = message.run_id ? runs.find(run => run.id === message.run_id) || conversation.runs.find(run => run.id === message.run_id) : undefined
+          const isUser = message.actor === 'user'
+          return <div className={'chat-row' + (isUser ? ' chat-row-user' : '')} key={message.id} id={'message-' + message.id}>
+            {message.kind === 'file'
+              ? <FileMessageCard message={message} conversation={conversation} actions={actions} />
+              : message.kind === 'operation'
+                ? <OperationCard message={message} runs={runs} actions={actions} />
+                : <div className={'chat-body'}><article className={'message ' + (isUser ? 'from-user' : '')}><p>{message.content}</p>{!isUser && turnRun?.kind === 'file_ingest' && turnRun.status === 'succeeded' && conversation.files.some(file => file.id === turnRun.file_id && file.role === 'enum_mapping') && <EnumPreviewCard key={turnRun.file_id} fileId={turnRun.file_id!} actions={actions} />}{!isUser && !artifacts.some(artifact => artifact.kind === 'log_classification') && <SuggestionChips message={message} actions={actions} />}{artifacts.map(artifact => <div className="timeline-attached" key={artifact.id}>{renderArtifact(artifact)}</div>)}{fieldChanges.map(change => <div className="timeline-attached" key={change.run_id}><FieldChangeCard change={change} actions={actions} /></div>)}{turnRun && <div className="chat-run-row"><RunDisclosure run={turnRun} /><button className="button-text" onClick={() => actions.onOpenRun(turnRun.id)}>查看本次执行</button></div>}</article>{!isUser && renderers.paramsForm?.(message, turnRun)}</div>}
+          </div>
+        })}
       </div>
     })}
   </div>
