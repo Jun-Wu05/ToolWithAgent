@@ -22,6 +22,10 @@ it('hosts the full rules table with sheet tabs, search, sort and pagination', as
   expect(api.enumPreview).toHaveBeenCalledWith('f-enum', { sheet: undefined, q: '', page: 1, size: 50, sort: undefined })
   expect(screen.getByText('● 待填充')).toBeInTheDocument()
   expect(screen.getByText(/附件：enum.xlsx · 本次上传 2 个工作表 · 共 126 条规则/)).toBeInTheDocument()
+  // 表格本体必须随控件一起在：移除表格只留控件不能通过本测试。
+  expect(screen.getByRole('table')).toBeInTheDocument()
+  expect(screen.getByRole('columnheader', { name: /原始值/ })).toBeInTheDocument()
+  expect(screen.getByText('success')).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: /事件结果 120/ })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('tab', { name: /事件级别 6/ }))
   await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ sheet: '事件级别', page: 1, size: 50 })))
@@ -35,19 +39,34 @@ it('hosts the full rules table with sheet tabs, search, sort and pagination', as
   await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ page: 2 })))
 })
 
-it('keeps history read-only without a fill entry and hosts the fill form when active', async () => {
+it('keeps history read-only and routes back through onBack when not filling', async () => {
   vi.mocked(api.enumPreview).mockResolvedValue(previewResult(false))
   const onFill = vi.fn()
-  const historyView = render(<EnumAttachmentView fileId="f-enum" canOperate onFill={onFill} onBack={vi.fn()} />)
+  const onBack = vi.fn()
+  render(<EnumAttachmentView fileId="f-enum" canOperate onFill={onFill} onBack={onBack} />)
   await screen.findByText('历史预览')
   expect(screen.queryByRole('button', { name: '开始填充' })).not.toBeInTheDocument()
-  historyView.unmount()
-  vi.mocked(api.enumPreview).mockResolvedValue(previewResult(true))
-  render(<EnumAttachmentView fileId="f-enum" canOperate onFill={onFill} onBack={vi.fn()} fillForm={<p>填充表单</p>} />)
-  fireEvent.click(await screen.findByRole('button', { name: '开始填充' }))
-  expect(onFill).toHaveBeenCalledWith('f-enum')
-  expect(screen.getByText('填充表单')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '返回结果列表' }))
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+it('disables back while filling so a pending submission cannot be abandoned into a duplicate', async () => {
+  vi.mocked(api.enumPreview).mockResolvedValue(previewResult(true))
+  const onBack = vi.fn()
+  render(<EnumAttachmentView fileId="f-enum" canOperate onFill={vi.fn()} onBack={onBack} fillForm={<p>填充表单</p>} />)
+  await screen.findByText('填充表单')
+  const back = screen.getByRole('button', { name: '返回结果列表' })
+  expect(back).toBeDisabled()
+})
+
+it('refetches when the conversation generation changes so a superseded attachment loses fill', async () => {
+  vi.mocked(api.enumPreview).mockResolvedValue(previewResult(true))
+  const view = render(<EnumAttachmentView fileId="f-enum" canOperate generation="f-old" onBack={vi.fn()} />)
+  await screen.findByRole('heading', { name: '枚举附件规则' })
+  const callsAfterFirstRender = vi.mocked(api.enumPreview).mock.calls.length
+  view.rerender(<EnumAttachmentView fileId="f-enum" canOperate generation="f-new" onBack={vi.fn()} />)
+  await waitFor(() => expect(vi.mocked(api.enumPreview).mock.calls.length).toBeGreaterThan(callsAfterFirstRender))
+  expect(vi.mocked(api.enumPreview)).toHaveBeenLastCalledWith('f-enum', expect.objectContaining({ page: 1 }))
 })
 
 it('shows a retry path when the preview read fails', async () => {

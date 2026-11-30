@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type EnumPreview } from './api'
 
 /** 结果工作区的「枚举附件」视图（#473 W4）：完整规则表（工作表页签/搜索/排序/分页）从对话流迁入，
- *  对话流只留摘要卡；填充入口仍走 onStartFill 契约，填充表单在工作区内承载。 */
-export function EnumAttachmentView({ fileId, canOperate, fillForm, onFill, onBack }: {
+ *  对话流只留摘要卡；填充入口仍走 onStartFill 契约，填充表单在工作区内承载。
+ *  generation 是会话内最新可用枚举附件标识：其变化（新附件转正）触发重取，避免过期附件仍显示可填充。 */
+export function EnumAttachmentView({ fileId, canOperate, generation = '', fillForm, onFill, onBack }: {
   fileId: string
   canOperate: boolean
+  generation?: string
   fillForm?: React.ReactNode
   onFill?: (fileId: string) => void
   onBack: () => void
@@ -26,7 +28,7 @@ export function EnumAttachmentView({ fileId, canOperate, fillForm, onFill, onBac
     api.enumPreview(fileId, { sheet: sheet || undefined, q: search || '', page, size: 50, sort: sort || undefined })
       .then(value => { if (request === sequence.current) { setResult(value); setError('') } })
       .catch(() => { if (request === sequence.current) setError('结果读取失败') })
-  }, [fileId, sheet, search, page, sort, retry])
+  }, [fileId, sheet, search, page, sort, retry, generation])
   if (error) return <section className="enum-attachment-view enum-result" aria-label="枚举附件规则"><p role="alert">{error} <button className="button-text" onClick={() => setRetry(retry + 1)}>重试</button></p></section>
   if (!result) return <section className="enum-attachment-view enum-result" aria-label="枚举附件规则"><p role="status">正在读取枚举映射预览…</p></section>
   if (!result.sheets.length) return <section className="enum-attachment-view enum-result" aria-label="枚举附件规则"><p>未读取到有效映射规则</p></section>
@@ -43,7 +45,8 @@ export function EnumAttachmentView({ fileId, canOperate, fillForm, onFill, onBac
       </div>
       <div className="enum-view-heading-actions">
         {result.current && canOperate && onFill && <button className="button-primary" onClick={() => onFill(fileId)}>开始填充</button>}
-        <button className="button-secondary" onClick={onBack}>返回结果列表</button>
+        {/* 填充进行中禁用返回：卸载表单会跳过 onDone，重复提交会产生重复操作；退出填充走表单「收起」。 */}
+        <button className="button-secondary" onClick={onBack} disabled={!!fillForm}>返回结果列表</button>
       </div>
     </header>
     <p className="enum-view-state"><span className={result.current ? 'enum-result-state' : ''}>{result.current ? '● 待填充' : '历史预览'}</span></p>

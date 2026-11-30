@@ -682,6 +682,7 @@ export function App() {
   const openArtifact = async (artifact: Artifact) => {
     if (!openResource('results')) return
     setFieldChangesSelection(null)
+    setEnumViewFileId(null)
     const version = viewToken.current; const id = activeViewId.current; const request = ++artifactRequest.current
     setSelectedResultId(artifact.id); setArtifactContent(null); setArtifactError(''); setArtifactLoading(true)
     try { const content = await api.artifactContent(artifact.id); if (request === artifactRequest.current && isCurrent(version, id || undefined)) setArtifactContent(content) }
@@ -745,28 +746,38 @@ export function App() {
         {identity?.role === 'user' && artifact.mapping_eligible && mappingForm({ id: artifact.id, kind: 'classification', label: '日志分类结果' })}
       </>} />
   }
-  // #473 W4：填充入口仍走 onStartFill 契约（语义与切换行为不变），同时按需打开结果工作区的枚举附件视图；
-  // 填充表单（BusinessOperations preset="fill"）迁入工作区承载，对话流不再内嵌整表单。
+  // #473 W4：填充入口仍走 onStartFill 契约；填充表单（BusinessOperations preset="fill"）迁入工作区承载。
+  // 打开失败（草稿编辑守卫）不动状态；重复点击不切换隐藏——退出填充由表单「收起」承担；
+  // results 页签内的三类视图（产物详情/字段变更/枚举附件）互斥，打开新视图时清掉竞争视图。
   const startFill = (fileId: string) => {
-    setFillFrom(current => current === fileId ? null : fileId)
-    if (openResource('results')) setEnumViewFileId(fileId)
+    if (!openResource('results')) return
+    setFillFrom(fileId)
+    setEnumViewFileId(fileId)
+    setFieldChangesId(null)
+  }
+  const openEnumRules = (fileId: string) => {
+    if (!openResource('results')) return
+    setEnumViewFileId(fileId)
+    setFieldChangesId(null)
   }
   const fillFormNode = conversation && fillFrom
     ? <div className="params-form-card" role="group" aria-label="填充值映射参数"><span className="params-form-tag">选择目标配置与字段后开始填充</span><BusinessOperations conversation={conversation} preset="fill" onDone={async () => { setFillFrom(null); if (activeId) await selectConversation(activeId) }} onCancel={() => setFillFrom(null)} /></div>
     : null
   // #473 W4：FileRow 的映射参数表单迁入结果工作区承接位（分类卡的 footnotes 表单是 #472 已批准形态，不动）。
   const fileMappingForm = mappingSource?.kind === 'file' ? mappingForm(mappingSource) : null
+  // 会话内最新可用枚举附件标识：变化（新附件转正）触发工作区枚举视图重取，避免过期附件仍可填充。
+  const enumGeneration = conversation?.files?.filter(file => file.role === 'enum_mapping' && file.active !== false && file.parse_status === 'succeeded').at(-1)?.id || ''
   const timelineActions: TimelineActions = {
     onOpenRun: id => { void openRun(id) },
     onParseLog: file => { void parseLog(file) },
     onFeatureField: (id, value) => setFeatureFields(current => ({ ...current, [id]: value })),
     featureFields,
     actionBusy,
-    onMappingSource: source => { setMappingSource(source); if (source.kind === 'file') openResource('results') },
-    onOpenFieldChanges: runId => { if (openResource('results')) setFieldChangesId(runId) },
+    onMappingSource: source => { if (source.kind === 'file' && !openResource('results')) return; setMappingSource(source) },
+    onOpenFieldChanges: runId => { if (openResource('results')) { setEnumViewFileId(null); setFieldChangesId(runId) } },
     onSuggestion: applySuggestion,
     onStartFill: startFill,
-    onOpenEnumRules: fileId => { if (openResource('results')) setEnumViewFileId(fileId) },
+    onOpenEnumRules: openEnumRules,
     canOperate: identity?.role === 'user',
   }
   const paramPrompt = (() => {
@@ -815,7 +826,7 @@ export function App() {
       </div>
     </aside>
     <main className="workspace">
-      <header className="workspace-header"><div className="workspace-title"><h1>{workspaceTab === 'tasks' ? '我的任务' : workspaceTab === 'runs' ? '我的执行' : conversation?.title || '工作台'}</h1>{conversation && !renaming && <button className="button-text rename-trigger" aria-label="重命名会话" onClick={() => { setTitleDraft(conversation.title); setRenaming(true) }}>✎ 重命名</button>}{renaming && conversation && <><input aria-label="会话名称" autoFocus className="rename-input" value={titleDraft} onChange={event => { setTitleDraft(event.target.value) }} onKeyDown={event => { if (event.key === 'Enter') void submitRename(); if (event.key === 'Escape') setRenaming(false) }} /><button className="button-text" onClick={() => void submitRename()}>保存</button><button className="button-text" onClick={() => setRenaming(false)}>取消</button></>}<p>{conversation ? '会话与执行状态' : '从一条消息或一个文件开始'}</p></div><div className="header-actions">{conversation && <button className="button-text" onClick={() => { setSelectedResultId(null); setEnumViewFileId(null); openResource('results') }}>结果与产物</button>}{identity?.role === 'user' && activeId && <button className="button-text" onClick={requestClearBusiness} disabled={clearBusy || busy || loading}>{clearBusy ? '清空排队中…' : '清空业务数据（保留历史）'}</button>}{conversation && !resourceOpen && resourceTabs.length > 0 && <button className="button-secondary" onClick={() => { setResourceOpen(true); changeWorkspaceTab('conversation') }}>打开工作区</button>}<button className="icon-button" aria-label={theme === 'light' ? '切换深色主题' : '切换浅色主题'} title={theme === 'light' ? '切换深色主题' : '切换浅色主题'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '深色主题' : '浅色主题'}</button></div></header>
+      <header className="workspace-header"><div className="workspace-title"><h1>{workspaceTab === 'tasks' ? '我的任务' : workspaceTab === 'runs' ? '我的执行' : conversation?.title || '工作台'}</h1>{conversation && !renaming && <button className="button-text rename-trigger" aria-label="重命名会话" onClick={() => { setTitleDraft(conversation.title); setRenaming(true) }}>✎ 重命名</button>}{renaming && conversation && <><input aria-label="会话名称" autoFocus className="rename-input" value={titleDraft} onChange={event => { setTitleDraft(event.target.value) }} onKeyDown={event => { if (event.key === 'Enter') void submitRename(); if (event.key === 'Escape') setRenaming(false) }} /><button className="button-text" onClick={() => void submitRename()}>保存</button><button className="button-text" onClick={() => setRenaming(false)}>取消</button></>}<p>{conversation ? '会话与执行状态' : '从一条消息或一个文件开始'}</p></div><div className="header-actions">{conversation && <button className="button-text" onClick={() => { setSelectedResultId(null); setEnumViewFileId(null); setFieldChangesId(null); openResource('results') }}>结果与产物</button>}{identity?.role === 'user' && activeId && <button className="button-text" onClick={requestClearBusiness} disabled={clearBusy || busy || loading}>{clearBusy ? '清空排队中…' : '清空业务数据（保留历史）'}</button>}{conversation && !resourceOpen && resourceTabs.length > 0 && <button className="button-secondary" onClick={() => { setResourceOpen(true); changeWorkspaceTab('conversation') }}>打开工作区</button>}<button className="icon-button" aria-label={theme === 'light' ? '切换深色主题' : '切换浅色主题'} title={theme === 'light' ? '切换深色主题' : '切换浅色主题'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '深色主题' : '浅色主题'}</button></div></header>
       <div className="workspace-tabs" role="tablist" aria-label="工作区视图" onKeyDown={event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
         const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')]
@@ -853,7 +864,7 @@ export function App() {
         <aside className="resource-workspace" aria-label="资源工作区" hidden={!resourceOpen || workspaceTab !== 'conversation'} style={{ width: resourceWidth == null ? '55%' : resourceWidth }}>
           <header className="resource-header"><div role="tablist" aria-label="资源页签">{resourceTabs.map(tab => <div className="resource-tab" key={tab}><button role="tab" data-resource-tab={tab} aria-selected={activeResource === tab} tabIndex={activeResource === tab ? 0 : -1} onClick={() => selectResourceTab(tab)} onKeyDown={event => resourceTabKeyDown(event, tab)}>{tab === 'mapping' ? '字段映射' : '结果／产物'}</button><button aria-label={'关闭' + (tab === 'mapping' ? '字段映射' : '结果／产物') + '页签'} onClick={() => closeResource(tab)}>×</button></div>)}</div><button className="button-text" onClick={collapseResource}><span className="resource-desktop-label">收起工作区</span><span className="resource-mobile-label">返回对话</span></button></header>
           <div className="resource-pane" hidden={activeResource !== 'mapping'}>{mappingArtifact && <MappingWorkspace key={identity?.id + ':' + activeId + ':' + mappingArtifact.id} artifact={mappingArtifact} onBack={collapseResource} onDownload={() => void downloadMapping(mappingArtifact.id)} downloading={downloadId === mappingArtifact.id} downloadError={downloadError?.id === mappingArtifact.id ? downloadError.message : ''} editable={identity?.role === 'user'} draftId={mappingDraftId || conversation?.drafts?.find(item => item.base_artifact_id === mappingArtifact.id && ['active', 'applying'].includes(item.status))?.id} onDraftChange={draftChanged} onPendingChange={pendingChanged} onApply={current => applyAndWait(current, viewToken.current)} onDiscard={current => discardDraft(current, viewToken.current)} />}</div>
-          <div className="resource-pane" hidden={activeResource !== 'results'}>{fieldChange && !loading ? <FieldChangesWorkspace key={identity?.id + ':' + activeId + ':' + fieldChange.run_id} summary={fieldChange} editable={identity?.role === 'user'} onBack={() => { setFieldChangesId(null); collapseResource() }} onRefresh={() => refreshActive(activeId!)} onExecution={id => { void openRun(id) }} /> : enumViewFileId && conversation?.files.some(file => file.id === enumViewFileId && file.role === 'enum_mapping') ? <EnumAttachmentView key={identity?.id + ':' + activeId + ':' + enumViewFileId} fileId={enumViewFileId} canOperate={identity?.role === 'user'} fillForm={fillFrom === enumViewFileId ? fillFormNode ?? undefined : undefined} onFill={startFill} onBack={() => setEnumViewFileId(null)} /> : <section aria-label="结果与产物"><h2>结果与产物</h2>{fileMappingForm && <div className="mapping-form-slot" aria-label="文件映射参数">{fileMappingForm}</div>}<div className="resource-artifact-list">{conversation?.artifacts?.map(item => <button key={item.id} className={item.id === selectedResultId ? 'selected' : ''} onClick={() => void openArtifact(item)}>{businessName(item.kind)} · 版本 {item.version ?? '未记录'}{'current' in item && !item.current ? ' · 历史' : ''}</button>)}{!conversation?.artifacts?.length && <p>当前会话还没有已发布产物。</p>}</div>{selectedArtifact && <article className="resource-artifact-detail"><h3>{businessName(selectedArtifact.kind)} · 版本 {selectedArtifact.version ?? '未记录'}</h3><p>{selectedArtifact.status === 'corrupt' ? '产物不可用' : selectedArtifact.status === 'stale' || ('current' in selectedArtifact && !selectedArtifact.current) ? '历史结果' : selectedArtifact.status === 'published' ? '已发布' : '状态不可用'}</p><p>来源 Run：<button className="button-text" onClick={() => void openRun(selectedArtifact.run_id)}>{selectedArtifact.run_id}</button></p>{artifactLoading && <p role="status">正在加载结果…</p>}{artifactError && <p role="alert">{artifactError}<button className="button-text" onClick={() => void openArtifact(selectedArtifact)}>重试</button></p>}{artifactContent && <ArtifactValues artifact={selectedArtifact} content={artifactContent} />}<button className="button-secondary" onClick={() => void downloadMapping(selectedArtifact.id)} disabled={!!downloadId}>下载产物</button>{downloadError?.id === selectedArtifact.id && <p role="alert">{downloadError.message}</p>}</article>}</section>}</div>
+          <div className="resource-pane" hidden={activeResource !== 'results'}>{fieldChange && !loading ? <FieldChangesWorkspace key={identity?.id + ':' + activeId + ':' + fieldChange.run_id} summary={fieldChange} editable={identity?.role === 'user'} onBack={() => { setFieldChangesId(null); collapseResource() }} onRefresh={() => refreshActive(activeId!)} onExecution={id => { void openRun(id) }} /> : enumViewFileId && conversation?.files.some(file => file.id === enumViewFileId && file.role === 'enum_mapping') ? <EnumAttachmentView key={identity?.id + ':' + activeId + ':' + enumViewFileId} fileId={enumViewFileId} canOperate={identity?.role === 'user'} generation={enumGeneration} fillForm={fillFrom === enumViewFileId ? fillFormNode ?? undefined : undefined} onFill={startFill} onBack={() => setEnumViewFileId(null)} /> : <section aria-label="结果与产物"><h2>结果与产物</h2>{fileMappingForm && <div className="mapping-form-slot" aria-label="文件映射参数">{fileMappingForm}</div>}<div className="resource-artifact-list">{conversation?.artifacts?.map(item => <button key={item.id} className={item.id === selectedResultId ? 'selected' : ''} onClick={() => void openArtifact(item)}>{businessName(item.kind)} · 版本 {item.version ?? '未记录'}{'current' in item && !item.current ? ' · 历史' : ''}</button>)}{!conversation?.artifacts?.length && <p>当前会话还没有已发布产物。</p>}</div>{selectedArtifact && <article className="resource-artifact-detail"><h3>{businessName(selectedArtifact.kind)} · 版本 {selectedArtifact.version ?? '未记录'}</h3><p>{selectedArtifact.status === 'corrupt' ? '产物不可用' : selectedArtifact.status === 'stale' || ('current' in selectedArtifact && !selectedArtifact.current) ? '历史结果' : selectedArtifact.status === 'published' ? '已发布' : '状态不可用'}</p><p>来源 Run：<button className="button-text" onClick={() => void openRun(selectedArtifact.run_id)}>{selectedArtifact.run_id}</button></p>{artifactLoading && <p role="status">正在加载结果…</p>}{artifactError && <p role="alert">{artifactError}<button className="button-text" onClick={() => void openArtifact(selectedArtifact)}>重试</button></p>}{artifactContent && <ArtifactValues artifact={selectedArtifact} content={artifactContent} />}<button className="button-secondary" onClick={() => void downloadMapping(selectedArtifact.id)} disabled={!!downloadId}>下载产物</button>{downloadError?.id === selectedArtifact.id && <p role="alert">{downloadError.message}</p>}</article>}</section>}</div>
         </aside>
       </>}
       </div>
