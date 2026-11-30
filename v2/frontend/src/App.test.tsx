@@ -7,7 +7,7 @@ vi.mock('./api', () => ({
   saveDownload: vi.fn(),
   api: {
     me: vi.fn(), identities: vi.fn(), selectIdentity: vi.fn(), conversations: vi.fn(), createConversation: vi.fn(), userTasks: vi.fn(), userRuns: vi.fn(),
-    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn()
+    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn(), enumPreview: vi.fn()
   }
 }))
 class FakeEventSource {
@@ -887,4 +887,42 @@ it('shows an artifact opened after a field change preview', async () => {
   fireEvent.click(within(trace).getByRole('button', {name: /标准字段映射 · map-1/}))
   expect(screen.queryByRole('region', {name: '字段变更预览'})).not.toBeInTheDocument()
   expect(screen.getByRole('region', {name: '结果与产物'})).toHaveTextContent('版本')
+})
+
+it('opens the enum attachment workspace with the fill form from the conversation card (#473)', async () => {
+  vi.mocked(api.conversation).mockResolvedValue({
+    ...detail,
+    messages: [
+      { id: 'm-upload', actor: 'user', kind: 'file', content: '上传了枚举映射附件「enum.xlsx」', payload: { action: 'file_upload', file_id: 'f-enum', name: 'enum.xlsx', role: 'enum_mapping' } },
+      { id: 'm-receipt', actor: 'assistant', kind: 'text', content: '已读取枚举映射表，请检查预览后开始填充。', run_id: 'run-enum' },
+    ],
+    files: [{ id: 'f-enum', name: 'enum.xlsx', role: 'enum_mapping', parse_status: 'succeeded' }],
+    runs: [{ id: 'run-enum', status: 'succeeded', kind: 'file_ingest', message_id: 'm-upload', file_id: 'f-enum' }],
+    artifacts: [], field_changes: [],
+  })
+  vi.mocked(api.enumPreview).mockResolvedValue({
+    file_id: 'f-enum', name: 'enum.xlsx', current: true,
+    sheets: [{ name: '事件结果', count: 12 }],
+    sheet: { name: '事件结果', page: 1, size: 5, total: 12, rows: [{ '目标字段': '事件结果', '原始值': 'success', '映射值': '成功', mappingType: 'EQUAL' }] },
+  })
+  renderApp()
+  fireEvent.click(await screen.findByRole('button', { name: '开始填充' }))
+  expect(await screen.findByRole('heading', { name: '枚举附件规则' })).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: '结果／产物' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByText('选择目标配置与字段后开始填充')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '返回结果列表' })).toBeInTheDocument()
+})
+
+it('hosts the file mapping form in the results workspace when entered from the file card (#473)', async () => {
+  vi.mocked(api.conversation).mockResolvedValue({
+    ...detail,
+    messages: [],
+    files: [{ id: 'f1', name: 'demo.log', size: 2048, role: 'primary', parse_status: 'succeeded', mapping_eligible: true }],
+    runs: [], artifacts: [], field_changes: [],
+  })
+  renderApp()
+  fireEvent.click(await screen.findByRole('button', { name: '标准字段映射' }))
+  expect(await screen.findByLabelText('文件映射参数')).toBeInTheDocument()
+  expect(screen.getAllByRole('form', { name: '标准字段映射参数' }).length).toBeGreaterThan(0)
+  expect(screen.getByText('当前会话还没有已发布产物。')).toBeInTheDocument()
 })

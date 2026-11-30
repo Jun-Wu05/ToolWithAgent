@@ -15,3 +15,15 @@
 .enum-result-footer > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .enum-result details { border-top: 1px solid var(--border-subtle); margin-top: 16px; padding-top: 12px; }
 .enum-result pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* #473 W4：枚举附件工作区视图——完整规则表迁入结果工作区，复用 .enum-result 表格样式。 */
+.enum-attachment-view { color: var(--foreground); }
+.enum-view-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.enum-view-heading h2 { margin: 0; font-size: 18px; }
+.enum-view-heading .enum-result-meta { margin: 4px 0 0; }
+.enum-view-heading-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.enum-view-state { margin: 8px 0; }
+.enum-view-state .enum-result-state { color: var(--success, #2f8f22); }
+.enum-attachment-view .params-form-card { margin-top: 16px; }
+.enum-attachment-view div[role='tablist'] { margin-bottom: 12px; }
+
