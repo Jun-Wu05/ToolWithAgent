@@ -100,6 +100,28 @@ ToolWithAgent 根目录 `CLAUDE.md` 建议补充：
 
 近期切片（上传时内容嗅探：xlsx 按映射表必需列结构判定自动分派，role 增加 `auto`）落地后，再评估晚绑定的边际收益，避免为体验小增量支付全链路改造。
 
+### D-004: 前端设计纪律升级——借鉴 deepseek-harness 文档方法与 Claude 视觉词汇
+
+- 提出日期：2026-11-30
+- 状态：待讨论
+- 关联：[docs/design/workbench-redesign/ui-review-checklist.md](docs/design/workbench-redesign/ui-review-checklist.md)（A 档已落档，本文收 B/C 档）、[docs/design/workbench-redesign/README.md](docs/design/workbench-redesign/README.md)、deepseek-ai/deepseek-harness `docs/ui-design-review-cases.zh.md` 与 `docs/web-styling.zh.md`、vechooool Claude 模板 design.md（免费已取）
+
+**背景**：#473 验收会话对 deepseek-harness 的 UI 文档做了方法提炼。A 档（整页验收、空状态居中、状态叠加、密度、组件选型）已提炼为上列审查清单；本文挂账其余两档，供批次后讨论。
+
+**B 档（工程纪律，可机械化）**：
+
+1. **规则所有方表**——圆角/样式/组件各归其主，实施前先查归属；「由不同组件实现」不能作为不一致的理由。可为本仓补一张小表：VisualPrimitives 管卡壳与 OverflowMenu、workbench.css 管布局节奏、quiet-precision 管视觉语言。
+2. **样式硬约束 lint**——语义 token 强制（拒绝新增颜色字面量）、中性边框统一 0.5px 发丝线、`:hover` 包进 `@media (hover: hover)`、字号必配行高、带键选择器。workbench.css 已有 token 体系但无强制。
+
+**C 档（文档写法）**：
+
+3. **案例四段式**——「场景与问题 → 设计判断 → 对照 → 验收」；workbench-redesign 的截图验收文档可吸收，避免截图墙。
+4. **证据分级与覆盖边界**——真实场景确认的缺陷 > 官方系统案例 > 原创示意图；验收结论区分「已检查无新增 / 发现未修复 / 未检查」。
+
+**视觉词汇参考（vechooool Claude 模板 design.md，仅借鉴不照抄）**：暖纸底 #FAF9F5 + 白面层 #FFFFFF、陶土橙 #CC785C 只做小面积点缀（发送/头像/激活态）、暖发丝线 rgba(96,77,54,0.16) 分组不用阴影、选中行用 inset 白底描边不位移、4px 基准节奏、字重细粒度 400/430/560（页面最重 560，不用 700）、主操作 9999px 胶囊、动效仅 hover 色变与 0.22s 侧栏收合。与我们 quiet-precision 语言同族，可作为 W 批次后视觉刷新（针对「AI 感强」的整改）的对齐基线。
+
+**待讨论**：哪些 B 档约束进 lint（成本 vs 收益）；视觉刷新是独立立项还是搭 W0 空状态顺势做。
+
 ---
 
 ## 已定稿归档
