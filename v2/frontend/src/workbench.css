@@ -39,7 +39,7 @@
 
 .mapping-annotations>summary{cursor:pointer;font-size:13px;color:var(--muted-foreground);padding:10px 0}.mapping-annotations>summary:hover{color:var(--primary)}
 
-.mapping-summary-card .summary-table-region{max-height:340px;overflow:auto;margin-top:8px}.mapping-summary-card .summary-table{font-size:13px;min-width:440px}.mapping-summary-card .summary-table thead th{position:sticky;top:0;z-index:1;background:var(--surface-inset)}.mapping-summary-card .summary-table tbody td{height:36px;padding:4px 10px;vertical-align:middle}.mapping-summary-card .summary-table tbody tr:hover{background:var(--surface-inset)}.mapping-summary-card .summary-table .mapping-select{font-size:13px;min-height:32px}.mapping-summary-card .summary-toggle{margin-top:2px}.mapping-summary-card .summary-changes{margin-top:12px;border-top:1px dashed var(--border-subtle);padding-top:8px}.mapping-summary-card .summary-changes h3{font-size:13px;margin-bottom:4px}
+.mapping-summary-card .summary-table-region{max-height:340px;overflow:auto;margin-top:8px}.mapping-summary-card .summary-table{font-size:13px;min-width:440px}.mapping-summary-card .summary-table thead th{position:sticky;top:0;z-index:1;background:var(--surface-inset)}.mapping-summary-card .summary-table tbody td{height:36px;padding:4px 10px;vertical-align:middle}.mapping-summary-card .summary-table tbody tr:hover{background:var(--surface-inset)}.mapping-summary-card .summary-table .mapping-select{font-size:13px;min-height:32px}.mapping-summary-card .summary-toggle{margin-top:2px}.mapping-summary-card .summary-changes{margin-top:12px;border-top:1px dashed var(--border-subtle);padding-top:8px}.mapping-summary-card .summary-changes h4{font-size:13px;font-weight:600;margin:0 0 4px}
 
 @media(max-width:750px){.mobile-nav-toggle{left:12px;top:12px;width:32px;height:32px;padding:0;font-size:20px;line-height:1}.workspace-header{padding-left:56px}.composer-toolbar>.button-primary{min-width:64px;white-space:nowrap}}
 
@@ -123,12 +123,14 @@
 
 /* User bubbles right; assistant prose left. Shared with the chat preview. */
 .timeline{width:100%;max-width:960px;gap:32px}
+/* #472 轮次分组：轮次间距沿用 32px，轮内成员 16px 收拢；轮次头每轮仅一个，保持可访问文字、不做视觉身份列。 */
+.chat-round{display:flex;flex-direction:column;gap:16px;width:100%;min-width:0}
+.chat-round .message-head{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .chat-row{display:flex;gap:0;align-items:flex-start;width:100%;min-width:0}
 .chat-row-user{justify-content:flex-end}
 .chat-row .chat-body{min-width:0;flex:1}
 .chat-row-user .chat-body{flex:0 1 auto;max-width:78%}
 .chat-row>.message{min-width:0;max-width:78%}
-.chat-row .message-head{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .chat-row .message.from-user{margin-left:auto;border-radius:18px;padding:14px 18px;background:var(--tint-primary)}
 .chat-row .message p{font-size:15px;line-height:1.8;margin:0;overflow-wrap:anywhere}
 .chat-run-row{margin-top:14px;flex-wrap:wrap;color:var(--muted-foreground)}
@@ -155,7 +157,6 @@
 .empty-template span{font-size:12px;color:var(--muted-foreground)}
 /* #435 Phase 2 台账行：正式产物在时间线的紧凑登记形态（详情与操作集中在右侧工作区）。 */
 .ledger-row{padding:8px 12px;border-left:3px solid var(--border-subtle);background:var(--surface-card)}
-.ledger-row .result-heading{margin:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .ledger-row p{margin:2px 0;font-size:12px;color:var(--muted-foreground)}
 .ledger-row .result-types{font-size:12px}
 .ledger-row .rule-summary{font-size:12px}

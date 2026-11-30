@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type ClassificationArtifact } from './api'
-import { CopyButton } from './VisualPrimitives'
+import { CopyButton, ResultCard } from './VisualPrimitives'
 import './log-classification.css'
 
 // 批准设计 log-type-results-v1：分类摘要 + 三列表格 + 展开详情。
@@ -247,7 +247,7 @@ function SampleRow({ row, detailId, onToggle, needle, meaning, nowrap, onToggleW
   </>
 }
 
-export function LogClassificationCard({ artifact, identityKey, actions }: { artifact: ClassificationArtifact; identityKey: string; actions?: ReactNode }) {
+export function LogClassificationCard({ artifact, identityKey, actions, footnotes }: { artifact: ClassificationArtifact; identityKey: string; actions?: ReactNode; footnotes?: ReactNode }) {
   const [state, setState] = useState<{ status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; content: Record<string, unknown> }>({ status: 'loading' })
   const [retry, setRetry] = useState(0)
   useEffect(() => {
@@ -258,12 +258,11 @@ export function LogClassificationCard({ artifact, identityKey, actions }: { arti
       .catch(caught => { if (live) setState({ status: 'error', message: caught instanceof Error ? caught.message : '分类明细读取失败。' }) })
     return () => { live = false }
   }, [artifact.id, identityKey, retry])
-  return <article className="result-card ledger-row lcr-card">
-    <div className="result-heading"><strong>日志类型提取完成</strong><span>{readableTime(artifact.created_at)}</span></div>
+  return <ResultCard className="ledger-row lcr-card" label="日志类型提取结果" title="日志类型提取完成" meta={readableTime(artifact.created_at)} actions={actions}>
     {artifact.status === 'stale' && <p className="mapping-warning">历史结果，可查看和下载。</p>}
     {state.status === 'loading' && <p role="status">正在读取分类明细…</p>}
     {state.status === 'error' && <p role="alert" className="mapping-error">{state.message} <button type="button" className="button-text" onClick={() => setRetry(retry + 1)}>重试</button></p>}
     {state.status === 'ready' && <LogClassificationResult content={state.content} rowKeyPrefix={artifact.id} />}
-    {actions && <div className="lcr-actions">{actions}</div>}
-  </article>
+    {footnotes}
+  </ResultCard>
 }

@@ -139,15 +139,59 @@ it('aligns agent replies with one role cue and exposes the parameter form slot o
   expect(view.container.querySelectorAll('.chat-row-user')).toHaveLength(0)
 })
 
-it('keeps assistant identity accessible without a visual role column', () => {
+it('groups consecutive assistant messages into one round with a single accessible head (#472)', () => {
   const conversation: Conversation = { ...base, messages: [
     { id: 'one', actor: 'assistant', content: '文件校验完成。' },
     { id: 'two', actor: 'assistant', content: '正在处理字段映射。' },
   ], files: [], runs: [] }
   const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
   expect(view.container.querySelector('.chat-role')).toBeNull()
-  expect(view.container.querySelectorAll('.message-head strong')).toHaveLength(2)
+  // 轮次分组：两条助手消息同属一轮，轮次头只出现一次且保留可访问身份（无视觉身份列）。
+  expect(view.container.querySelectorAll('.chat-round')).toHaveLength(1)
+  expect(view.container.querySelectorAll('.message-head')).toHaveLength(1)
+  expect(view.container.querySelector('.message-head strong')).toHaveTextContent('ToolWithAgent')
+  // 轮次头必须留在无障碍树内：不得被 aria-hidden 或其他隐藏手段变成不可访问（Sourcery 复核项）。
+  const head = screen.getByText('ToolWithAgent')
+  expect(head.closest('[aria-hidden="true"]')).toBeNull()
   expect(view.container.querySelector('.chat-avatar')).toBeNull()
+})
+
+it('routes a late assistant reply back to its originating request round via run linkage (#472)', () => {
+  // 串行队列下请求 B 可先于 A 的回复落库：按相邻顺序会串轮，run.message_id 才是稳定归属。
+  const conversation: Conversation = {
+    ...base,
+    messages: [
+      { id: 'm-a', actor: 'user', content: '请求A' },
+      { id: 'm-b', actor: 'user', content: '请求B' },
+      { id: 'm-reply-a', actor: 'assistant', content: '回复A', run_id: 'run-a' },
+      { id: 'm-reply-b', actor: 'assistant', content: '回复B', run_id: 'run-b' },
+    ],
+    files: [],
+    runs: [
+      { id: 'run-a', status: 'succeeded', kind: 'user_request', message_id: 'm-a' },
+      { id: 'run-b', status: 'succeeded', kind: 'user_request', message_id: 'm-b' },
+    ],
+    artifacts: [], field_changes: [],
+  }
+  const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  const roundTexts = [...view.container.querySelectorAll('.chat-round')].map(round => round.textContent)
+  expect(roundTexts).toHaveLength(2)
+  expect(roundTexts[0]).toContain('请求A')
+  expect(roundTexts[0]).toContain('回复A')
+  expect(roundTexts[1]).toContain('请求B')
+  expect(roundTexts[1]).toContain('回复B')
+})
+
+it('renders exactly one round head per user-initiated round and keeps per-message anchors (#472)', () => {
+  const view = render(<ConversationTimeline conversation={linkedConversation} actions={noopActions} renderers={renderers} />)
+  // m-file 开启轮次；m-op 开启轮次并吸收 m-reply；m-text 开启新轮次 → 三轮三头。
+  expect(view.container.querySelectorAll('.chat-round')).toHaveLength(3)
+  const heads = view.container.querySelectorAll('.message-head strong')
+  expect(heads).toHaveLength(3)
+  expect([...heads].map(element => element.textContent)).toEqual(['你', '你', '你'])
+  // 逐消息锚点保留，openHistory 定位助手回复不受分组影响。
+  expect(document.getElementById('message-m-reply')).not.toBeNull()
+  expect(document.getElementById('message-m-text')).not.toBeNull()
 })
 
 it('renders suggestion chips on assistant messages and forwards clicks (#435)', () => {

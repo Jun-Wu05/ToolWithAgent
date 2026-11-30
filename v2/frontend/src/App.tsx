@@ -3,7 +3,7 @@ import { api, saveDownload, type ClassificationArtifact, type Conversation, type
 import { type WorkspaceTab } from './WorkspaceViews'
 import { TrajectoryLedger } from './TrajectoryLedger'
 import { ConversationTimeline, type TimelineActions } from './ConversationTimeline'
-import { StatusText, TaskHintBar } from './VisualPrimitives'
+import { OverflowMenu, ResultCard, StatusText, TaskHintBar, type OverflowItem } from './VisualPrimitives'
 import { FieldChangesWorkspace } from './FieldChangesWorkspace'
 import { MappingWorkspace } from './MappingWorkspace'
 import { MappingSummaryCard } from './ConversationMappingSummary'
@@ -704,27 +704,43 @@ export function App() {
       if (message.run_id) void openRun(message.run_id)
     }
   }
-  const businessCard = (artifact: Artifact) => artifact.kind === 'enum_values' || artifact.kind === 'threat_mapping' ? <EnumResultCard key={identity?.id + ':' + activeId + ':' + artifact.id} artifact={artifact} identityKey={identity?.id + ':' + activeId} onOpen={() => void openArtifact(artifact)} onDownload={() => void downloadMapping(artifact.id)} downloading={!!downloadId} error={downloadError?.id === artifact.id ? downloadError.message : undefined} /> : <article className="result-card ledger-row" key={artifact.id}><strong>{businessName(artifact.kind)}结果</strong>{artifact.kind === 'config_export' && <p>{artifact.item_count ?? (typeof artifact.summary?.item_count === 'number' ? artifact.summary.item_count : 0)} 项</p>}{'current' in artifact && !artifact.current && <p className="mapping-warning">历史结果，可查看和下载。</p>}<div className="mapping-actions"><button className="button-secondary" onClick={() => void openArtifact(artifact)}>查看产物</button>{artifact.kind === 'field_mapping' && <button className="button-secondary" onClick={() => {if (setMappingId(artifact.id)) setMappingDraftId(undefined); setSelectedResultId(null)}}>查看结果</button>}<button className="button-secondary" onClick={() => void downloadMapping(artifact.id)} disabled={!!downloadId}>下载产物</button></div>{downloadError?.id === artifact.id && <p className="mapping-error" role="alert">{downloadError.message}</p>}</article>
+  const businessCard = (artifact: Artifact) => artifact.kind === 'enum_values' || artifact.kind === 'threat_mapping' ? <EnumResultCard key={identity?.id + ':' + activeId + ':' + artifact.id} artifact={artifact} identityKey={identity?.id + ':' + activeId} onOpen={() => void openArtifact(artifact)} onDownload={() => void downloadMapping(artifact.id)} downloading={!!downloadId} error={downloadError?.id === artifact.id ? downloadError.message : undefined} /> : <ResultCard className="ledger-row" key={artifact.id} label={businessName(artifact.kind) + '结果'} title={businessName(artifact.kind) + '结果'}
+    actions={<><button className="button-primary" onClick={() => void openArtifact(artifact)}>查看产物</button><button className="button-secondary" onClick={() => void downloadMapping(artifact.id)} disabled={!!downloadId}>下载产物</button></>}>
+    {artifact.kind === 'config_export' && <p>{artifact.item_count ?? (typeof artifact.summary?.item_count === 'number' ? artifact.summary.item_count : 0)} 项</p>}
+    {'current' in artifact && !artifact.current && <p className="mapping-warning">历史结果，可查看和下载。</p>}
+    {downloadError?.id === artifact.id && <p className="mapping-error" role="alert">{downloadError.message}</p>}
+  </ResultCard>
   const mappingSummary = (artifact: FieldMappingArtifact) => { const draft = conversation?.drafts?.find(item => item.base_artifact_id === artifact.id && ['active', 'applying'].includes(item.status)); return <MappingSummaryCard key={identity?.id + ':' + activeId + ':' + artifact.id} artifact={artifact} editable={identity?.role === 'user'} draftId={draft?.id} draftSummary={draft} onDraftChange={draftChanged} onPendingChange={pendingChanged} onOpenFull={() => { if (setMappingId(artifact.id)) { setMappingDraftId(undefined); resourceTrigger.current = document.getElementById('mapping-' + artifact.id)?.querySelector('button') || null } }} onOpenDrawer={() => void openArtifact(artifact)} onDownload={() => void downloadMapping(artifact.id)} downloading={downloadId === artifact.id} downloadError={downloadError?.id === artifact.id ? downloadError.message : ''} /> }
   const liveDrafts = unresolvedDrafts(conversation?.drafts)
   const fieldChange = conversation?.field_changes?.find(item => item.run_id === fieldChangesId)
   const mappingArtifact = conversation?.artifacts?.find((artifact): artifact is FieldMappingArtifact => artifact.kind === 'field_mapping' && artifact.id === mappingId)
   const classificationCard = (artifact: ClassificationArtifact) => {
     const identityKey = identity?.id + ':' + activeId + ':' + artifact.id
-    return <LogClassificationCard key={identityKey} artifact={artifact} identityKey={identityKey} actions={<>
-      <div className="lcr-actions-row">
-        <button className="button-secondary" onClick={() => void openArtifact(artifact)}>查看产物</button>
-        <button className="button-secondary" onClick={() => void downloadMapping(artifact.id)} disabled={!!downloadId}>下载产物</button>
-        {identity?.role === 'user' && artifact.mapping_eligible && <button className="button-secondary" onClick={() => void exportEntryRules(artifact)} disabled={!!actionBusy}>{actionBusy === 'export:' + artifact.id ? '导出中…' : '导出入口规则'}</button>}
-        {identity?.role === 'user' && artifact.submission_eligible && (!artifact.submission_status || artifact.submission_status === 'error') && <button className="button-secondary" onClick={() => void submitKnowledge(artifact)} disabled={!!actionBusy}>{actionBusy === artifact.id ? '提交中…' : '申请加入知识库'}</button>}
-        {identity?.role === 'user' && artifact.mapping_eligible && <button className="button-secondary" onClick={() => setMappingSource({ id: artifact.id, kind: 'classification', label: '日志分类结果' })} disabled={!!actionBusy}>标准字段映射</button>}
-        <button className="button-secondary" onClick={() => { setDraft('提取【字段名】的枚举值'); draftRef.current = '提取【字段名】的枚举值' }}>提取字段枚举值</button>
-      </div>
-      {downloadError?.id === artifact.id && <p className="mapping-error" role="alert">{downloadError.message}</p>}
-      {exportError?.id === artifact.id && <p className="mapping-error" role="alert">{exportError.message}</p>}
-      {artifact.submission_status && <p role="status">申请状态：{{ created: '待审核', pending_duplicate: '已有待审核申请', already_approved: '已批准', stale: '结果已过期', error: '提交失败' }[artifact.submission_status] || statusName[artifact.submission_status] || artifact.submission_status}{artifact.application_id ? '（申请编号 ' + artifact.application_id + '）' : ''}</p>}
-      {identity?.role === 'user' && artifact.mapping_eligible && mappingForm({ id: artifact.id, kind: 'classification', label: '日志分类结果' })}
-    </>} />
+    // #472 J3：分类卡收敛为恰一个主操作（默认下一步=标准字段映射），其余低频动作进「···」次级区；
+    // chips 与卡片按钮不重复同一动作的不变式由 ConversationTimeline 的分类轮次抑制保持。
+    const canMap = identity?.role === 'user' && artifact.mapping_eligible
+    const canExport = identity?.role === 'user' && artifact.mapping_eligible
+    const canSubmit = identity?.role === 'user' && artifact.submission_eligible && (!artifact.submission_status || artifact.submission_status === 'error')
+    const overflow: OverflowItem[] = [
+      ...(canMap ? [{ key: 'open', label: '查看产物', onSelect: () => void openArtifact(artifact) }] : []),
+      { key: 'download', label: '下载产物', disabled: !!downloadId, onSelect: () => void downloadMapping(artifact.id) },
+      ...(canExport ? [{ key: 'export', label: actionBusy === 'export:' + artifact.id ? '导出中…' : '导出入口规则', disabled: !!actionBusy, onSelect: () => void exportEntryRules(artifact) }] : []),
+      ...(canSubmit ? [{ key: 'submit', label: actionBusy === artifact.id ? '提交中…' : '申请加入知识库', disabled: !!actionBusy, onSelect: () => void submitKnowledge(artifact) }] : []),
+      { key: 'enum', label: '提取字段枚举值', onSelect: () => { const text = '提取【字段名】的枚举值'; setDraft(text); draftRef.current = text } },
+    ]
+    return <LogClassificationCard key={identityKey} artifact={artifact} identityKey={identityKey}
+      actions={<>
+        {canMap
+          ? <button className="button-primary" onClick={() => setMappingSource({ id: artifact.id, kind: 'classification', label: '日志分类结果' })} disabled={!!actionBusy}>标准字段映射</button>
+          : <button className="button-primary" onClick={() => void openArtifact(artifact)}>查看产物</button>}
+        <OverflowMenu label="更多操作" items={overflow} />
+      </>}
+      footnotes={<>
+        {downloadError?.id === artifact.id && <p className="mapping-error" role="alert">{downloadError.message}</p>}
+        {exportError?.id === artifact.id && <p className="mapping-error" role="alert">{exportError.message}</p>}
+        {artifact.submission_status && <p role="status">申请状态：{{ created: '待审核', pending_duplicate: '已有待审核申请', already_approved: '已批准', stale: '结果已过期', error: '提交失败' }[artifact.submission_status] || statusName[artifact.submission_status] || artifact.submission_status}{artifact.application_id ? '（申请编号 ' + artifact.application_id + '）' : ''}</p>}
+        {identity?.role === 'user' && artifact.mapping_eligible && mappingForm({ id: artifact.id, kind: 'classification', label: '日志分类结果' })}
+      </>} />
   }
   const timelineActions: TimelineActions = {
     onOpenRun: id => { void openRun(id) },

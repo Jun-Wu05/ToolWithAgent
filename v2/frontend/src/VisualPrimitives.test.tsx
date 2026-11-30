@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CopyButton, ContextPanel, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens } from './VisualPrimitives'
+import { CopyButton, ContextPanel, OverflowMenu, ResultCard, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens } from './VisualPrimitives'
 
 afterEach(cleanup)
 describe('approved visual primitives', () => {
@@ -59,6 +59,62 @@ describe('approved visual primitives', () => {
   })
   it.each([[null, '—'], [0, '0'], [999, '999'], [1000, '1k'], [8400, '8.4k']])('formats token count %s', (value, expected) => {
     expect(fmtTokens(value as number | null)).toBe(expected)
+  })
+  it('renders the unified result card shell: one h3 title, optional meta, content and actions', () => {
+    render(<ResultCard title="日志类型提取完成" meta={<span>11月26日 14:00</span>} actions={<button>查看产物</button>}><p>已识别出 3 类日志。</p></ResultCard>)
+    const card = screen.getByRole('button', { name: '查看产物' }).closest('article') as HTMLElement
+    expect(within(card).getByRole('heading', { level: 3, name: '日志类型提取完成' })).toBeVisible()
+    expect(within(card).getAllByRole('heading').length).toBe(1)
+    expect(within(card).getByText('11月26日 14:00')).toBeVisible()
+    expect(within(card).getByText('已识别出 3 类日志。')).toBeVisible()
+  })
+  it('keeps overflow actions hidden until expanded, closes after selection or Escape and restores toggle focus', () => {
+    const picked = vi.fn()
+    render(<OverflowMenu items={[
+      { key: 'download', label: '下载产物', onSelect: picked },
+      { key: 'export', label: '导出入口规则', disabled: true, onSelect: picked },
+    ]} label="更多操作" />)
+    const toggle = screen.getByRole('button', { name: '更多操作' })
+    expect(toggle).toHaveAttribute('aria-haspopup', 'menu')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    fireEvent.click(toggle)
+    const menu = screen.getByRole('menu', { name: '更多操作' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const disabled = within(menu).getByRole('menuitem', { name: '导出入口规则' })
+    expect(disabled).toBeDisabled()
+    fireEvent.click(within(menu).getByRole('menuitem', { name: '下载产物' }))
+    expect(picked).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    // 选择后焦点归还触发钮，键盘用户不丢失位置。
+    expect(toggle).toHaveFocus()
+    fireEvent.click(toggle)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(toggle).toHaveFocus()
+    expect(picked).toHaveBeenCalledOnce()
+  })
+  it('navigates overflow menu items with arrow keys and Home/End, skipping disabled items', () => {
+    const picked = vi.fn()
+    render(<OverflowMenu items={[
+      { key: 'open', label: '查看产物', onSelect: picked },
+      { key: 'export', label: '导出入口规则', disabled: true, onSelect: picked },
+      { key: 'enum', label: '提取字段枚举值', onSelect: picked },
+    ]} label="更多操作" />)
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+    const menu = screen.getByRole('menu', { name: '更多操作' })
+    const [open, , enumItem] = within(menu).getAllByRole('menuitem')
+    open.focus()
+    fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    expect(enumItem).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    expect(open).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowUp' })
+    expect(enumItem).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'Home' })
+    expect(open).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'End' })
+    expect(enumItem).toHaveFocus()
   })
 })
 
