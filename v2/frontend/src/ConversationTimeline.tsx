@@ -20,13 +20,23 @@ export type Turn = {
 
 export type Round = { head: Message; members: Turn[] }
 
-/** 轮次分组（#472）：用户输入开启新轮次，其后连续助手消息归入同轮；历史中助手先行的孤儿串也以首消息为轮次头。 */
-export function buildRounds(turns: Turn[]): Round[] {
+/** 轮次分组（#472）：用户输入开启轮次；助手回复经其 run 的 message_id 回挂到发起请求的轮次
+ *  （后端串行队列下，上一请求的回复可能晚于下一请求落库，不能按相邻顺序串轮）；
+ *  run 链缺失的历史消息按相邻顺序归入最近轮次；助手先行的孤儿串以首消息为轮次头。 */
+export function buildRounds(turns: Turn[], runs: Run[] = []): Round[] {
   const rounds: Round[] = []
+  const roundByMessageId = new Map<string, Round>()
   for (const turn of turns) {
-    const last = rounds.at(-1)
-    if (turn.message.actor === 'user' || !last) rounds.push({ head: turn.message, members: [turn] })
-    else last.members.push(turn)
+    const message = turn.message
+    if (message.actor === 'user' || !rounds.length) {
+      const round: Round = { head: message, members: [turn] }
+      rounds.push(round)
+      roundByMessageId.set(message.id, round)
+      continue
+    }
+    const run = message.run_id ? runs.find(item => item.id === message.run_id) : undefined
+    const origin = run?.message_id ? roundByMessageId.get(run.message_id) : undefined
+    ;(origin ?? rounds.at(-1)!).members.push(turn)
   }
   return rounds
 }
@@ -122,7 +132,7 @@ export function FileRow({ file, actions }: { file: FileRecord; actions: Timeline
   const source = { id: file.id, kind: 'file' as const, label: file.name }
   return <ResultCard className="file-row" title={file.name}
     meta={<><span className="file-icon" aria-hidden="true">▤</span><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
-    actions={<>{parseEligible && <button className="button-primary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button>}{mappingEligible && <button className="button-secondary mapping-entry" onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>}</>}>
+    actions={<>{parseEligible && <button className="button-primary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button>}{mappingEligible && <button className={parseEligible ? 'button-secondary mapping-entry' : 'button-primary mapping-entry'} onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>}</>}>
     {parseEligible && <div className="file-actions"><label>分类特征字段（可选）<input aria-label={file.name + ' 分类特征字段'} placeholder="自动识别" value={actions.featureFields[file.id] || ''} onChange={event => actions.onFeatureField(file.id, event.target.value)} disabled={!!actions.actionBusy} /></label></div>}
     {mappingEligible && actions.mappingForm(source)}
   </ResultCard>
@@ -163,9 +173,10 @@ function EnumPreviewCard({ fileId, actions }: { fileId: string; actions: Timelin
       .then(value => { if (request === sequence.current) { setResult(value); setError('') } })
       .catch(() => { if (request === sequence.current) setError('结果读取失败') })
   }, [fileId, sheet, search, page, open, sort, retry])
-  if (error) return <section className="result-card"><p role="alert">{error} <button className="button-text" onClick={() => setRetry(retry + 1)}>重试</button></p></section>
-  if (!result) return <section className="result-card" role="status">正在读取枚举映射预览…</section>
-  if (!result.sheets.length) return <section className="result-card">未读取到有效映射规则</section>
+  // 三态与成功态共用同一卡壳，避免加载/失败/空结果时卡片在时间线里失去身份（Sourcery #472）。
+  if (error) return <ResultCard className="enum-result" label="枚举映射预览" title="枚举映射预览"><p role="alert">{error} <button className="button-text" onClick={() => setRetry(retry + 1)}>重试</button></p></ResultCard>
+  if (!result) return <ResultCard className="enum-result" label="枚举映射预览" title="枚举映射预览"><p role="status">正在读取枚举映射预览…</p></ResultCard>
+  if (!result.sheets.length) return <ResultCard className="enum-result" label="枚举映射预览" title="枚举映射预览"><p>未读取到有效映射规则</p></ResultCard>
   const view = result.sheet
   const lastPage = Math.max(1, Math.ceil(view.total / view.size))
   const columns = ['目标字段', '原始值', '映射值', '匹配方式']
@@ -249,7 +260,7 @@ export function ConversationTimeline({ conversation, actions, renderers }: {
   }
 }) {
   const { turns } = buildTurns(conversation)
-  const rounds = buildRounds(turns)
+  const rounds = buildRounds(turns, conversation.runs)
   const renderArtifact = (artifact: Artifact) => artifact.kind === 'field_mapping' ? renderers.mappingSummary(artifact) : artifact.kind === 'log_classification' ? renderers.classificationCard(artifact) : renderers.businessCard(artifact)
   return <div className="timeline">
     {conversation.messages.length === 0 && conversation.files.length === 0 && <div className="empty-state compact"><h2>这段会话还没有内容</h2><p>发送消息或上传文件，工作台会在这里显示进展。</p></div>}

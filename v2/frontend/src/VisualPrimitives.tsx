@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 
 export type PanelState = null | { type: 'execution' | 'artifact' | 'task'; id: string }
 type Tone = 'info' | 'success' | 'warning' | 'danger' | 'faint' | 'neutral'
@@ -50,23 +50,39 @@ export function ResultCard({ id, className = '', label, title, meta, actions, ch
 
 export type OverflowItem = { key: string; label: string; onSelect: () => void; disabled?: boolean }
 
-/** 「···」次级操作区（#472 J3）：低频动作收进溢出菜单，每张结果卡的操作区至多一个主操作。 */
+/** 「···」次级操作区（#472 J3）：低频动作收进溢出菜单，每张结果卡的操作区至多一个主操作。
+ *  键盘支持：Esc 关闭并归还焦点到触发钮；菜单内 ↑/↓/Home/End 在可用项间移动焦点。 */
 export function OverflowMenu({ items, label = '更多操作' }: { items: OverflowItem[]; label?: string }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const close = (refocus = false) => { setOpen(false); if (refocus) toggle.current?.focus() }
   useEffect(() => {
     if (!open) return
-    const outside = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }
-    const keyboard = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false) } }
+    const outside = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) close() }
+    const keyboard = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); close(true) } }
     document.addEventListener('mousedown', outside)
     document.addEventListener('keydown', keyboard)
     return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', keyboard) }
   }, [open])
   if (!items.length) return null
+  const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const enabled = [...(root.current?.querySelectorAll<HTMLButtonElement>('.overflow-item') || [])].filter(item => !item.disabled)
+    if (!enabled.length) return
+    const index = enabled.indexOf(document.activeElement as HTMLButtonElement)
+    let next: number
+    if (event.key === 'ArrowDown') next = index < 0 || index === enabled.length - 1 ? 0 : index + 1
+    else if (event.key === 'ArrowUp') next = index <= 0 ? enabled.length - 1 : index - 1
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = enabled.length - 1
+    else return
+    event.preventDefault()
+    enabled[next]?.focus()
+  }
   return <div className="overflow-menu" ref={root}>
-    <button type="button" className="button-secondary overflow-toggle" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>···</button>
-    {open && <div className="overflow-list" role="menu" aria-label={label}>
-      {items.map(item => <button key={item.key} type="button" role="menuitem" className="overflow-item" disabled={item.disabled} onClick={() => { setOpen(false); item.onSelect() }}>{item.label}</button>)}
+    <button ref={toggle} type="button" className="button-secondary overflow-toggle" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>···</button>
+    {open && <div className="overflow-list" role="menu" aria-label={label} onKeyDown={moveFocus}>
+      {items.map(item => <button key={item.key} type="button" role="menuitem" className="overflow-item" disabled={item.disabled} onClick={() => { close(true); item.onSelect() }}>{item.label}</button>)}
     </div>}
   </div>
 }

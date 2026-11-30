@@ -150,7 +150,36 @@ it('groups consecutive assistant messages into one round with a single accessibl
   expect(view.container.querySelectorAll('.chat-round')).toHaveLength(1)
   expect(view.container.querySelectorAll('.message-head')).toHaveLength(1)
   expect(view.container.querySelector('.message-head strong')).toHaveTextContent('ToolWithAgent')
+  // 轮次头必须留在无障碍树内：不得被 aria-hidden 或其他隐藏手段变成不可访问（Sourcery 复核项）。
+  const head = screen.getByText('ToolWithAgent')
+  expect(head.closest('[aria-hidden="true"]')).toBeNull()
   expect(view.container.querySelector('.chat-avatar')).toBeNull()
+})
+
+it('routes a late assistant reply back to its originating request round via run linkage (#472)', () => {
+  // 串行队列下请求 B 可先于 A 的回复落库：按相邻顺序会串轮，run.message_id 才是稳定归属。
+  const conversation: Conversation = {
+    ...base,
+    messages: [
+      { id: 'm-a', actor: 'user', content: '请求A' },
+      { id: 'm-b', actor: 'user', content: '请求B' },
+      { id: 'm-reply-a', actor: 'assistant', content: '回复A', run_id: 'run-a' },
+      { id: 'm-reply-b', actor: 'assistant', content: '回复B', run_id: 'run-b' },
+    ],
+    files: [],
+    runs: [
+      { id: 'run-a', status: 'succeeded', kind: 'user_request', message_id: 'm-a' },
+      { id: 'run-b', status: 'succeeded', kind: 'user_request', message_id: 'm-b' },
+    ],
+    artifacts: [], field_changes: [],
+  }
+  const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  const roundTexts = [...view.container.querySelectorAll('.chat-round')].map(round => round.textContent)
+  expect(roundTexts).toHaveLength(2)
+  expect(roundTexts[0]).toContain('请求A')
+  expect(roundTexts[0]).toContain('回复A')
+  expect(roundTexts[1]).toContain('请求B')
+  expect(roundTexts[1]).toContain('回复B')
 })
 
 it('renders exactly one round head per user-initiated round and keeps per-message anchors (#472)', () => {

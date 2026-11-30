@@ -68,7 +68,7 @@ describe('approved visual primitives', () => {
     expect(within(card).getByText('11月26日 14:00')).toBeVisible()
     expect(within(card).getByText('已识别出 3 类日志。')).toBeVisible()
   })
-  it('keeps overflow actions hidden until expanded, closes after selection or Escape', () => {
+  it('keeps overflow actions hidden until expanded, closes after selection or Escape and restores toggle focus', () => {
     const picked = vi.fn()
     render(<OverflowMenu items={[
       { key: 'download', label: '下载产物', onSelect: picked },
@@ -86,10 +86,35 @@ describe('approved visual primitives', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: '下载产物' }))
     expect(picked).toHaveBeenCalledOnce()
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    // 选择后焦点归还触发钮，键盘用户不丢失位置。
+    expect(toggle).toHaveFocus()
     fireEvent.click(toggle)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(toggle).toHaveFocus()
     expect(picked).toHaveBeenCalledOnce()
+  })
+  it('navigates overflow menu items with arrow keys and Home/End, skipping disabled items', () => {
+    const picked = vi.fn()
+    render(<OverflowMenu items={[
+      { key: 'open', label: '查看产物', onSelect: picked },
+      { key: 'export', label: '导出入口规则', disabled: true, onSelect: picked },
+      { key: 'enum', label: '提取字段枚举值', onSelect: picked },
+    ]} label="更多操作" />)
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+    const menu = screen.getByRole('menu', { name: '更多操作' })
+    const [open, , enumItem] = within(menu).getAllByRole('menuitem')
+    open.focus()
+    fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    expect(enumItem).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowDown' })
+    expect(open).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'ArrowUp' })
+    expect(enumItem).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'Home' })
+    expect(open).toHaveFocus()
+    fireEvent.keyDown(menu, { key: 'End' })
+    expect(enumItem).toHaveFocus()
   })
 })
 
