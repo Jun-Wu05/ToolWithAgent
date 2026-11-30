@@ -40,7 +40,7 @@ function ChatPreview() {
   ] }
   api.run = async () => previewRun
   const noop = () => {}
-  const actions: TimelineActions = { onOpenRun: () => setTab('trace'), onParseLog: noop, onFeatureField: noop, featureFields: {}, actionBusy: null, onMappingSource: noop, mappingForm: () => null, onOpenFieldChanges: noop, canOperate: false }
+  const actions: TimelineActions = { onOpenRun: () => setTab('trace'), onParseLog: noop, onFeatureField: noop, featureFields: {}, actionBusy: null, onMappingSource: noop, onOpenFieldChanges: noop, onOpenEnumRules: noop, canOperate: false }
   const send = () => {
     if (!draft.trim()) return
     setExtraMessages([...extraMessages, { id: 'preview-local-' + extraMessages.length, actor: 'user', kind: 'text', content: draft, created_at: new Date().toISOString() }])

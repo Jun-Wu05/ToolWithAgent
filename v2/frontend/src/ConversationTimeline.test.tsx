@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { buildTurns, ConversationTimeline, dedupeStepLines, operationParamText } from './ConversationTimeline'
 import { api } from './api'
@@ -9,7 +9,7 @@ vi.mock('./api', () => ({ api: { enumPreview: vi.fn() } }))
 const base = { id: 'c1', title: '会话', created_at: '', updated_at: '' }
 const noopActions = {
   onOpenRun: vi.fn(), onParseLog: vi.fn(), onFeatureField: vi.fn(), featureFields: {}, actionBusy: null,
-  onMappingSource: vi.fn(), mappingForm: () => null, onOpenFieldChanges: vi.fn(), canOperate: true,
+  onMappingSource: vi.fn(), onOpenFieldChanges: vi.fn(), onOpenEnumRules: vi.fn(), canOperate: true,
 }
 const renderers = {
   mappingSummary: (artifact: { id: string }) => <p key={artifact.id}>映射摘要卡 {artifact.id}</p>,
@@ -245,44 +245,41 @@ const previewResult = (current: boolean, rows = [previewRow('事件结果', 'suc
 })
 afterEach(() => { cleanup(); vi.mocked(api.enumPreview).mockReset() })
 
-it('attaches the bounded enum preview to the validation run with sheet tabs and a fill entry', async () => {
+it('attaches a summary enum card to the validation run without an embedded table (#473)', async () => {
   vi.mocked(api.enumPreview).mockResolvedValue(previewResult(true))
   const onStartFill = vi.fn()
-  const fillForm = vi.fn(() => <p>填充表单</p>)
-  render(<ConversationTimeline conversation={previewConversation} actions={{ ...noopActions, onStartFill, fillForm }} renderers={renderers} />)
+  const onOpenEnumRules = vi.fn()
+  render(<ConversationTimeline conversation={previewConversation} actions={{ ...noopActions, onStartFill, onOpenEnumRules }} renderers={renderers} />)
   await screen.findByLabelText('枚举映射预览')
-  expect(api.enumPreview).toHaveBeenCalledWith('f-enum', { sheet: undefined, q: '', page: 1, size: 5, sort: undefined })
+  // 摘要卡只取元数据（size 1）；完整规则表在结果工作区的「枚举附件」视图承载。
+  expect(api.enumPreview).toHaveBeenCalledWith('f-enum', { page: 1, size: 1 })
   expect(screen.getByText('● 待填充')).toBeInTheDocument()
   expect(screen.getByText(/附件：enum.xlsx · 本次上传 2 个工作表 · 共 18 条规则/)).toBeInTheDocument()
-  expect(screen.getByRole('tab', { name: /事件结果 12/ })).toBeInTheDocument()
-  expect(screen.getByRole('tab', { name: /事件级别 6/ })).toBeInTheDocument()
-  expect(screen.getByText('success')).toBeInTheDocument()
-  expect(screen.getByText(/显示前 2 条，共 12 条/)).toBeInTheDocument()
+  expect(screen.queryByRole('tablist', { name: '工作表' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('搜索全部映射')).not.toBeInTheDocument()
+  expect(screen.queryByText('success')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '开始填充' }))
   expect(onStartFill).toHaveBeenCalledWith('f-enum')
-  expect(fillForm).toHaveBeenCalledWith('f-enum')
-  fireEvent.click(screen.getByRole('tab', { name: /事件级别 6/ }))
-  await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ sheet: '事件级别', page: 1, size: 5, sort: undefined })))
-  fireEvent.click(screen.getByRole('button', { name: '查看全部' }))
-  await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ sheet: '事件级别', page: 1, size: 50 })))
+  fireEvent.click(screen.getByRole('button', { name: '查看全部规则' }))
+  expect(onOpenEnumRules).toHaveBeenCalledWith('f-enum')
 })
 
-it('searches and sorts through the server and keeps history read-only without a fill entry', async () => {
+it('keeps history attachments read-only with the rules entry as primary action', async () => {
   vi.mocked(api.enumPreview).mockResolvedValue(previewResult(false))
-  const fillForm = vi.fn(() => <p>填充表单</p>)
-  render(<ConversationTimeline conversation={previewConversation} actions={{ ...noopActions, onStartFill: vi.fn(), fillForm }} renderers={renderers} />)
+  render(<ConversationTimeline conversation={previewConversation} actions={noopActions} renderers={renderers} />)
   await screen.findByText('历史预览')
-  // 历史附件只读：不渲染开始填充，App 层也不会为其挂载填充表单（fillFrom 仅由点击设置）。
+  // 历史附件只读：无开始填充入口；查看全部规则升为主操作样式。
   expect(screen.queryByRole('button', { name: '开始填充' })).not.toBeInTheDocument()
-  expect(fillForm).not.toHaveBeenCalledWith('f-enum')
-  fireEvent.click(screen.getByRole('button', { name: '查看全部' }))
-  await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ size: 50 })))
-  fireEvent.change(await screen.findByLabelText('搜索全部映射'), { target: { value: 'success' } })
-  await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ q: 'success', size: 50 })))
-  fireEvent.click(screen.getByRole('button', { name: '按原始值排序' }))
-  await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ sort: '原始值' })))
-  fireEvent.click(screen.getByRole('button', { name: '按原始值排序' }))
-  await waitFor(() => expect(api.enumPreview).toHaveBeenCalledWith('f-enum', expect.objectContaining({ sort: '-原始值' })))
+  expect(screen.getByRole('button', { name: '查看全部规则' })).toHaveClass('button-primary')
+})
+
+it('keeps the file card free of inline forms and routes mapping to the workspace (#473)', () => {
+  render(<ConversationTimeline conversation={linkedConversation} actions={noopActions} renderers={renderers} />)
+  // f1 mapping_eligible：卡上保留入口按钮，但不再内嵌映射参数表单——表单迁入结果工作区承接位。
+  expect(screen.queryByRole('form', { name: '标准字段映射参数' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: '标准字段映射' }))
+  expect(noopActions.onMappingSource).toHaveBeenCalledWith({ id: 'f1', kind: 'file', label: 'demo.log' })
 })
 
 it('shows a retry path when the preview read fails', async () => {
