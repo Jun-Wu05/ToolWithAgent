@@ -484,7 +484,7 @@ describe('V2 workbench', () => {
     expect(screen.getByRole('heading', { name: '第二会话' })).toBeInTheDocument()
     expect(screen.queryByText('旧会话秘密')).not.toBeInTheDocument()
   })
-  it('skips full refresh for progress SSE and coalesces lifecycle calibrations (#475)', async () => {
+  it('skips full refresh for progress SSE and calibrates on run lifecycle (#475)', async () => {
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
     const beforeConversation = vi.mocked(api.conversation).mock.calls.length
@@ -495,12 +495,10 @@ describe('V2 workbench', () => {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
     expect(vi.mocked(api.conversation).mock.calls.length).toBe(beforeConversation)
     expect(vi.mocked(api.conversations).mock.calls.length).toBe(beforeList)
-    // 生命周期事件：去抖窗口内的多次事件合并为一次校准（conversation + conversations 各一次）
+    // 生命周期事件：各触发一次校准（conversation + conversations 各一次）
     source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 5, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
-    source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 6, event_type: 'run_queued', resource_id: 'run-2' }) }))
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)) })
-    expect(vi.mocked(api.conversation).mock.calls.length).toBe(beforeConversation + 1)
-    expect(vi.mocked(api.conversations).mock.calls.length).toBe(beforeList + 1)
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(beforeConversation + 1))
+    await waitFor(() => expect(vi.mocked(api.conversations).mock.calls.length).toBe(beforeList + 1))
   })
   it('patches run status locally on run_started without a full refresh (#475)', async () => {
     vi.mocked(api.conversation).mockResolvedValue({ ...detail, runs: [{ id: 'run-1', status: 'queued', kind: 'field_mapping' }] })
@@ -529,9 +527,9 @@ describe('V2 workbench', () => {
     const trace = screen.getByRole('region', { name: '执行轨迹' })
     const source = FakeEventSource.instances.at(-1)
     source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 7, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(2))
     source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 8, event_type: 'run_failed', resource_id: 'run-1' }) }))
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(3))
     await act(async () => resolveNew(completed))
     await waitFor(() => expect(trace).toHaveTextContent('已完成'))
     await act(async () => resolveOld(queued))

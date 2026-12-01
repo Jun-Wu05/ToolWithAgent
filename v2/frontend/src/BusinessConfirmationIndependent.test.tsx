@@ -44,7 +44,7 @@ it('keeps queued text across App SSE refresh and sends once after publication',a
   await start()
   vi.mocked(api.conversation).mockResolvedValue({...detail,runs:[{id:'r1',status:'queued'}]})
   const reads=vi.mocked(api.conversation).mock.calls.length
-  await act(async () => Events.instances.at(-1)!.onmessage?.(new MessageEvent('message',{data:JSON.stringify({sequence:1,event_type:'run_queued',payload:{run_id:'r1',status:'queued'}})})))
+  await act(async () => Events.instances.at(-1)!.onmessage?.(new MessageEvent('message',{data:JSON.stringify({sequence:1,event_type:'run_queued',resource_id:'r1',payload:{run_id:'r1',status:'queued'}})})))
   await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBeGreaterThan(reads))
   expect(screen.getByRole('dialog')).toBeInTheDocument()
   expect(screen.getByLabelText('消息内容')).toHaveValue('下一轮请求')

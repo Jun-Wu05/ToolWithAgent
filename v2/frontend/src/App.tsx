@@ -256,15 +256,10 @@ export function App() {
     let live = true
     let source: EventSource | null = null
     let timer: ReturnType<typeof setTimeout> | null = null
-    let calibrationTimer: ReturnType<typeof setTimeout> | null = null
-    // W7 分级：进度增量合并（零 GET）；Run 生命周期低频事件合并去抖后校准全量——
-    // 批次事件高频流不再逐事件两次全量 GET；SSE 契约不变。
-    const scheduleCalibration = () => {
-      if (calibrationTimer) return
-      calibrationTimer = setTimeout(() => {
-        calibrationTimer = null
-        if (live) void refreshActive(activeId).catch(() => { if (live && version === viewToken.current) setNotice('实时更新暂不可用，可刷新恢复。') })
-      }, 250)
+    // W7 分级：进度增量合并（零 GET）；Run 生命周期低频事件立即校准全量——
+    // 批次高频进度流不再逐事件两次全量 GET，确认弹窗/终态状态即时就位；SSE 契约不变。
+    const calibrate = () => {
+      if (live) void refreshActive(activeId).catch(() => { if (live && version === viewToken.current) setNotice('实时更新暂不可用，可刷新恢复。') })
     }
     const connect = () => {
       source = new EventSource(api.eventsUrl(activeId, eventSequence.current), { withCredentials: true })
@@ -286,7 +281,7 @@ export function App() {
               : current)
             return
           }
-          if (['run_queued', 'run_succeeded', 'run_failed', 'run_cancelled', 'run_cancelling', 'run_waiting_confirmation', 'artifact_published'].includes(record.event_type)) scheduleCalibration()
+          if (['run_queued', 'run_succeeded', 'run_failed', 'run_cancelled', 'run_cancelling', 'run_waiting_confirmation', 'artifact_published'].includes(record.event_type)) calibrate()
         } catch { /* 忽略畸形记录；连接级故障由重连校准。 */ }
       }
       source.onerror = () => {
@@ -298,7 +293,7 @@ export function App() {
       }
     }
     connect()
-    return () => { live = false; source?.close(); if (timer) clearTimeout(timer); if (calibrationTimer) clearTimeout(calibrationTimer) }
+    return () => { live = false; source?.close(); if (timer) clearTimeout(timer) }
   }, [activeId, refreshActive])
   const selectConversation = async (id: string) => {
     const version = ++viewToken.current
