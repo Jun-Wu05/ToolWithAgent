@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { buildTurns, ConversationTimeline, dedupeStepLines, operationParamText } from './ConversationTimeline'
 import { api } from './api'
@@ -311,7 +311,7 @@ const liveConversation = (status: string): Conversation => ({
 
 it('expands live steps inline while the run is running without switching views (#474)', async () => {
   vi.mocked(api.run).mockResolvedValue({ ...liveRun('running'), events: liveEvents(2) })
-  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveProgress={{ runId: 'run-live', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 2, total_batches: 5 } }} />)
+  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [{ runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 2, total_batches: 5 } }] }} />)
   // 运行中默认展开：当前步骤与批次进度就地可见，无需点击或切换视图。
   expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
   expect(view.container.querySelector('.run-step-list')).not.toBeNull()
@@ -342,14 +342,26 @@ it('shows the failure reason in place when a failed run is expanded (#474)', asy
   expect(view.container.textContent).toContain('数据源产品不能为空。')
 })
 
-it('refetches run detail as each live progress tick arrives (#474)', async () => {
+it('merges live SSE progress into step lines without extra run detail fetches (#475)', async () => {
   vi.mocked(api.run).mockResolvedValue({ ...liveRun('running'), events: liveEvents(2) })
-  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveProgress={{ runId: 'run-live', summary: { phase: 'planning', progress_status: 'running' } }} />)
-  expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
+  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [{ runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 3, total_batches: 5 } }] }} />)
+  // 挂载即取一次执行明细；SSE 进度无损并入（数组不丢帧、sequence 去重），不再逐事件重取 /runs/:id。
+  expect(await screen.findByText(/第 3\/5 批/)).toBeInTheDocument()
   expect(vi.mocked(api.run).mock.calls).toHaveLength(1)
-  view.rerender(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveProgress={{ runId: 'run-live', summary: { phase: 'retrieval', progress_status: 'running', current_batch: 3, total_batches: 5 } }} />)
-  await waitFor(() => expect(vi.mocked(api.run).mock.calls).toHaveLength(2))
-  expect(vi.mocked(api.run).mock.calls.every(([id]) => id === 'run-live')).toBe(true)
+  view.rerender(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [
+    { runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 3, total_batches: 5 } },
+    { runId: 'run-live', sequence: 4, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 4, total_batches: 5 } },
+  ] }} />)
+  expect(await screen.findByText(/第 4\/5 批/)).toBeInTheDocument()
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(1)
+})
+
+it('drops live feed events already covered by the run detail snapshot (#475)', async () => {
+  vi.mocked(api.run).mockResolvedValue({ ...liveRun('running'), events: liveEvents(2) })
+  render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [{ runId: 'run-live', sequence: 2, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 1, total_batches: 5 } }] }} />)
+  // detail 已覆盖 sequence ≤ 2：feed 旧事件不参与合并，行内容以 detail 为准（SSE 重放幂等）。
+  expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
+  expect(screen.queryByText(/第 1\/5 批/)).not.toBeInTheDocument()
 })
 
 it('expands live steps on the operation record while a mapping run is active (#474)', async () => {
@@ -360,7 +372,7 @@ it('expands live steps on the operation record while a mapping run is active (#4
     messages: [{ id: 'm-op', actor: 'user', kind: 'operation', content: '提交标准字段映射', payload: { action: 'field_mapping', file_id: 'f1', product: '防火墙', log_vendor: '华为' } }],
     files: [], runs: [{ ...liveRun('running'), message_id: 'm-op' }], artifacts: [], field_changes: [],
   }
-  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} liveProgress={{ runId: 'run-live', summary: { phase: 'retrieval', progress_status: 'running', current_batch: 2, total_batches: 5 } }} />)
+  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [{ runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 2, total_batches: 5 } }] }} />)
   expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
   const card = screen.getByLabelText('操作记录：标准字段映射')
   expect(card.querySelector('.run-step-list')).not.toBeNull()

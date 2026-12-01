@@ -110,6 +110,7 @@ export function App() {
   const draftRef = useRef('')
   const [theme, setTheme] = useState<'light' | 'dark'>(readTheme)
   const [latestProgress, setLatestProgress] = useState<{runId: string; summary: ProgressSummary} | null>(null)
+  const [liveEvents, setLiveEvents] = useState<Record<string, { runId: string; sequence: number; scopeId: string; summary: ProgressSummary }[]>>({})
   const artifactRequest = useRef(0)
   const [artifactContent, setArtifactContent] = useState<Record<string, unknown> | null>(null)
   const [artifactError, setArtifactError] = useState('')
@@ -202,7 +203,7 @@ export function App() {
   const setMappingId = (id: string | null) => { if (editingPendingRef.current && id !== mappingId) { setNotice('请先重试保存或取消当前字段修改。'); return false } if (id && !openResource('mapping')) return false; setMappingSelection(id); if (id) setFieldChangesSelection(null); return true }
   const setFieldChangesId = (id: string | null) => { if (editingPendingRef.current && id) { setNotice('请先重试保存或取消当前字段修改。'); return } if (id && !openResource('results')) return; setFieldChangesSelection(id) }
   useLayoutEffect(() => { if (contentRef.current) contentRef.current.scrollTop = viewScroll.current[workspaceTab] || 0; currentTab.current = workspaceTab }, [workspaceTab])
-  const resetMapping = () => { changeWorkspaceTab('conversation'); setVisitedTabs(['conversation']); setTraceTarget(null); setDiagnosticRunId(null); setResourceTabs([]); setResourceOpen(false); setResourceWidth(null); viewScroll.current = {}; setFieldChangesId(null); clearReceipt.current = null; setClearBusy(false); setClearError(''); setLatestProgress(null); ++artifactRequest.current; setSelectedResultId(null); setArtifactContent(null); setArtifactError(''); setArtifactLoading(false); setPendingConfirmation(null); setMappingDraftId(undefined); setEditingPending(false); editingPendingRef.current = false; setPendingSend(null); setResolutionError(''); setResolutionConflict(false); setMappingSelection(null); setMappingSource(null); setDownloadId(null); setDownloadError(null); setExportError(null); mappingReceipt.current = null; }
+  const resetMapping = () => { changeWorkspaceTab('conversation'); setVisitedTabs(['conversation']); setTraceTarget(null); setDiagnosticRunId(null); setResourceTabs([]); setResourceOpen(false); setResourceWidth(null); viewScroll.current = {}; setFieldChangesId(null); clearReceipt.current = null; setClearBusy(false); setClearError(''); setLatestProgress(null); setLiveEvents({}); ++artifactRequest.current; setSelectedResultId(null); setArtifactContent(null); setArtifactError(''); setArtifactLoading(false); setPendingConfirmation(null); setMappingDraftId(undefined); setEditingPending(false); editingPendingRef.current = false; setPendingSend(null); setResolutionError(''); setResolutionConflict(false); setMappingSelection(null); setMappingSource(null); setDownloadId(null); setDownloadError(null); setExportError(null); mappingReceipt.current = null; }
   const refreshList = useCallback(async () => {
     const version = viewToken.current
     const result = await api.conversations()
@@ -255,17 +256,33 @@ export function App() {
     let live = true
     let source: EventSource | null = null
     let timer: ReturnType<typeof setTimeout> | null = null
+    // W7 分级：进度增量合并（零 GET）；Run 生命周期低频事件立即校准全量——
+    // 批次高频进度流不再逐事件两次全量 GET，确认弹窗/终态状态即时就位；SSE 契约不变。
+    const calibrate = () => {
+      if (live) void refreshActive(activeId).catch(() => { if (live && version === viewToken.current) setNotice('实时更新暂不可用，可刷新恢复。') })
+    }
     const connect = () => {
       source = new EventSource(api.eventsUrl(activeId, eventSequence.current), { withCredentials: true })
       source.onmessage = event => {
         try {
-          const record = JSON.parse(event.data) as { sequence?: number; event_type?: string; resource_id?: string; payload?: ProgressSummary }
-          if (live && version === viewToken.current && record.event_type === 'run_progress' && record.resource_id && record.payload) {
-            setLatestProgress({runId: record.resource_id, summary: record.payload})
-          }
+          const record = JSON.parse(event.data) as { sequence?: number; event_type?: string; resource_id?: string; payload?: ProgressSummary & { scope_id?: string } }
           eventSequence.current = Math.max(eventSequence.current, record.sequence || Number(event.lastEventId) || 0)
-        } catch { /* A refresh still reconciles the server state. */ }
-        if (live) void refreshActive(activeId).catch(() => { if (live && version === viewToken.current) setNotice('实时更新暂不可用，可刷新恢复。') })
+          if (!live || version !== viewToken.current || !record.event_type || !record.resource_id) return
+          if (record.event_type === 'run_progress' && record.payload) {
+            setLatestProgress({runId: record.resource_id, summary: record.payload})
+            // 无损累积：单槽会被同批事件覆盖丢帧，按 runId 分桶追加，由披露组件按 sequence 去重合并。
+            setLiveEvents(current => ({...current, [record.resource_id!]: [...(current[record.resource_id!] || []), { runId: record.resource_id!, sequence: record.sequence || 0, scopeId: String(record.payload!.scope_id || ''), summary: record.payload! }]}))
+            return
+          }
+          if (record.event_type === 'run_started') {
+            // 排队 → 运行：本地 patch 即可，避免每个 Run 起步都两次全量 GET
+            setConversation(current => current && current.id === activeId
+              ? {...current, runs: current.runs.map(run => run.id === record.resource_id && run.status === 'queued' ? {...run, status: 'running'} : run)}
+              : current)
+            return
+          }
+          if (['run_queued', 'run_succeeded', 'run_failed', 'run_cancelled', 'run_cancelling', 'run_waiting_confirmation', 'artifact_published'].includes(record.event_type)) calibrate()
+        } catch { /* 忽略畸形记录；连接级故障由重连校准。 */ }
       }
       source.onerror = () => {
         source?.close()
@@ -844,7 +861,7 @@ export function App() {
       <div className={'conversation-content' + (workspaceTab === 'trace' ? ' trace-view' : '')} ref={contentRef} onScroll={onConversationScroll}>
         {(workspaceTab === 'tasks' || workspaceTab === 'runs') && <div className="workbench-pane"><UserHistory key={identity?.id + ':' + workspaceTab} kind={workspaceTab} onOpen={(conversationId, runId, messageId) => { void openHistory(conversationId, runId, messageId) }} /></div>}
         <div className="workbench-pane conversation-pane" hidden={workspaceTab !== 'conversation'}>{loading ? <div className="empty-state"><h2>正在加载工作台…</h2></div> : !conversation ? <div className="empty-state"><h2>从一句话或一个文件开始</h2><p>也可以从常见场景进入——点击填入话术，可自行修改或拼接多步。</p><button className="button-primary" onClick={() => fileInput.current?.click()}>上传文件</button><div className="empty-templates">{SCENE_TEMPLATES.map(template => <button key={template.title} type="button" className="empty-template" onClick={() => { setDraft(template.prompt); draftRef.current = template.prompt }}><strong>{template.title}</strong><span>{template.hint}</span></button>)}</div></div> : <>
-          <ConversationTimeline conversation={conversation} actions={timelineActions} renderers={timelineRenderers} liveProgress={latestProgress} />
+          <ConversationTimeline conversation={conversation} actions={timelineActions} renderers={timelineRenderers} liveEvents={liveEvents} />
           {conversation.session_facts_error && <p className="mapping-error" role="alert">当前业务输入不可用，历史结果仍可查看。请重新加载或上传主数据。</p>}
           {identity?.role === 'user' && liveDrafts.length > 0 && <section className="activity-section"><h2>未应用的映射草稿</h2>{liveDrafts.map(item => <article className="result-card" key={item.id}><p>{item.changed_count} 处未应用修改{!item.base_current ? ' · 来源已过期' : ''}{item.status === 'applying' ? ' · 正在应用' : ''}</p><button className="button-secondary" onClick={() => { if (setMappingId(item.base_artifact_id)) setMappingDraftId(item.id) }}>恢复草稿</button></article>)}</section>}
         </>}</div>

@@ -452,7 +452,7 @@ describe('V2 workbench', () => {
     fireEvent.click(screen.getByRole('button', { name: '重新执行' }))
     await waitFor(() => expect(api.retryRun).toHaveBeenCalledWith('r3'))
   })
-  it('updates an open trace detail when SSE refreshes its status', async () => {
+  it('updates an open trace detail when a run lifecycle SSE calibrates its status (#475)', async () => {
     vi.mocked(api.conversation)
       .mockResolvedValueOnce({ ...detail, runs: [{ id: 'run-1', status: 'queued' }] })
       .mockResolvedValue({ ...detail, runs: [{ id: 'run-1', status: 'succeeded' }] })
@@ -461,10 +461,10 @@ describe('V2 workbench', () => {
     openFirstTrace()
     const trace = screen.getByRole('region', { name: '执行轨迹' })
     expect(trace).toHaveTextContent('排队中')
-    FakeEventSource.instances.at(-1)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 5 }) }))
+    FakeEventSource.instances.at(-1)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 5, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
     await waitFor(() => expect(trace).toHaveTextContent('已完成'))
   })
-  it('ignores an old SSE refresh after switching conversations', async () => {
+  it('ignores an old SSE calibration after switching conversations', async () => {
     const second = { ...summary, id: 'conv-2', title: '第二会话' }
     vi.mocked(api.conversations).mockResolvedValue({ items: [summary, second] })
     let resolveOld: (value: typeof detail) => void = () => {}
@@ -477,19 +477,38 @@ describe('V2 workbench', () => {
     })
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
-    FakeEventSource.instances.at(-1)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 6 }) }))
+    FakeEventSource.instances.at(-1)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 6, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
     fireEvent.click(screen.getByRole('button', { name: /第二会话/ }))
     await screen.findByRole('heading', { name: '第二会话' })
     await act(async () => resolveOld({ ...detail, title: '旧会话秘密' }))
     expect(screen.getByRole('heading', { name: '第二会话' })).toBeInTheDocument()
     expect(screen.queryByText('旧会话秘密')).not.toBeInTheDocument()
   })
-  it('refreshes persisted detail after an SSE message', async () => {
+  it('skips full refresh for progress SSE and calibrates on run lifecycle (#475)', async () => {
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
+    const beforeConversation = vi.mocked(api.conversation).mock.calls.length
+    const beforeList = vi.mocked(api.conversations).mock.calls.length
+    const source = FakeEventSource.instances.at(-1)
+    // 进度事件：增量合并，零全量 GET
+    source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 4, event_type: 'run_progress', resource_id: 'run-1', payload: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 2, total_batches: 5, scope_id: 's2' } }) }))
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+    expect(vi.mocked(api.conversation).mock.calls.length).toBe(beforeConversation)
+    expect(vi.mocked(api.conversations).mock.calls.length).toBe(beforeList)
+    // 生命周期事件：各触发一次校准（conversation + conversations 各一次）
+    source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 5, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(beforeConversation + 1))
+    await waitFor(() => expect(vi.mocked(api.conversations).mock.calls.length).toBe(beforeList + 1))
+  })
+  it('patches run status locally on run_started without a full refresh (#475)', async () => {
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, runs: [{ id: 'run-1', status: 'queued', kind: 'field_mapping' }] })
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    expect(screen.queryAllByText('运行中')).toHaveLength(0)
     const before = vi.mocked(api.conversation).mock.calls.length
-    FakeEventSource.instances.at(-1)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 4 }) }))
-    await waitFor(() => expect(api.conversation).toHaveBeenCalledTimes(before + 1))
+    FakeEventSource.instances.at(-1)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 5, event_type: 'run_started', resource_id: 'run-1' }) }))
+    await waitFor(() => expect(screen.getAllByText('运行中').length).toBeGreaterThan(0))
+    expect(vi.mocked(api.conversation).mock.calls.length).toBe(before)
   })
   it('keeps the newest run state when same-view SSE refreshes finish out of order', async () => {
     const queued = { ...detail, runs: [{ id: 'run-1', status: 'queued' }] }
@@ -507,9 +526,10 @@ describe('V2 workbench', () => {
     openFirstTrace()
     const trace = screen.getByRole('region', { name: '执行轨迹' })
     const source = FakeEventSource.instances.at(-1)
-    source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 7 }) }))
-    source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 8 }) }))
-    await waitFor(() => expect(api.conversation).toHaveBeenCalledTimes(3))
+    source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 7, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(2))
+    source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 8, event_type: 'run_failed', resource_id: 'run-1' }) }))
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(3))
     await act(async () => resolveNew(completed))
     await waitFor(() => expect(trace).toHaveTextContent('已完成'))
     await act(async () => resolveOld(queued))
