@@ -259,11 +259,15 @@ function RunDisclosure({ run, liveEvents }: { run: Run; liveEvents?: LiveRunEven
   </div>
 }
 
+export type ConnectionNotice = { kind: 'reconnecting' | 'degraded'; text: string }
+
 /** 对话时间线：按轮次连续展示输入、回复与产物；历史无关联内容单独归组，不伪造用户需求。 */
-export function ConversationTimeline({ conversation, actions, renderers, liveEvents }: {
+export function ConversationTimeline({ conversation, actions, renderers, liveEvents, connectionNotice, onRefreshConnection }: {
   conversation: Conversation
   actions: TimelineActions
   liveEvents?: Record<string, LiveRunEvent[]>
+  connectionNotice?: ConnectionNotice | null
+  onRefreshConnection?: () => void
   renderers: {
     mappingSummary: (artifact: FieldMappingArtifact) => ReactNode
     businessCard: (artifact: Artifact) => ReactNode
@@ -295,5 +299,10 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
         })}
       </div>
     })}
+    {connectionNotice && <div className={'timeline-system-notice timeline-system-' + connectionNotice.kind} role="status">
+      <span className="timeline-system-dot" aria-hidden="true" />
+      <span>{connectionNotice.text}</span>
+      {connectionNotice.kind === 'degraded' && onRefreshConnection && <button type="button" className="button-text" onClick={onRefreshConnection}>立即刷新</button>}
+    </div>}
   </div>
 }

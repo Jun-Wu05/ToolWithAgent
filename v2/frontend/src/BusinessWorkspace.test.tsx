@@ -34,9 +34,12 @@ it('uploads a staged file with the auto sniffing role and reports natural-langua
   expect((screen.getByLabelText('enum.xlsx 用途') as HTMLSelectElement).value).toBe('auto')
   fireEvent.click(screen.getByRole('button', {name: '上传 1 份'}))
   await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('c1', expect.objectContaining({name: 'enum.xlsx'}), 'auto'))
+  await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
   await waitFor(() => expect(screen.getByLabelText('消息内容')).not.toBeDisabled())
   fireEvent.change(screen.getByLabelText('消息内容'), {target: {value: '处理日志'}}); fireEvent.click(screen.getByRole('button', {name: '发送'}))
-  expect(await screen.findByText('消息已创建业务任务，执行结果将在会话中显示。')).toBeInTheDocument()
+  await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('c1', '处理日志'))
+  await waitFor(() => expect(screen.getByLabelText('消息内容')).toHaveValue(''))
+  expect(document.querySelector('.feedback.notice')).toBeNull()
 })
 it('embeds the inline enum table in its message and keeps owner content scoped to the card', async () => {
   render(<App />); await screen.findByText('已提取枚举')
@@ -185,7 +188,8 @@ it('clears through the canonical message while waiting, explaining effects and p
   expect(within(confirmDialog).getByText(/取消活动执行和待确认事项、丢弃未应用草稿/)).toBeInTheDocument()
   fireEvent.click(within(confirmDialog).getByRole('button', {name: '清空'}))
   await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('c1', '清空数据', expect.any(String)))
-  expect(await screen.findByText('清空业务数据已排队，历史结果和未发送文本会保留。')).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('button', {name: '清空业务数据（保留历史）'})).not.toBeDisabled())
+  expect(document.querySelector('.feedback.notice')).toBeNull()
   expect(screen.getByLabelText('消息内容')).toHaveValue('稍后再导出')
 })
 it('keeps historical inputs readable without parse or mapping actions', async () => {
@@ -223,7 +227,7 @@ it('ignores a clear completion from a previous conversation', async () => {
   fireEvent.click(screen.getByRole('button', {name: '新的清空边界'})); await screen.findByRole('heading', {name: '新的清空边界'})
   fireEvent.change(screen.getByLabelText('消息内容'), {target: {value: '新会话内容'}})
   await act(async () => queued({id: 'clear-message', actor: 'user', content: '清空数据', run: {id: 'clear-run', status: 'queued'}}))
-  expect(screen.queryByText('清空业务数据已排队，历史结果和未发送文本会保留。')).not.toBeInTheDocument()
+  expect(document.querySelector('.feedback.notice')).toBeNull()
   expect(screen.getByLabelText('消息内容')).toHaveValue('新会话内容')
 })
 it('uses the existing confirmation flow for exhausted recovery', async () => {
@@ -253,7 +257,9 @@ it('reuses a clear receipt on retry and uses a fresh receipt for a later explici
     fireEvent.click(within(await screen.findByRole('dialog', {name: '清空业务数据'})).getByRole('button', {name: '清空'}))
   }
   await confirmThroughDialog(); await screen.findByText('清空网络失败')
-  await confirmThroughDialog(); await screen.findByText('清空业务数据已排队，历史结果和未发送文本会保留。')
+  await confirmThroughDialog()
+  await waitFor(() => expect(api.sendMessage).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(screen.queryByText('清空网络失败')).not.toBeInTheDocument())
   await waitFor(() => expect(screen.getByRole('button', {name: '清空业务数据（保留历史）'})).not.toBeDisabled())
   expect(vi.mocked(api.sendMessage).mock.calls[0][2]).toBe(vi.mocked(api.sendMessage).mock.calls[1][2])
   await confirmThroughDialog(); await waitFor(() => expect(api.sendMessage).toHaveBeenCalledTimes(3))

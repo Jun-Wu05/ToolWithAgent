@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { api, saveDownload, type ClassificationArtifact, type Conversation, type ConversationSummary, type FieldMappingArtifact, type FileRecord, type Identity, type MappingInput, type MappingDraft, type MappingDraftSummary, type ApiError, type Artifact, type Message, type OperationInput, type Run, type ProgressSummary, type Suggestion } from './api'
 import { type WorkspaceTab } from './WorkspaceViews'
 import { TrajectoryLedger } from './TrajectoryLedger'
-import { ConversationTimeline, type TimelineActions } from './ConversationTimeline'
+import { ConversationTimeline, type ConnectionNotice, type TimelineActions } from './ConversationTimeline'
 import { OverflowMenu, ResultCard, StatusText, TaskHintBar, type OverflowItem } from './VisualPrimitives'
 import { FieldChangesWorkspace } from './FieldChangesWorkspace'
 import { MappingWorkspace } from './MappingWorkspace'
@@ -70,7 +70,7 @@ export function App() {
   const [selectedResultId, setSelectedResultId] = useState<string | null>(null)
   const resourceTrigger = useRef<HTMLElement | null>(null)
   const openResource = (tab: 'mapping' | 'results') => {
-    if (editingPendingRef.current && activeResource === 'mapping' && tab !== 'mapping') { setNotice('请先重试保存或取消当前字段修改。'); return false }
+    if (editingPendingRef.current && activeResource === 'mapping' && tab !== 'mapping') { setEditGuard('请先重试保存或取消当前字段修改。'); return false }
     if (document.activeElement instanceof HTMLElement) resourceTrigger.current = document.activeElement
     setResourceTabs(current => current.includes(tab) ? current : [...current, tab])
     setActiveResource(tab)
@@ -80,14 +80,14 @@ export function App() {
   }
   const collapseResource = () => { setResourceOpen(false); if (resourceTrigger.current?.isConnected) resourceTrigger.current.focus() }
   const closeResource = (tab: 'mapping' | 'results') => {
-    if (tab === 'mapping' && editingPendingRef.current) { setNotice('请先重试保存或取消当前字段修改。'); return }
+    if (tab === 'mapping' && editingPendingRef.current) { setEditGuard('请先重试保存或取消当前字段修改。'); return }
     const remaining = resourceTabs.filter(item => item !== tab)
     setResourceTabs(remaining)
     if (!remaining.length) collapseResource()
     else if (activeResource === tab) setActiveResource(remaining.at(-1)!)
   }
   const selectResourceTab = (tab: 'mapping' | 'results') => {
-    if (editingPendingRef.current && activeResource === 'mapping' && tab !== 'mapping') { setNotice('请先重试保存或取消当前字段修改。'); return false }
+    if (editingPendingRef.current && activeResource === 'mapping' && tab !== 'mapping') { setEditGuard('请先重试保存或取消当前字段修改。'); return false }
     setActiveResource(tab)
     return true
   }
@@ -147,7 +147,11 @@ export function App() {
   const [featureFields, setFeatureFields] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  // #477 W5（蓝图 P2）：顶部横条只保留错误级；连接异常、编辑守卫、字段变更守卫与示例轻引导各自就近内联呈现。
+  const [connectionNotice, setConnectionNotice] = useState<ConnectionNotice | null>(null)
+  const [editGuard, setEditGuard] = useState('')
+  const [fieldChangeGuard, setFieldChangeGuard] = useState('')
+  const [composerNotice, setComposerNotice] = useState<{ text: string; prompt?: string } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const eventSequence = useRef(0)
   const activeViewId = useRef<string | null>(null)
@@ -179,6 +183,9 @@ export function App() {
     if (stickToBottom.current) requestAnimationFrame(() => scrollConversationToEnd())
     else setNewReplies(true)
   }, [conversation, workspaceTab])
+  useEffect(() => {
+    if (workspaceTab === 'conversation' && connectionNotice && stickToBottom.current) requestAnimationFrame(() => scrollConversationToEnd())
+  }, [connectionNotice, workspaceTab])
 
   const submitRename = async () => {
     const title = titleDraft.trim()
@@ -194,17 +201,16 @@ export function App() {
     if (!activeId || identity?.role !== 'user') return
     const input: MappingInput = { ...fields, file_id: source.id }
     await api.fieldMapping(activeId, input, crypto.randomUUID())
-    setNotice('标准字段映射已排队。')
     await refreshActive(activeId)
   }
   const changeWorkspaceTab = useCallback((next: WorkspaceTab) => {
     if (contentRef.current) viewScroll.current[currentTab.current] = contentRef.current.scrollTop
     setVisitedTabs(current => current.includes(next) ? current : [...current, next]); setWorkspaceTab(next)
   }, [])
-  const setMappingId = (id: string | null) => { if (editingPendingRef.current && id !== mappingId) { setNotice('请先重试保存或取消当前字段修改。'); return false } if (id && !openResource('mapping')) return false; setMappingSelection(id); if (id) setFieldChangesSelection(null); return true }
-  const setFieldChangesId = (id: string | null) => { if (editingPendingRef.current && id) { setNotice('请先重试保存或取消当前字段修改。'); return } if (id && !openResource('results')) return; setFieldChangesSelection(id) }
+  const setMappingId = (id: string | null) => { if (editingPendingRef.current && id !== mappingId) { setEditGuard('请先重试保存或取消当前字段修改。'); return false } if (id && !openResource('mapping')) return false; setMappingSelection(id); if (id) setFieldChangesSelection(null); return true }
+  const setFieldChangesId = (id: string | null) => { if (editingPendingRef.current && id) { setEditGuard('请先重试保存或取消当前字段修改。'); return } if (id && !openResource('results')) return; setFieldChangesSelection(id) }
   useLayoutEffect(() => { if (contentRef.current) contentRef.current.scrollTop = viewScroll.current[workspaceTab] || 0; currentTab.current = workspaceTab }, [workspaceTab])
-  const resetMapping = () => { changeWorkspaceTab('conversation'); setVisitedTabs(['conversation']); setTraceTarget(null); setDiagnosticRunId(null); setResourceTabs([]); setResourceOpen(false); setResourceWidth(null); viewScroll.current = {}; setFieldChangesId(null); clearReceipt.current = null; setClearBusy(false); setClearError(''); setLatestProgress(null); setLiveEvents({}); ++artifactRequest.current; setSelectedResultId(null); setArtifactContent(null); setArtifactError(''); setArtifactLoading(false); setPendingConfirmation(null); setMappingDraftId(undefined); setEditingPending(false); editingPendingRef.current = false; setPendingSend(null); setResolutionError(''); setResolutionConflict(false); setMappingSelection(null); setMappingSource(null); setDownloadId(null); setDownloadError(null); setExportError(null); mappingReceipt.current = null; }
+  const resetMapping = () => { changeWorkspaceTab('conversation'); setVisitedTabs(['conversation']); setTraceTarget(null); setDiagnosticRunId(null); setResourceTabs([]); setResourceOpen(false); setResourceWidth(null); viewScroll.current = {}; setFieldChangesId(null); clearReceipt.current = null; setClearBusy(false); setClearError(''); setLatestProgress(null); setLiveEvents({}); ++artifactRequest.current; setSelectedResultId(null); setArtifactContent(null); setArtifactError(''); setArtifactLoading(false); setPendingConfirmation(null); setMappingDraftId(undefined); setEditingPending(false); editingPendingRef.current = false; setEditGuard(''); setFieldChangeGuard(''); setComposerNotice(null); setConnectionNotice(null); setPendingSend(null); setResolutionError(''); setResolutionConflict(false); setMappingSelection(null); setMappingSource(null); setDownloadId(null); setDownloadError(null); setExportError(null); mappingReceipt.current = null; }
   const refreshList = useCallback(async () => {
     const version = viewToken.current
     const result = await api.conversations()
@@ -212,14 +218,16 @@ export function App() {
     return result.items
   }, [])
   const refreshActive = useCallback(async (id: string) => {
-    if (id !== activeViewId.current) return
+    if (id !== activeViewId.current) return undefined
     const version = viewToken.current
     const request = ++refreshToken.current
     const detail = await api.conversation(id)
-    if (version !== viewToken.current || request !== refreshToken.current || id !== activeViewId.current) return
+    if (version !== viewToken.current || request !== refreshToken.current || id !== activeViewId.current) return undefined
     setConversation(detail)
+    if (!detail.field_changes?.some(item => ['ready', 'applying'].includes(item.status))) setFieldChangeGuard('')
     const latest = await api.conversations()
     if (version === viewToken.current && request === refreshToken.current) setConversations(latest.items)
+    return detail
   }, [])
   const initialize = useCallback(async () => {
     const version = ++viewToken.current
@@ -253,18 +261,26 @@ export function App() {
     if (!activeId) return
     sessionStorage.setItem('twa-v2-active', activeId)
     eventSequence.current = 0
+    setConnectionNotice(null)
     const version = viewToken.current
     let live = true
     let source: EventSource | null = null
     let timer: ReturnType<typeof setTimeout> | null = null
     // W7 分级：进度增量合并（零 GET）；Run 生命周期低频事件立即校准全量——
     // 批次高频进度流不再逐事件两次全量 GET，确认弹窗/终态状态即时就位；SSE 契约不变。
+    // #477 W5：SSE 断连/同步降级以对话流内联系统条呈现，重连成功或收到事件后静默消除。
     const calibrate = () => {
-      if (live) void refreshActive(activeId).catch(() => { if (live && version === viewToken.current) setNotice('实时更新暂不可用，可刷新恢复。') })
+      if (live) void refreshActive(activeId)
+        .then(() => { if (live && version === viewToken.current) setConnectionNotice(current => current?.kind === 'degraded' ? null : current) })
+        .catch(() => { if (live && version === viewToken.current) setConnectionNotice({ kind: 'degraded', text: '实时更新暂不可用，可刷新恢复。' }) })
     }
     const connect = () => {
       source = new EventSource(api.eventsUrl(activeId, eventSequence.current), { withCredentials: true })
+      source.onopen = () => {
+        if (live && version === viewToken.current) setConnectionNotice(null)
+      }
       source.onmessage = event => {
+        if (live && version === viewToken.current) setConnectionNotice(current => current ? null : current)
         try {
           const record = JSON.parse(event.data) as { sequence?: number; event_type?: string; resource_id?: string; payload?: ProgressSummary & { scope_id?: string } }
           eventSequence.current = Math.max(eventSequence.current, record.sequence || Number(event.lastEventId) || 0)
@@ -287,9 +303,22 @@ export function App() {
       }
       source.onerror = () => {
         source?.close()
-        if (live) {
-          setNotice('实时连接中断，正在重连。')
-          timer = setTimeout(() => { if (live) { void refreshActive(activeId).catch(() => {}); connect() } }, 2500)
+        if (live && version === viewToken.current) {
+          setConnectionNotice({ kind: 'reconnecting', text: '实时连接中断，正在重连…' })
+          timer = setTimeout(() => {
+            if (!live || version !== viewToken.current) return
+            connect()
+            const probe = source
+            // 无新事件时后端 StreamingResponse 可能延迟 flush 首帧导致 onopen 尚未触发；
+            // 若校准刷新成功且新 SSE 实例未失败关闭，即视为链路恢复，静默清除重连提示。
+            void refreshActive(activeId)
+              .then(() => {
+                if (live && version === viewToken.current && probe === source && probe?.readyState !== EventSource.CLOSED) {
+                  setConnectionNotice(null)
+                }
+              })
+              .catch(() => {})
+          }, 2500)
         }
       }
     }
@@ -302,7 +331,7 @@ export function App() {
     setActiveId(id)
     setConversation(null)
     setLoading(true)
-    resetMapping(); setActionBusy(null); setBusy(false); setNotice('')
+    resetMapping(); setActionBusy(null); setBusy(false)
     setNavOpen(false)
     setError('')
     lastMessageIdRef.current = null
@@ -343,7 +372,7 @@ export function App() {
     if (next.conversation_id !== activeViewId.current) return
     setConversation(current => current ? { ...current, drafts: [...(current.drafts || []).filter(item => item.id !== next.id), next] } : current)
   }
-  const pendingChanged = (value: boolean) => { editingPendingRef.current = value; setEditingPending(value) }
+  const pendingChanged = (value: boolean) => { editingPendingRef.current = value; setEditingPending(value); if (!value) setEditGuard('') }
   const unresolvedDrafts = (items: MappingDraftSummary[] = []) => items.filter(item => item.status === 'applying' || (item.status === 'active' && item.changed_count > 0))
   const applyAndWait = async (initial: MappingDraft, version: number): Promise<MappingDraft | null> => {
     const id = initial.conversation_id
@@ -404,10 +433,9 @@ export function App() {
   const sendContent = async (id: string, content: string, version: number) => {
     if (!isCurrent(version, id) || editingPendingRef.current) return
     try {
-      const sent = await api.sendMessage(id, content)
+      await api.sendMessage(id, content)
       if (!isCurrent(version, id)) return
-      if (sent.run) setNotice('消息已创建业务任务，执行结果将在会话中显示。')
-      setDraft(''); draftRef.current = ''; setPendingSend(null); setPendingConfirmation(null); setResolutionError('')
+      setDraft(''); draftRef.current = ''; setPendingSend(null); setPendingConfirmation(null); setResolutionError(''); setComposerNotice(null); setFieldChangeGuard('')
       await refreshActive(id)
       if (isCurrent(version, id) && workspaceTab === 'conversation') { setNewReplies(false); stickToBottom.current = true; requestAnimationFrame(() => scrollConversationToEnd()) }
     } catch (caught) {
@@ -419,7 +447,10 @@ export function App() {
         setPendingSend({ id, content, version, drafts: unresolvedDrafts(detail.drafts) })
         setResolutionError('还有未应用的修改，请选择如何处理后继续发送。')
       } else if ((caught as ApiError).code === 'field_preview_resolution_required') {
-        await refreshActive(id); if (!isCurrent(version, id)) return; setNotice('请先查看字段变更，应用或取消后再发送。')
+        const detail = await refreshActive(id); if (!isCurrent(version, id)) return
+        const pending = detail?.field_changes?.find(item => ['ready', 'applying'].includes(item.status))
+        if (pending) setFieldChangesId(pending.run_id)
+        setFieldChangeGuard('请先查看字段变更，应用或取消后再发送。')
       } else if ((caught as ApiError).code === 'confirmation_resolution_required') {
         const detail = await api.conversation(id); if (!isCurrent(version, id)) return; setConversation(detail); const run = detail.runs.find(item => item.status === 'waiting_confirmation'); if (run) setPendingConfirmation({id, content, version, run}); else throw caught
       } else throw caught
@@ -429,7 +460,6 @@ export function App() {
     let content = (input ?? draftRef.current).trim()
     const version = viewToken.current
     if (!content || busy || clearBusy || uploading || pendingSend || pendingConfirmation || editingPendingRef.current) return
-    if (input) setNotice(`正在发送：${content}`)
     setError('')
     try {
       // #457：发送即携带——暂存文件自动「上传→等校验完成」再发消息；期间 busy 未置位，输入区保持可编辑，
@@ -450,7 +480,7 @@ export function App() {
       const source = fresh ?? conversation
       const remaining = unresolvedDrafts(source?.drafts)
       if (remaining.length) { setPendingSend({ id, content, version, drafts: remaining }); setResolutionError(''); return }
-      const pendingFields = source?.field_changes?.find(item => ['ready', 'applying'].includes(item.status)); if (pendingFields) { setFieldChangesId(pendingFields.run_id); setNotice('消息尚未发送，请先处理当前字段变更。'); return }
+      const pendingFields = source?.field_changes?.find(item => ['ready', 'applying'].includes(item.status)); if (pendingFields) { setFieldChangesId(pendingFields.run_id); setFieldChangeGuard('消息尚未发送，请先处理当前字段变更。'); return }
       const waiting = source?.runs.find(run => run.status === 'waiting_confirmation'); if (waiting) { setPendingConfirmation({id, content, version, run: waiting}); return }
       await sendContent(id, content, version)
     } catch (caught) { if (isCurrent(version)) { if (input) { setDraft(current => current || content); draftRef.current = draftRef.current || content } setError(caught instanceof Error ? caught.message : '消息发送失败。') } }
@@ -513,7 +543,7 @@ export function App() {
       if (!isCurrent(version, id)) return
       setPendingSend(null); setPendingConfirmation(null); setResolutionError(''); setResolutionConflict(false)
       setMappingId(null); setMappingDraftId(undefined); setMappingSource(null); setEditingPending(false); editingPendingRef.current = false
-      setNotice('清空业务数据已排队，历史结果和未发送文本会保留。')
+      setEditGuard(''); setFieldChangeGuard(''); setComposerNotice(null)
       await refreshActive(id)
       if (isCurrent(version, id)) clearReceipt.current = null
     } catch (caught) {if (isCurrent(version, id)) setClearError(caught instanceof Error ? caught.message : '清空未能启动，业务数据和未发送文本已保留。')}
@@ -562,8 +592,7 @@ export function App() {
   }
   const uploadPending = async () => {
     if (clearBusy || uploading || busy || !pendingFiles.length) return
-    const staged = await uploadStaged(viewToken.current)
-    if (staged) setNotice('文件已上传并完成校验。')
+    await uploadStaged(viewToken.current)
   }
   // #476 空状态示例通路：内置示例资产（v2/frontend/public/samples/）经 fetch 构造 File，
   // 走既有 uploadStaged 上传与校验等待——契约不变。载入失败给错误、不发消息。
@@ -594,7 +623,6 @@ export function App() {
     setActionBusy(file.id); setError('')
     try {
       await api.logParse(activeId, file.id, featureFields[file.id]?.trim() || undefined)
-      setNotice('日志类型提取已排队。')
       await refreshActive(activeId)
     } catch (caught) { setError(caught instanceof Error ? caught.message : '日志类型提取未能启动。') }
     finally { setActionBusy(null) }
@@ -604,7 +632,6 @@ export function App() {
     setActionBusy(artifact.id); setError('')
     try {
       await api.submitLogKnowledge(artifact.id)
-      setNotice('日志知识申请已排队。')
       await refreshActive(activeId)
     } catch (caught) { setError(caught instanceof Error ? caught.message : '日志知识申请未能启动。') }
     finally { setActionBusy(null) }
@@ -659,7 +686,6 @@ export function App() {
       await api.fieldMapping(id, input, mappingReceipt.current.key)
       if (version !== viewToken.current) return
       setMappingSource(null); mappingReceipt.current = null
-      setNotice('标准字段映射已排队。')
       await refreshActive(id)
     } finally { if (version === viewToken.current) setActionBusy(null) }
   }
@@ -699,7 +725,7 @@ export function App() {
   const switchIdentity = async (userId: string) => {
     ++viewToken.current
     activeViewId.current = null
-    setActiveId(null); resetMapping(); setConversation(null); setNotice(''); setActionBusy(null); setLoading(true)
+    setActiveId(null); resetMapping(); setConversation(null); setActionBusy(null); setLoading(true)
     setBusy(true); setError('')
     try {
       await api.selectIdentity(userId)
@@ -753,12 +779,12 @@ export function App() {
       // #476 J4 填充双通路：本地上传走既有选择器（xlsx 经 auto 嗅探归附件，#471）。
       fileInput.current?.click()
     } else if (suggestion.id === 'load_sample_enum') {
-      // #476 J4 填充双通路：载入内置示例映射附件；载入后由后续 chips 给出可直发提取话术。
+      // #476 J4 填充双通路：载入内置示例映射附件；#477 W5 方案 A——改 composer 上方就近轻提示（可填入/关闭）。
       const version = viewToken.current
       void (async () => {
         if (busy || uploading || clearBusy || loading || templateBusy) return
         try {
-          if (await loadSampleAsset('enum', version)) setNotice('示例字典已载入，发送「提取 threat_type 的枚举值」即可试跑。')
+          if (await loadSampleAsset('enum', version)) setComposerNotice({ text: '示例字典已载入，发送「提取 threat_type 的枚举值」即可试跑。', prompt: '提取 threat_type 的枚举值' })
         } catch (caught) { if (isCurrent(version)) setError(caught instanceof Error ? caught.message : '示例字典载入失败，请重试。') }
       })()
     }
@@ -859,6 +885,9 @@ export function App() {
   const latestRun = conversation?.runs.at(-1)
   const hintedRun = waitingRun || activeRun || (latestRun?.status === 'failed' ? latestRun : undefined)
   const hintState = hintedRun?.status === 'waiting_confirmation' ? 'waiting_confirmation' : hintedRun?.status === 'failed' ? 'failed' : hintedRun ? 'running' : null
+  const pendingFieldChange = conversation?.field_changes?.find(item => ['ready', 'applying'].includes(item.status))
+  const editGuardInResource = !!editGuard && resourceOpen && activeResource === 'mapping'
+  const fieldGuardInWorkspace = !!fieldChangeGuard && resourceOpen && activeResource === 'results' && !!fieldChange && !loading
   const openResult = (artifact: Artifact) => {
     void openArtifact(artifact)
   }
@@ -893,13 +922,12 @@ export function App() {
       }}>{([['conversation', '对话'], ['trace', '轨迹']] as const).map(([id, label]) => <button key={id} role="tab" aria-selected={workspaceTab === id} tabIndex={workspaceTab === id ? 0 : -1} onClick={() => changeWorkspaceTab(id)}>{label}</button>)}<span className="workspace-task-status">{(hintedRun || latestRun) && <StatusText status={(hintedRun || latestRun)!.status} />}{liveDrafts.length > 0 && <span>{liveDrafts.reduce((sum, item) => sum + item.changed_count, 0)} 处草稿修改</span>}</span></div>
       {error && <div role="alert" className="feedback error"><span>{error}</span><button onClick={() => { setError(''); void initialize() }}>重试</button></div>}
       {clearError && <div role="alert" className="feedback error">{clearError}</div>}
-      {notice && <div role="status" className="feedback notice"><span>{notice}</span><button aria-label="关闭提示" onClick={() => setNotice('')}>关闭</button></div>}
       <div className="conversation-layout" ref={layoutRef}>
       <div className="conversation-main">
       <div className={'conversation-content' + (workspaceTab === 'trace' ? ' trace-view' : '')} ref={contentRef} onScroll={onConversationScroll}>
         {(workspaceTab === 'tasks' || workspaceTab === 'runs') && <div className="workbench-pane"><UserHistory key={identity?.id + ':' + workspaceTab} kind={workspaceTab} onOpen={(conversationId, runId, messageId) => { void openHistory(conversationId, runId, messageId) }} /></div>}
         <div className="workbench-pane conversation-pane" hidden={workspaceTab !== 'conversation'}>{loading ? <div className="empty-state"><h2>正在加载工作台…</h2></div> : !conversation ? <div className="empty-state"><h2>从一句话或一个文件开始</h2><p>示例场景点击即发送；标了「示例数据」的场景会自动载入内置示例（日志 .log / 映射附件 .xlsx），无需准备文件。</p><button className="button-primary" onClick={() => fileInput.current?.click()}>上传文件</button><div className="empty-templates">{SCENE_TEMPLATES.map(template => <button key={template.title} type="button" className="empty-template" disabled={!!templateBusy || busy || uploading || loading} onClick={() => void runTemplate(template)}><strong>{template.title}</strong><span>{templateBusy === template.title ? '正在载入示例数据…' : template.hint}</span></button>)}</div></div> : <>
-          <ConversationTimeline conversation={conversation} actions={timelineActions} renderers={timelineRenderers} liveEvents={liveEvents} />
+          <ConversationTimeline conversation={conversation} actions={timelineActions} renderers={timelineRenderers} liveEvents={liveEvents} connectionNotice={connectionNotice} onRefreshConnection={() => { if (activeId) void refreshActive(activeId).then(() => setConnectionNotice(null)).catch(() => setConnectionNotice({ kind: 'degraded', text: '实时更新暂不可用，可刷新恢复。' })) }} />
           {conversation.session_facts_error && <p className="mapping-error" role="alert">当前业务输入不可用，历史结果仍可查看。请重新加载或上传主数据。</p>}
           {identity?.role === 'user' && liveDrafts.length > 0 && <section className="activity-section"><h2>未应用的映射草稿</h2>{liveDrafts.map(item => <article className="result-card" key={item.id}><p>{item.changed_count} 处未应用修改{!item.base_current ? ' · 来源已过期' : ''}{item.status === 'applying' ? ' · 正在应用' : ''}</p><button className="button-secondary" onClick={() => { if (setMappingId(item.base_artifact_id)) setMappingDraftId(item.id) }}>恢复草稿</button></article>)}</section>}
         </>}</div>
@@ -910,16 +938,19 @@ export function App() {
         {hintedRun && <button className="button-text" onClick={() => void openRun(hintedRun.id)}>{hintState === 'failed' ? '查看失败原因' : '查看执行详情'}</button>}
         {activeRun && hintedRun?.id === activeRun.id && identity?.role === 'user' && <button className="button-text" onClick={() => requestStopRun(activeRun.id)} disabled={!!actionBusy}>停止</button>}
       </TaskHintBar>
-        {waitingRun && !pendingConfirmation && identity?.role === 'user' && <BusinessConfirmation key={identity.id + ':' + activeId + ':' + waitingRun.id} run={waitingRun} onBack={() => {void openRun(waitingRun.id)}} onResolved={() => refreshActive(activeId!)} />}
-        {editingPending && <p className="mapping-hint composer-draft-hint" role="status">请先完成草稿保存或确认，再发送消息。</p>}{pendingFiles.length > 0 && <div className="upload-staging" aria-label="待上传文件">{pendingFiles.map((item, index) => <div className="upload-staging-row" key={item.file.name + ':' + index}><strong className="upload-staging-name">{item.file.name}</strong><label>用途<select aria-label={item.file.name + ' 用途'} value={item.role} onChange={event => setPendingFiles(current => current.map((entry, position) => position === index ? { ...entry, role: event.target.value as 'auto' | 'primary' | 'enum_mapping' } : entry))} disabled={busy || uploading || clearBusy || loading}><option value="auto">自动识别</option><option value="primary">日志或规则主数据</option><option value="enum_mapping">枚举映射附件</option></select></label><button type="button" className="button-text" aria-label={'移除 ' + item.file.name} onClick={() => setPendingFiles(current => current.filter((_, position) => position !== index))} disabled={busy || uploading || clearBusy}>移除</button></div>)}<div className="upload-staging-actions"><button className="button-secondary" onClick={() => void uploadPending()} disabled={busy || uploading || clearBusy || loading}>{busy || uploading ? '上传中…' : '上传 ' + pendingFiles.length + ' 份'}</button><button className="button-text" onClick={() => setPendingFiles([])} disabled={busy || uploading || clearBusy || loading}>清空待传</button><span className="composer-hint">用途自动识别（映射表归附件，其余归主数据），可逐份调整</span></div></div>}<div className="composer"><textarea aria-label="消息内容" placeholder="描述要处理的日志、字段或规则…" value={draft} onChange={event => { setDraft(event.target.value); draftRef.current = event.target.value }} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send() } }} rows={2} disabled={busy || clearBusy || loading || !!pendingSend || !!pendingConfirmation} /><div className="composer-toolbar"><div><input ref={fileInput} type="file" multiple hidden aria-label="选择文件" onChange={event => stageFiles(event.target.files)} /><button className="attach-button" onClick={() => fileInput.current?.click()} disabled={busy || uploading || clearBusy || loading}>＋ 添加文件</button><span className="composer-hint">Enter 发送 · Shift+Enter 换行</span></div><button className="button-primary send-button" onClick={() => void send()} disabled={!draft.trim() || busy || uploading || clearBusy || loading || editingPending || !!pendingSend || !!pendingConfirmation}>{busy ? '处理中…' : uploading ? '上传校验中…' : '发送'}</button></div></div>
+        {waitingRun && !pendingConfirmation && identity?.role === 'user' && <BusinessConfirmation key={identity.id + ':' + activeId + ':' + waitingRun.id} run={waitingRun} onBack={() => {void openRun(waitingRun.id)}} onResolved={async () => { await refreshActive(activeId!) }} />}
+        {editingPending && (editGuard && !editGuardInResource ? <div className="inline-notice inline-notice-warning composer-inline-notice" role="status"><span>{editGuard}</span><span className="inline-notice-actions"><button type="button" className="button-text" aria-label="关闭提示" onClick={() => setEditGuard('')}>关闭</button></span></div> : <p className="mapping-hint composer-draft-hint" role="status">请先完成草稿保存或确认，再发送消息。</p>)}
+        {fieldChangeGuard && !fieldGuardInWorkspace && <div className="inline-notice inline-notice-warning composer-inline-notice" role="status"><span>{fieldChangeGuard}</span><span className="inline-notice-actions">{pendingFieldChange && <button type="button" className="button-text" onClick={() => setFieldChangesId(pendingFieldChange.run_id)}>查看变更</button>}<button type="button" className="button-text" aria-label="关闭提示" onClick={() => setFieldChangeGuard('')}>关闭</button></span></div>}
+        {composerNotice && <div className="inline-notice inline-notice-info composer-inline-notice" role="status"><span>{composerNotice.text}</span><span className="inline-notice-actions">{composerNotice.prompt && <button type="button" className="button-text" onClick={() => { setDraft(composerNotice.prompt!); draftRef.current = composerNotice.prompt!; setComposerNotice(null) }}>填入输入框</button>}<button type="button" className="button-text" aria-label="关闭提示" onClick={() => setComposerNotice(null)}>关闭</button></span></div>}
+        {pendingFiles.length > 0 && <div className="upload-staging" aria-label="待上传文件">{pendingFiles.map((item, index) => <div className="upload-staging-row" key={item.file.name + ':' + index}><strong className="upload-staging-name">{item.file.name}</strong><label>用途<select aria-label={item.file.name + ' 用途'} value={item.role} onChange={event => setPendingFiles(current => current.map((entry, position) => position === index ? { ...entry, role: event.target.value as 'auto' | 'primary' | 'enum_mapping' } : entry))} disabled={busy || uploading || clearBusy || loading}><option value="auto">自动识别</option><option value="primary">日志或规则主数据</option><option value="enum_mapping">枚举映射附件</option></select></label><button type="button" className="button-text" aria-label={'移除 ' + item.file.name} onClick={() => setPendingFiles(current => current.filter((_, position) => position !== index))} disabled={busy || uploading || clearBusy}>移除</button></div>)}<div className="upload-staging-actions"><button className="button-secondary" onClick={() => void uploadPending()} disabled={busy || uploading || clearBusy || loading}>{busy || uploading ? '上传中…' : '上传 ' + pendingFiles.length + ' 份'}</button><button className="button-text" onClick={() => setPendingFiles([])} disabled={busy || uploading || clearBusy || loading}>清空待传</button><span className="composer-hint">用途自动识别（映射表归附件，其余归主数据），可逐份调整</span></div></div>}<div className="composer"><textarea aria-label="消息内容" placeholder="描述要处理的日志、字段或规则…" value={draft} onChange={event => { setDraft(event.target.value); draftRef.current = event.target.value }} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send() } }} rows={2} disabled={busy || clearBusy || loading || !!pendingSend || !!pendingConfirmation} /><div className="composer-toolbar"><div><input ref={fileInput} type="file" multiple hidden aria-label="选择文件" onChange={event => stageFiles(event.target.files)} /><button className="attach-button" onClick={() => fileInput.current?.click()} disabled={busy || uploading || clearBusy || loading}>＋ 添加文件</button><span className="composer-hint">Enter 发送 · Shift+Enter 换行</span></div><button className="button-primary send-button" onClick={() => void send()} disabled={!draft.trim() || busy || uploading || clearBusy || loading || editingPending || !!pendingSend || !!pendingConfirmation}>{busy ? '处理中…' : uploading ? '上传校验中…' : '发送'}</button></div></div>
       </div>
       </div>
       {resourceTabs.length > 0 && <>
         <div className="resource-divider" role="separator" aria-label="调整工作区宽度" aria-orientation="vertical" aria-valuemin={480} aria-valuemax={Math.max(480, (layoutRef.current?.clientWidth || 1200) - 360)} aria-valuenow={resourceWidth ?? Math.round((layoutRef.current?.clientWidth || 1200) * .55)} aria-valuetext={`工作区宽度 ${resourceWidth ?? Math.round((layoutRef.current?.clientWidth || 1200) * .55)} 像素`} tabIndex={resourceOpen && workspaceTab === 'conversation' ? 0 : -1} hidden={!resourceOpen || workspaceTab !== 'conversation'} onPointerDown={event => event.currentTarget.setPointerCapture?.(event.pointerId)} onPointerMove={event => { if (event.buttons !== 1 || !layoutRef.current) return; const width = layoutRef.current.getBoundingClientRect().right - event.clientX; setResourceWidth(Math.max(480, Math.min(width, layoutRef.current.clientWidth - 360))) }} onKeyDown={event => { if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return; event.preventDefault(); const width = resourceWidth ?? Math.round((layoutRef.current?.clientWidth || 1200) * .55); setResourceWidth(Math.max(480, Math.min(width + (event.key === 'ArrowLeft' ? 24 : -24), (layoutRef.current?.clientWidth || 1200) - 360))) }} />
         <aside className="resource-workspace" aria-label="资源工作区" hidden={!resourceOpen || workspaceTab !== 'conversation'} style={{ width: resourceWidth == null ? '55%' : resourceWidth }}>
           <header className="resource-header"><div role="tablist" aria-label="资源页签">{resourceTabs.map(tab => <div className="resource-tab" key={tab}><button role="tab" data-resource-tab={tab} aria-selected={activeResource === tab} tabIndex={activeResource === tab ? 0 : -1} onClick={() => selectResourceTab(tab)} onKeyDown={event => resourceTabKeyDown(event, tab)}>{tab === 'mapping' ? '字段映射' : '结果／产物'}</button><button aria-label={'关闭' + (tab === 'mapping' ? '字段映射' : '结果／产物') + '页签'} onClick={() => closeResource(tab)}>×</button></div>)}</div><button className="button-text" onClick={collapseResource}><span className="resource-desktop-label">收起工作区</span><span className="resource-mobile-label">返回对话</span></button></header>
-          <div className="resource-pane" hidden={activeResource !== 'mapping'}>{mappingArtifact && <MappingWorkspace key={identity?.id + ':' + activeId + ':' + mappingArtifact.id} artifact={mappingArtifact} onBack={collapseResource} onDownload={() => void downloadMapping(mappingArtifact.id)} downloading={downloadId === mappingArtifact.id} downloadError={downloadError?.id === mappingArtifact.id ? downloadError.message : ''} editable={identity?.role === 'user'} draftId={mappingDraftId || conversation?.drafts?.find(item => item.base_artifact_id === mappingArtifact.id && ['active', 'applying'].includes(item.status))?.id} onDraftChange={draftChanged} onPendingChange={pendingChanged} onApply={current => applyAndWait(current, viewToken.current)} onDiscard={current => discardDraft(current, viewToken.current)} />}</div>
-          <div className="resource-pane" hidden={activeResource !== 'results'}>{fieldChange && !loading ? <FieldChangesWorkspace key={identity?.id + ':' + activeId + ':' + fieldChange.run_id} summary={fieldChange} editable={identity?.role === 'user'} onBack={() => { setFieldChangesId(null); collapseResource() }} onRefresh={() => refreshActive(activeId!)} onExecution={id => { void openRun(id) }} /> : enumViewFileId && conversation?.files.some(file => file.id === enumViewFileId && file.role === 'enum_mapping') ? <EnumAttachmentView key={identity?.id + ':' + activeId + ':' + enumViewFileId} fileId={enumViewFileId} canOperate={identity?.role === 'user'} generation={enumGeneration} fillForm={fillFrom === enumViewFileId ? fillFormNode ?? undefined : undefined} onFill={startFill} onBack={() => setEnumViewFileId(null)} /> : <section aria-label="结果与产物"><h2>结果与产物</h2>{fileMappingForm && <div className="mapping-form-slot" aria-label="文件映射参数">{fileMappingForm}</div>}<div className="resource-artifact-list">{conversation?.artifacts?.map(item => <button key={item.id} className={item.id === selectedResultId ? 'selected' : ''} onClick={() => void openArtifact(item)}>{businessName(item.kind)} · 版本 {item.version ?? '未记录'}{'current' in item && !item.current ? ' · 历史' : ''}</button>)}{!conversation?.artifacts?.length && <p>当前会话还没有已发布产物。</p>}</div>{selectedArtifact && <article className="resource-artifact-detail"><h3>{businessName(selectedArtifact.kind)} · 版本 {selectedArtifact.version ?? '未记录'}</h3><p>{selectedArtifact.status === 'corrupt' ? '产物不可用' : selectedArtifact.status === 'stale' || ('current' in selectedArtifact && !selectedArtifact.current) ? '历史结果' : selectedArtifact.status === 'published' ? '已发布' : '状态不可用'}</p><p>来源 Run：<button className="button-text" onClick={() => void openRun(selectedArtifact.run_id)}>{selectedArtifact.run_id}</button></p>{artifactLoading && <p role="status">正在加载结果…</p>}{artifactError && <p role="alert">{artifactError}<button className="button-text" onClick={() => void openArtifact(selectedArtifact)}>重试</button></p>}{artifactContent && <ArtifactValues artifact={selectedArtifact} content={artifactContent} />}<button className="button-secondary" onClick={() => void downloadMapping(selectedArtifact.id)} disabled={!!downloadId}>下载产物</button>{downloadError?.id === selectedArtifact.id && <p role="alert">{downloadError.message}</p>}</article>}</section>}</div>
+          <div className="resource-pane" hidden={activeResource !== 'mapping'}>{editGuardInResource && <div className="inline-notice inline-notice-warning resource-inline-notice" role="status"><span>{editGuard}</span><span className="inline-notice-actions"><button type="button" className="button-text" aria-label="关闭提示" onClick={() => setEditGuard('')}>关闭</button></span></div>}{mappingArtifact && <MappingWorkspace key={identity?.id + ':' + activeId + ':' + mappingArtifact.id} artifact={mappingArtifact} onBack={collapseResource} onDownload={() => void downloadMapping(mappingArtifact.id)} downloading={downloadId === mappingArtifact.id} downloadError={downloadError?.id === mappingArtifact.id ? downloadError.message : ''} editable={identity?.role === 'user'} draftId={mappingDraftId || conversation?.drafts?.find(item => item.base_artifact_id === mappingArtifact.id && ['active', 'applying'].includes(item.status))?.id} onDraftChange={draftChanged} onPendingChange={pendingChanged} onApply={current => applyAndWait(current, viewToken.current)} onDiscard={current => discardDraft(current, viewToken.current)} />}</div>
+          <div className="resource-pane" hidden={activeResource !== 'results'}>{fieldChange && !loading ? <FieldChangesWorkspace key={identity?.id + ':' + activeId + ':' + fieldChange.run_id} summary={fieldChange} editable={identity?.role === 'user'} guardNotice={fieldGuardInWorkspace ? fieldChangeGuard : undefined} onDismissGuard={() => setFieldChangeGuard('')} onBack={() => { setFieldChangesId(null); collapseResource() }} onRefresh={async () => { setFieldChangeGuard(''); if (activeId) await refreshActive(activeId) }} onExecution={id => { void openRun(id) }} /> : enumViewFileId && conversation?.files.some(file => file.id === enumViewFileId && file.role === 'enum_mapping') ? <EnumAttachmentView key={identity?.id + ':' + activeId + ':' + enumViewFileId} fileId={enumViewFileId} canOperate={identity?.role === 'user'} generation={enumGeneration} fillForm={fillFrom === enumViewFileId ? fillFormNode ?? undefined : undefined} onFill={startFill} onBack={() => setEnumViewFileId(null)} /> : <section aria-label="结果与产物"><h2>结果与产物</h2>{fileMappingForm && <div className="mapping-form-slot" aria-label="文件映射参数">{fileMappingForm}</div>}<div className="resource-artifact-list">{conversation?.artifacts?.map(item => <button key={item.id} className={item.id === selectedResultId ? 'selected' : ''} onClick={() => void openArtifact(item)}>{businessName(item.kind)} · 版本 {item.version ?? '未记录'}{'current' in item && !item.current ? ' · 历史' : ''}</button>)}{!conversation?.artifacts?.length && <p>当前会话还没有已发布产物。</p>}</div>{selectedArtifact && <article className="resource-artifact-detail"><h3>{businessName(selectedArtifact.kind)} · 版本 {selectedArtifact.version ?? '未记录'}</h3><p>{selectedArtifact.status === 'corrupt' ? '产物不可用' : selectedArtifact.status === 'stale' || ('current' in selectedArtifact && !selectedArtifact.current) ? '历史结果' : selectedArtifact.status === 'published' ? '已发布' : '状态不可用'}</p><p>来源 Run：<button className="button-text" onClick={() => void openRun(selectedArtifact.run_id)}>{selectedArtifact.run_id}</button></p>{artifactLoading && <p role="status">正在加载结果…</p>}{artifactError && <p role="alert">{artifactError}<button className="button-text" onClick={() => void openArtifact(selectedArtifact)}>重试</button></p>}{artifactContent && <ArtifactValues artifact={selectedArtifact} content={artifactContent} />}<button className="button-secondary" onClick={() => void downloadMapping(selectedArtifact.id)} disabled={!!downloadId}>下载产物</button>{downloadError?.id === selectedArtifact.id && <p role="alert">{downloadError.message}</p>}</article>}</section>}</div>
         </aside>
       </>}
       </div>
