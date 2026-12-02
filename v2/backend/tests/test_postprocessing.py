@@ -223,9 +223,9 @@ def test_fill_artifact_carries_operation_semantics(tmp_path):
     # chips 纯 prompt（#465）：填充回复自身只携带锚定本轮的下一轮建议，无查看/下载重复。
     chips=(reply.get("payload") or {}).get("suggestions",[])
     assert [item["label"] for item in chips]==["导出当前解析规则"] and all(item["type"]=="prompt" for item in chips)
-    # 无语义回退（保守建议不变）与真实映射任务产物不带 operation。
+    # 无语义回退（#476：不知本轮做了什么就不建议，不再给固定阶段链）与真实映射任务产物不带 operation。
     from toolwithagent_v2.runtime import suggestions as suggestion_catalog
-    assert [item["label"] for item in suggestion_catalog.business_done(None)]==["继续标准字段映射"]
+    assert suggestion_catalog.business_done(None)==[]
     assert all(item["type"]=="prompt" for item in suggestion_catalog.mapping_done())
 
 
