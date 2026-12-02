@@ -183,6 +183,9 @@ export function App() {
     if (stickToBottom.current) requestAnimationFrame(() => scrollConversationToEnd())
     else setNewReplies(true)
   }, [conversation, workspaceTab])
+  useEffect(() => {
+    if (workspaceTab === 'conversation' && connectionNotice && stickToBottom.current) requestAnimationFrame(() => scrollConversationToEnd())
+  }, [connectionNotice, workspaceTab])
 
   const submitRename = async () => {
     const title = titleDraft.trim()
@@ -302,7 +305,20 @@ export function App() {
         source?.close()
         if (live && version === viewToken.current) {
           setConnectionNotice({ kind: 'reconnecting', text: '实时连接中断，正在重连…' })
-          timer = setTimeout(() => { if (live && version === viewToken.current) { void refreshActive(activeId).catch(() => {}); connect() } }, 2500)
+          timer = setTimeout(() => {
+            if (!live || version !== viewToken.current) return
+            connect()
+            const probe = source
+            // 无新事件时后端 StreamingResponse 可能延迟 flush 首帧导致 onopen 尚未触发；
+            // 若校准刷新成功且新 SSE 实例未失败关闭，即视为链路恢复，静默清除重连提示。
+            void refreshActive(activeId)
+              .then(() => {
+                if (live && version === viewToken.current && probe === source && probe?.readyState !== EventSource.CLOSED) {
+                  setConnectionNotice(null)
+                }
+              })
+              .catch(() => {})
+          }, 2500)
         }
       }
     }

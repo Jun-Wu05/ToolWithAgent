@@ -164,8 +164,8 @@
 .ledger-row .result-types{font-size:12px}
 .ledger-row .rule-summary{font-size:12px}
 .ledger-row .mapping-actions{margin-top:6px}
-/* #477 W5 通知分级与 inline 化：SSE 内联系统条 + 守卫/轻引导就近行内提示（顶部横条只留错误级）。 */
-.timeline-system-notice{display:flex;align-items:center;gap:8px;align-self:center;padding:6px 14px;border:1px solid var(--border-subtle);border-radius:999px;background:var(--tint-warning);color:var(--warning);font-size:12px;line-height:1.5}
+/* #477 W5 通知分级与 inline 化：SSE 内联系统条（对话流底部粘性定位，不因滚动丢失）+ 守卫/轻引导就近行内提示（顶部横条只留错误级）。 */
+.timeline-system-notice{position:sticky;bottom:8px;z-index:4;display:flex;align-items:center;gap:8px;align-self:center;padding:6px 14px;border:1px solid color-mix(in oklab,var(--warning) 30%,transparent);border-radius:999px;background:var(--tint-warning);color:var(--warning);box-shadow:0 4px 12px rgb(15 23 42 / 0.08);font-size:12px;line-height:1.5}
 .timeline-system-notice .button-text{padding:2px 6px;min-height:24px;color:inherit}
 .timeline-system-dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
 .timeline-system-reconnecting .timeline-system-dot{animation:timeline-pulse 1.4s ease-in-out infinite}
@@ -177,6 +177,6 @@
 .inline-notice .button-text{padding:3px 6px;min-height:26px;color:inherit}
 .inline-notice-info{background:var(--tint-info);color:var(--info);border:1px solid color-mix(in oklab,var(--info) 24%,transparent)}
 .inline-notice-warning{background:var(--tint-warning);color:var(--warning);border:1px solid color-mix(in oklab,var(--warning) 28%,transparent)}
-.composer-inline-notice{max-width:960px;margin:8px auto 0}
+.composer-inline-notice{max-width:960px;margin:0 auto 8px}
 .resource-inline-notice{margin:0 0 12px}
 .field-workspace>.inline-notice{margin:12px 0 0}

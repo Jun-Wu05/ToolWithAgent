@@ -11,12 +11,16 @@ vi.mock('./api', () => ({
   }
 }))
 class FakeEventSource {
+  static readonly CONNECTING = 0
+  static readonly OPEN = 1
+  static readonly CLOSED = 2
+  readyState = 0
   onopen: (() => void) | null = null
   onmessage: ((event: MessageEvent) => void) | null = null
   onerror: (() => void) | null = null
   static instances: FakeEventSource[] = []
   constructor(public url: string) { FakeEventSource.instances.push(this) }
-  close() {}
+  close() { this.readyState = FakeEventSource.CLOSED }
 }
 const summary = { id: 'conv-1', title: '日志任务', created_at: '2026-09-23T01:00:00Z', updated_at: '2026-09-23T01:00:00Z' }
 const detail = { ...summary, messages: [], files: [], runs: [] }
@@ -1032,10 +1036,10 @@ describe('notification hierarchy and inline feedback (#477)', () => {
   it('shows SSE reconnect status inline inside the timeline and clears silently when reconnected', async () => {
     vi.useFakeTimers()
     try {
-      vi.mocked(api.conversation).mockResolvedValue({
-        ...detail,
-        messages: [{ id: 'm1', actor: 'assistant', content: '已准备就绪' }],
-      })
+      vi.mocked(api.conversation)
+        .mockResolvedValueOnce({ ...detail, messages: [{ id: 'm1', actor: 'assistant', content: '已准备就绪' }] })
+        .mockRejectedValueOnce(new Error('still offline'))
+        .mockResolvedValue({ ...detail, messages: [{ id: 'm1', actor: 'assistant', content: '已准备就绪' }] })
       renderApp()
       await act(async () => { await Promise.resolve(); await Promise.resolve() })
       const first = FakeEventSource.instances.at(-1)!
@@ -1044,10 +1048,17 @@ describe('notification hierarchy and inline feedback (#477)', () => {
       const timeline = document.querySelector('.timeline') as HTMLElement
       expect(within(timeline).getByText('实时连接中断，正在重连…')).toBeInTheDocument()
       expect(document.querySelector('.feedback.notice')).toBeNull()
+      // 首次重试刷新仍失败时保持提示，直到 onopen 到来静默消失。
       await act(async () => { vi.advanceTimersByTime(2500); await Promise.resolve(); await Promise.resolve() })
       const reconnected = FakeEventSource.instances.at(-1)!
       expect(reconnected).not.toBe(first)
+      expect(within(timeline).getByText('实时连接中断，正在重连…')).toBeInTheDocument()
       await act(async () => { reconnected.onopen?.() })
+      expect(within(timeline).queryByText('实时连接中断，正在重连…')).not.toBeInTheDocument()
+      // 再次断连后，即使后端无新事件未立刻 flush onopen，只要校准刷新成功且新连接未 CLOSED 也静默清除。
+      await act(async () => { reconnected.onerror?.() })
+      expect(within(timeline).getByText('实时连接中断，正在重连…')).toBeInTheDocument()
+      await act(async () => { vi.advanceTimersByTime(2500); await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
       expect(within(timeline).queryByText('实时连接中断，正在重连…')).not.toBeInTheDocument()
     } finally {
       vi.useRealTimers()
