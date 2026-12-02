@@ -110,17 +110,21 @@ export type TimelineActions = {
   canOperate: boolean
 }
 
-/** 助手消息内的下一步建议芯片（#435）：动作接既有 API，prompt 只填输入框。 */
+/** 助手消息内的下一步建议芯片（#435）：动作接既有 API，prompt 只填输入框。
+ * #476：建议流可关闭（业界约束「建议可停」）——×隐藏本组，不拦截重发与输入。 */
 export function SuggestionChips({ message, actions }: { message: Message; actions: TimelineActions }) {
+  const [dismissed, setDismissed] = useState(false)
   const raw = message.payload?.suggestions
   const suggestions = Array.isArray(raw) ? raw as Suggestion[] : []
-  if (!suggestions.length || !actions.onSuggestion) return null
+  if (dismissed || !suggestions.length || !actions.onSuggestion) return null
   return <div className="suggestion-chips" role="group" aria-label="下一步建议">
     {suggestions.map((suggestion, index) => (
       <button key={suggestion.id + ':' + index} className="suggestion-chip" type="button"
         disabled={!!actions.actionBusy && suggestion.type === 'action'}
         onClick={() => actions.onSuggestion?.(suggestion, message)}>{suggestion.label}</button>
     ))}
+    <button className="suggestion-chip-dismiss" type="button" aria-label="关闭建议" title="关闭建议"
+      onClick={() => setDismissed(true)}>×</button>
   </div>
 }
 
