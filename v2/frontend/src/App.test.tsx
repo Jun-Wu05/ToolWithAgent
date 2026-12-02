@@ -11,6 +11,7 @@ vi.mock('./api', () => ({
   }
 }))
 class FakeEventSource {
+  onopen: (() => void) | null = null
   onmessage: ((event: MessageEvent) => void) | null = null
   onerror: (() => void) | null = null
   static instances: FakeEventSource[] = []
@@ -133,8 +134,13 @@ describe('V2 workbench', () => {
     expect(clickSpy).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '载入示例字典' }))
     await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping'))
-    await screen.findByText(/示例字典已载入/)
+    const inlineNotice = (await screen.findByText(/示例字典已载入/)).closest('.composer-inline-notice') as HTMLElement
+    expect(inlineNotice).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
     expect(fetchMock).toHaveBeenCalledWith('/samples/sample-enum-mapping.xlsx')
+    fireEvent.click(within(inlineNotice).getByRole('button', { name: '填入输入框' }))
+    expect(screen.getByRole('textbox', { name: '消息内容' })).toHaveValue('提取 threat_type 的枚举值')
+    expect(screen.queryByText(/示例字典已载入/)).not.toBeInTheDocument()
   })
 
   it('opens a Run from another conversation through history and keeps unsent text', async () => {
@@ -178,7 +184,9 @@ describe('V2 workbench', () => {
     fireEvent.change(input, { target: { files: [new File(['line'], 'log.txt', { type: 'text/plain' })] } })
     fireEvent.click(screen.getByRole('button', { name: '上传 1 份' }))
     await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.objectContaining({ name: 'log.txt' }), 'auto'))
-    expect(await screen.findByText('文件已上传并完成校验。')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
+    expect(await screen.findByText('log.txt')).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
   })
   it('stages multiple selections defaulting to auto sniffing and uploads them in order (#454, #471)', async () => {
     vi.mocked(api.uploadFile).mockImplementation(async (_id: string, file: File) => ({ file: { id: file.name === '威胁字段映射.xlsx' ? 'f-map' : 'f-rules', name: file.name }, task: { id: 't1', status: 'queued' }, run: { id: 'r1', status: 'queued' } }))
@@ -199,7 +207,9 @@ describe('V2 workbench', () => {
     await waitFor(() => expect(api.uploadFile).toHaveBeenCalledTimes(2))
     expect(api.uploadFile).toHaveBeenNthCalledWith(1, 'conv-1', expect.objectContaining({ name: '威胁字段映射.xlsx' }), 'auto')
     expect(api.uploadFile).toHaveBeenNthCalledWith(2, 'conv-1', expect.objectContaining({ name: 'parser.txt' }), 'auto')
-    expect(await screen.findByText('文件已上传并完成校验。')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
+    expect(await screen.findByText('威胁字段映射.xlsx')).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
   })
   it('keeps an explicit primary selection over auto sniffing and removes entries before batch upload (#454, #471)', async () => {
     vi.mocked(api.conversation).mockResolvedValue({ ...detail, files: [{ id: 'f1', name: '原始日志.xlsx', parse_status: 'succeeded' }] })
@@ -264,7 +274,8 @@ describe('V2 workbench', () => {
     const suggestion = await screen.findByRole('button', { name: '标准字段映射' })
     fireEvent.click(suggestion)
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '标准字段映射'))
-    expect(screen.getByText('正在发送：标准字段映射')).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
+    expect(screen.getByRole('button', { name: '处理中…' })).toBeDisabled()
     fireEvent.click(suggestion)
     expect(api.sendMessage).toHaveBeenCalledTimes(1)
     await act(async () => resolveSend({ id: 'sent-1', content: '标准字段映射', actor: 'user' }))
@@ -653,8 +664,8 @@ describe('mapping integration boundaries', () => {
     await screen.findByText('网络连接中断')
     vi.mocked(baseConversation).mockResolvedValue({ ...classified, runs: [{ id: 'rm1', status: 'queued', kind: 'field_mapping' }] })
     fireEvent.click(screen.getByRole('button', { name: '开始映射' }))
-    await screen.findByText('标准字段映射已排队。')
     const hint = await screen.findByRole('status', { name: '当前任务提示' })
+    expect(document.querySelector('.feedback.notice')).toBeNull()
     expect(hint).toHaveTextContent('标准字段映射')
     expect(within(hint).getByText('排队中')).toBeVisible()
     const calls = vi.mocked(api.fieldMapping).mock.calls
@@ -732,7 +743,7 @@ describe('mapping integration boundaries', () => {
     fireEvent.change(screen.getByLabelText('开发身份切换'), { target: { value: 'u2' } })
     await screen.findByRole('heading', { name: '另一身份会话' })
     await act(async () => resolveOld({ task: { id: 'old-task', status: 'queued' }, run: { id: 'old-run', status: 'queued' } }))
-    expect(screen.queryByText('标准字段映射已排队。')).not.toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
     expect(screen.queryByRole('textbox', { name: '产品' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '另一身份会话' })).toBeInTheDocument()
   })
@@ -1016,3 +1027,117 @@ it('hosts the file mapping form in the results workspace when entered from the f
   expect(screen.getAllByRole('form', { name: '标准字段映射参数' }).length).toBeGreaterThan(0)
   expect(screen.getByText('当前会话还没有已发布产物。')).toBeInTheDocument()
 })
+
+describe('notification hierarchy and inline feedback (#477)', () => {
+  it('shows SSE reconnect status inline inside the timeline and clears silently when reconnected', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(api.conversation).mockResolvedValue({
+        ...detail,
+        messages: [{ id: 'm1', actor: 'assistant', content: '已准备就绪' }],
+      })
+      renderApp()
+      await act(async () => { await Promise.resolve(); await Promise.resolve() })
+      const first = FakeEventSource.instances.at(-1)!
+      expect(first).toBeTruthy()
+      await act(async () => { first.onerror?.() })
+      const timeline = document.querySelector('.timeline') as HTMLElement
+      expect(within(timeline).getByText('实时连接中断，正在重连…')).toBeInTheDocument()
+      expect(document.querySelector('.feedback.notice')).toBeNull()
+      await act(async () => { vi.advanceTimersByTime(2500); await Promise.resolve(); await Promise.resolve() })
+      const reconnected = FakeEventSource.instances.at(-1)!
+      expect(reconnected).not.toBe(first)
+      await act(async () => { reconnected.onopen?.() })
+      expect(within(timeline).queryByText('实时连接中断，正在重连…')).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows inline refresh recovery inside the timeline when SSE lifecycle calibration fails', async () => {
+    vi.mocked(api.conversation)
+      .mockResolvedValueOnce({ ...detail, messages: [{ id: 'm1', actor: 'assistant', content: '运行准备就绪' }] })
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValue({ ...detail, messages: [{ id: 'm1', actor: 'assistant', content: '运行准备就绪' }] })
+    renderApp()
+    await screen.findByText('运行准备就绪')
+    const source = FakeEventSource.instances.at(-1)!
+    await act(async () => {
+      source.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 2, event_type: 'run_succeeded', resource_id: 'r1' }) }))
+    })
+    const timeline = document.querySelector('.timeline') as HTMLElement
+    expect(await within(timeline).findByText('实时更新暂不可用，可刷新恢复。')).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
+    fireEvent.click(within(timeline).getByRole('button', { name: '立即刷新' }))
+    await waitFor(() => expect(within(timeline).queryByText('实时更新暂不可用，可刷新恢复。')).not.toBeInTheDocument())
+  })
+
+  it('shows editingPending guard inline inside the mapping resource pane without losing draft selection', async () => {
+    const artifact: FieldMappingArtifact = { id: 'map-1', run_id: 'r1', file_id: 'f1', result_message_id: 'm-res', kind: 'field_mapping', status: 'published', current: true, summary: { rule_count: 1, field_count: 1, matched_count: 1, unmatched_count: 0, parse_error_count: 0 } }
+    const draft = { id: 'draft-1', conversation_id: 'conv-1', base_artifact_id: 'map-1', revision: 1, status: 'active' as const, changed_count: 0, operation_count: 0, operations: [], base_current: true, apply_run_id: null, applied_artifact_id: null }
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, messages: [{ id: 'm-res', actor: 'assistant', content: '映射完成', run_id: 'r1' }], artifacts: [artifact], drafts: [draft] })
+    vi.mocked(api.mappingDraft).mockResolvedValue(draft)
+    vi.mocked(api.createMappingDraft).mockResolvedValue(draft)
+    vi.mocked(api.standardFields).mockResolvedValue({ items: [{ name: '源地址', category: '', occupied_by: null, disabled_reason: null }, { name: '目的地址', category: '', occupied_by: null, disabled_reason: null }] })
+    vi.mocked(api.mappingView).mockResolvedValue({ artifact_id: 'map-1', sub_rules: [{ id: '0', name: '登录', field_count: 1 }], sub_rule_id: '0', items: [{ source_path: 'src.ip', samples: ['1.1.1.1'], expanded_samples: [], standard_field: '源地址', evidence: '规则', status: 'matched', warning: '', user_modified: false, draft_modified: false, operation_key: 'row-src', sub_rule_id: '0', editable: true }], total: 1, page: 1, page_size: 50, sample_line_reference: 'log_entry' })
+    vi.mocked(api.saveMapping).mockRejectedValueOnce(new Error('保存失败'))
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: '查看完整结果' }))
+    await waitFor(() => expect(screen.getByLabelText('src.ip 标准字段')).toBeEnabled())
+    fireEvent.click(screen.getByRole('combobox', { name: 'src.ip 标准字段' }))
+    fireEvent.click(screen.getByRole('option', { name: /^目的地址/ }))
+    await screen.findByText('保存失败')
+    fireEvent.click(screen.getByRole('button', { name: '结果与产物' }))
+    const resourcePanel = screen.getByRole('complementary', { name: '资源工作区' })
+    expect(within(resourcePanel).getByText('请先重试保存或取消当前字段修改。')).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'src.ip 标准字段' })).toHaveTextContent('目的地址')
+    fireEvent.click(screen.getByRole('button', { name: '重新加载草稿（放弃未保存选择）' }))
+    await waitFor(() => expect(within(resourcePanel).queryByText('请先重试保存或取消当前字段修改。')).not.toBeInTheDocument())
+  })
+
+  it('shows field-change send guard inline in FieldChangesWorkspace and falls back to composer when collapsed', async () => {
+    const field = { run_id: 'fc-1', revision: 1, status: 'ready', apply_run_id: null, applied_artifact_id: null, undo_run_id: null, restored_artifact_id: null }
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, field_changes: [field] })
+    vi.mocked(api.fieldPreview).mockResolvedValue({ ...field, task_id: 'task-fc', current: true, selected_group_ids: [], groups: [] })
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '导出配置' } })
+    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    const previewRegion = await screen.findByRole('region', { name: '字段变更预览' })
+    expect(within(previewRegion).getByText('消息尚未发送，请先处理当前字段变更。')).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
+    expect(screen.getByRole('textbox', { name: '消息内容' })).toHaveValue('导出配置')
+    expect(api.sendMessage).not.toHaveBeenCalled()
+    // 收起工作区后守卫回退到 composer 就近展示，并可一键回到变更预览。
+    fireEvent.click(screen.getByRole('button', { name: /收起工作区/ }))
+    const composerRegion = document.querySelector('.composer-region') as HTMLElement
+    expect(within(composerRegion).getByText('消息尚未发送，请先处理当前字段变更。')).toBeInTheDocument()
+    fireEvent.click(within(composerRegion).getByRole('button', { name: '查看变更' }))
+    expect(await screen.findByRole('region', { name: '字段变更预览' })).toBeVisible()
+  })
+
+  it('handles server field_preview_resolution_required by opening preview with inline guard and retains error banner for errors', async () => {
+    const field = { run_id: 'fc-srv', revision: 1, status: 'ready', apply_run_id: null, applied_artifact_id: null, undo_run_id: null, restored_artifact_id: null }
+    vi.mocked(api.conversation)
+      .mockResolvedValueOnce(detail)
+      .mockResolvedValue({ ...detail, field_changes: [field] })
+    vi.mocked(api.fieldPreview).mockResolvedValue({ ...field, task_id: 'task-fc', current: true, selected_group_ids: [], groups: [] })
+    vi.mocked(api.sendMessage)
+      .mockRejectedValueOnce(Object.assign(new Error('field preview required'), { code: 'field_preview_resolution_required' }))
+      .mockRejectedValueOnce(new Error('后端暂时不可用'))
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '继续处理' } })
+    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    const previewRegion = await screen.findByRole('region', { name: '字段变更预览' })
+    expect(within(previewRegion).getByText('请先查看字段变更，应用或取消后再发送。')).toBeInTheDocument()
+    expect(document.querySelector('.feedback.notice')).toBeNull()
+    // 错误级仍保留醒目顶部 error 横条。
+    vi.mocked(api.createConversation).mockRejectedValueOnce(new Error('服务异常'))
+    fireEvent.click(screen.getByRole('button', { name: '＋ 新会话' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('服务异常')
+    expect(document.querySelector('.feedback.error')).not.toBeNull()
+  })
+})
+

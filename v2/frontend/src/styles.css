@@ -156,7 +156,6 @@ h1,h2,p{margin:0}
 .feedback{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:8px 38px;font-size:12px}
 .feedback button{border:0;background:transparent;color:inherit;font-weight:700}
 .feedback.error{background:var(--tint-danger);color:var(--danger)}
-.feedback.notice{background:var(--tint-info);color:var(--info)}
 
 
 
