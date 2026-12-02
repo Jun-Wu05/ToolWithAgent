@@ -1,5 +1,13 @@
-"""#435：助手消息携带下一步建议（对话式引导芯片的数据源与占位回填）。"""
+"""#435：助手消息携带下一步建议（对话式引导芯片的数据源与占位回填）。
+
+#476（W0）：无附件双通路、可直发完整句（无占位符）、导出后事实驱动分支。
+"""
+from io import BytesIO
+
+from openpyxl import Workbook
+
 from test_log_parse_slice import setup as parse_setup, upload
+from test_postprocessing import upload as upload_raw
 from test_field_mapping_slice import setup as mapping_setup, enqueue, mappings
 
 
@@ -8,19 +16,73 @@ def _assistant_messages(client, conversation):
     return [m for m in detail["messages"] if m["actor"] == "assistant"]
 
 
-def test_upload_validated_message_offers_intent_suggestions(tmp_path):
+def _enum_attachment(sheet="事件结果", value="允许"):
+    workbook = Workbook()
+    sheet_obj = workbook.active
+    sheet_obj.title = sheet
+    sheet_obj.append(["mappingType", "orgValue", "mappingValue"])
+    sheet_obj.append(["EQUAL", "allow", value])
+    out = BytesIO()
+    workbook.save(out)
+    workbook.close()
+    return out.getvalue()
+
+
+def test_upload_validated_without_attachment_offers_dual_path(tmp_path):
+    """#476 J4：无枚举附件时给「上传映射附件 / 载入示例字典」双通路，不推荐不可用的提取动作。"""
     client, store, conversation, worker = parse_setup(tmp_path)
     file_id = upload(client, conversation, worker)
     suggestions = next(m["payload"]["suggestions"] for m in _assistant_messages(client, conversation)
                        if m["payload"].get("suggestions"))
     ids = [item["id"] for item in suggestions]
-    # 分叉②定稿（#435）：上传后不提供映射入口（映射需先提取），枚举可直提。
-    assert "enum_extract" in ids and "log_parse" in ids and "field_mapping" not in ids
+    assert ids == ["upload_enum_attachment", "load_sample_enum", "log_parse"]
+    assert not any(item["id"] == "enum_extract" for item in suggestions)
+    assert not any(item["id"] == "field_mapping" for item in suggestions)
     log_parse = next(item for item in suggestions if item["id"] == "log_parse")
     assert log_parse["type"] == "action" and log_parse["file_id"] == file_id
-    prompt = next(item for item in suggestions if item["id"] == "enum_extract")
-    assert prompt["type"] == "prompt" and prompt["text"]
     assert len(suggestions) <= 4
+
+
+def test_upload_validated_with_attachment_offers_sendable_extract(tmp_path):
+    """#476 J1：有枚举附件时提取话术为可直发完整句（示例字段名），不再带【占位符】。"""
+    client, store, conversation, worker = parse_setup(tmp_path)
+    upload_raw(client, conversation, "enum.xlsx", _enum_attachment(), "enum_mapping")
+    assert worker.once()
+    upload(client, conversation, worker)
+    suggestions = next(m["payload"]["suggestions"] for m in _assistant_messages(client, conversation)
+                       if m["payload"].get("suggestions")
+                       and any(item["id"] == "enum_extract" for item in m["payload"]["suggestions"]))
+    prompt = next(item for item in suggestions if item["id"] == "enum_extract")
+    assert prompt["type"] == "prompt" and prompt["text"] == "提取 threat_type 的枚举值"
+
+
+def test_catalog_texts_are_sendable_without_placeholders():
+    """#476 J1：目录话术一律是可直发的完整句，不含【占位符】。"""
+    from toolwithagent_v2.runtime import suggestions as catalog
+    catalogs = [
+        catalog.upload_validated("file-id"),
+        catalog.upload_validated("file-id", True),
+        catalog.classification_done(),
+        catalog.mapping_done(),
+        catalog.business_done(["export"]),
+        catalog.business_done(["enum_fill"]),
+        catalog.business_done(["threat_fill"]),
+        catalog.business_done(["field_mapping"]),
+        catalog.business_done([]),
+    ]
+    texts = [item["text"] for group in catalogs for item in group if item.get("text")]
+    assert texts and all("【" not in text and "】" not in text for text in texts)
+
+
+def test_export_suggestions_follow_conversation_facts():
+    """#476 缺口 e：导出后建议为事实相干分支（新一轮/修正重导出），不再是固定链「继续标准字段映射」。"""
+    from toolwithagent_v2.runtime import suggestions as catalog
+    exported = catalog.business_done(["export"])
+    assert [item["id"] for item in exported] == ["new_file_round", "revise_reexport"]
+    assert all(item["type"] == "prompt" for item in exported)
+    assert catalog.business_done(["field_mapping"])[0]["id"] == "export_config"
+    assert catalog.business_done(["log_parse"]) == []
+    assert catalog.business_done([]) == []
 
 
 def test_mapping_without_classification_is_rejected_with_guidance(tmp_path):
@@ -47,6 +109,8 @@ def test_classification_done_suggestions_use_artifact_entry(tmp_path):
     assert mapping["classification_artifact_id"] == classification["id"]
     open_results = next(item for item in suggestions if item["id"] == "open_results")
     assert open_results["artifact_id"] == classification["id"]
+    extract = next(item for item in suggestions if item["id"] == "enum_extract")
+    assert extract["type"] == "prompt" and "【" not in extract["text"]
 
 
 def test_mapping_done_and_failed_suggestions(tmp_path):
@@ -60,6 +124,8 @@ def test_mapping_done_and_failed_suggestions(tmp_path):
     # #465 三层分工：映射完成的查看/下载由产物卡承载，chips 只留下一轮 prompt。
     assert [item["id"] for item in done] == ["mapping_edit"]
     assert all(item["type"] == "prompt" for item in done)
+    edit = done[0]
+    assert "【" not in edit["text"] and edit["text"]
 
     business.fail = True
     failed_run = enqueue(client, conversation, file_id, key="suggest-fail").json()["run"]["id"]

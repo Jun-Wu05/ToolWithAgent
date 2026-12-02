@@ -88,12 +88,53 @@ describe('V2 workbench', () => {
     expect(empty.querySelector('.status-text')).toBeNull()
   })
 
-  it('fills the composer from empty-state scene templates (#435)', async () => {
+  it('sends an empty-state scene template directly without a sample asset (#476)', async () => {
     vi.mocked(api.conversations).mockResolvedValue({ items: [] })
     renderApp()
     expect(await screen.findByRole('heading', { name: '从一句话或一个文件开始' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /提取字段枚举值/ }))
-    expect(screen.getByRole('textbox', { name: '消息内容' })).toHaveValue('提取【字段名】的枚举值')
+    fireEvent.click(screen.getByRole('button', { name: /你能做什么/ }))
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '你能做什么？'))
+  })
+
+  it('loads the sample log asset then sends the template prompt in one click (#476)', async () => {
+    vi.mocked(api.conversations).mockResolvedValue({ items: [] })
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['kind=attack SECRET'], { type: 'text/plain' }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, files: [{ id: 'f1', name: 'sample-firewall.log', parse_status: 'succeeded', role: 'primary' }] })
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: /用示例日志试跑解析与映射/ }))
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'auto'))
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '对上传的日志做日志类型提取，然后进行标准字段映射'))
+    expect(fetchMock).toHaveBeenCalledWith('/samples/sample-firewall.log')
+  })
+
+  it('reports a failed sample asset load without sending (#476)', async () => {
+    vi.mocked(api.conversations).mockResolvedValue({ items: [] })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 })))
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: /用示例字典提取枚举值/ }))
+    await screen.findByText(/示例资源加载失败/)
+    expect(api.uploadFile).not.toHaveBeenCalled()
+    expect(api.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('offers the attachment dual-path chips and loads the sample dictionary (#476)', async () => {
+    const chips = [
+      { type: 'action', id: 'upload_enum_attachment', label: '上传映射附件' },
+      { type: 'action', id: 'load_sample_enum', label: '载入示例字典' },
+      { type: 'action', id: 'log_parse', label: '日志类型提取', file_id: 'f0' },
+    ]
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, messages: [{ id: 'am-1', actor: 'assistant', content: '文件校验完成。想做什么？', payload: { suggestions: chips } }], files: [{ id: 'f0', name: 'log.txt', parse_status: 'succeeded' }, { id: 'f1', name: 'sample-enum-mapping.xlsx', parse_status: 'succeeded', role: 'enum_mapping' }] })
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['xlsx-bytes'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }))
+    vi.stubGlobal('fetch', fetchMock)
+    const clickSpy = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: '上传映射附件' }))
+    expect(clickSpy).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: '载入示例字典' }))
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping'))
+    await screen.findByText(/示例字典已载入/)
+    expect(fetchMock).toHaveBeenCalledWith('/samples/sample-enum-mapping.xlsx')
   })
 
   it('opens a Run from another conversation through history and keeps unsent text', async () => {

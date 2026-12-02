@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { buildTurns, ConversationTimeline, dedupeStepLines, operationParamText } from './ConversationTimeline'
 import { api } from './api'
@@ -49,7 +49,7 @@ it('builds turns from stable links and isolates unlinked history', () => {
 })
 
 it('suppresses suggestion chips on the classification result message whose card owns all actions', () => {
-  const resultMessage = { id: 'm-result', actor: 'assistant', content: '日志类型提取完成', run_id: 'run-parse', payload: { suggestions: [{ type: 'action', id: 'field_mapping', label: '标准字段映射' }, { type: 'prompt', id: 'enum_extract', label: '提取字段枚举值', text: '提取【字段名】的枚举值' }] } }
+  const resultMessage = { id: 'm-result', actor: 'assistant', content: '日志类型提取完成', run_id: 'run-parse', payload: { suggestions: [{ type: 'action', id: 'field_mapping', label: '标准字段映射' }, { type: 'prompt', id: 'enum_extract', label: '提取字段枚举值', text: '提取 threat_type 的枚举值' }] } }
   const plainReply = { id: 'm-plain', actor: 'assistant', content: '文件校验完成', payload: { suggestions: [{ type: 'action', id: 'log_parse', label: '日志类型提取' }] } }
   const conversation: Conversation = {
     ...linkedConversation,
@@ -63,6 +63,19 @@ it('suppresses suggestion chips on the classification result message whose card 
   expect(screen.getAllByRole('group', { name: '下一步建议' }).length).toBe(1)
   expect(screen.getByRole('button', { name: '日志类型提取' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '提取字段枚举值' })).not.toBeInTheDocument()
+  cleanup()
+})
+
+it('dismisses one suggestion group with the close control and keeps other groups (#476)', () => {
+  const first = { id: 'm-a', actor: 'assistant', content: '文件校验完成', payload: { suggestions: [{ type: 'action', id: 'load_sample_enum', label: '载入示例字典' }] } }
+  const second = { id: 'm-b', actor: 'assistant', content: '操作已完成', payload: { suggestions: [{ type: 'prompt', id: 'export_config', label: '导出当前解析规则', text: '导出当前解析规则' }] } }
+  const conversation: Conversation = { ...linkedConversation, messages: [...linkedConversation.messages, first, second] }
+  render(<ConversationTimeline conversation={conversation} actions={{ ...noopActions, onSuggestion: vi.fn() }} renderers={renderers} />)
+  expect(screen.getAllByRole('group', { name: '下一步建议' }).length).toBe(2)
+  const groups = screen.getAllByRole('group', { name: '下一步建议' })
+  fireEvent.click(within(groups[0]).getByRole('button', { name: '关闭建议' }))
+  expect(screen.getAllByRole('group', { name: '下一步建议' }).length).toBe(1)
+  expect(screen.getByRole('button', { name: '导出当前解析规则' })).toBeInTheDocument()
   cleanup()
 })
 

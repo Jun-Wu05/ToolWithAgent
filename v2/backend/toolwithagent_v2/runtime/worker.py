@@ -373,9 +373,11 @@ class Worker:
                 if error:
                     return self.store.finish(self.worker_id, claim, error)
                 # 主数据校验通过后的意图气泡（#435）：下一步由用户按目标选择或直接输入。
+                # #476：chips 按会话事实分支——无枚举附件时给填充双通路，不推荐不可用的提取动作。
+                has_enum = self.store.has_active_enum_attachment(claim["conversation_id"])
                 return self.store.finish(self.worker_id, claim, None,
                                          message="文件校验完成。想做什么？可以直接输入一句话，或从下面的建议开始。",
-                                         suggestions=suggestion_catalog.upload_validated(claim["input"].get("file_id")))
+                                         suggestions=suggestion_catalog.upload_validated(claim["input"].get("file_id"), has_enum))
             if claim["task_type"] in {"field_change_apply", "field_change_undo"}:
                 return self._run_field_change(claim)
             if claim["task_type"] == "mapping_draft_apply":

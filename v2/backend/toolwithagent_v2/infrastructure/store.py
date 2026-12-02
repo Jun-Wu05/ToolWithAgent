@@ -245,6 +245,12 @@ class Store:
             return False
         return False
 
+    def has_active_enum_attachment(self, conversation_id):
+        """#476：会话是否有生效枚举映射附件——无附件时建议 chips 给填充双通路。"""
+        with connect(self.path) as db:
+            row = db.execute("SELECT 1 FROM files WHERE conversation_id=? AND role='enum_mapping' AND is_active=1 AND parse_status='succeeded' LIMIT 1", (conversation_id,)).fetchone()
+            return row is not None
+
     def _enqueue_task(self, db, owner_id, conversation_id, kind, snapshot):
         timestamp = now()
         task_id, run_id = uid(), uid()

@@ -22,13 +22,13 @@ const statusName: Record<string, string> = {
   queued: '排队中', pending: '排队中', running: '运行中', succeeded: '已完成',
   waiting_confirmation: '待确认', completed: '已完成', failed: '失败', cancelled: '已取消'
 }
-// #435 空状态场景模板库：点击只填入话术（可改可拼），不直接触发命令。
-const SCENE_TEMPLATES: { title: string; hint: string; prompt: string }[] = [
-  { title: '提取字段枚举值', hint: '上传日志后一句话提取某字段的全部取值，单步出结果', prompt: '提取【字段名】的枚举值' },
-  { title: '日志类型提取 + 字段映射', hint: '识别日志结构，把原始字段映射到标准字段目录', prompt: '对上传的日志做日志类型提取，然后进行标准字段映射' },
-  { title: '修改映射', hint: '新增、删除、合并映射字段，一句话可带多个操作', prompt: '给当前映射增加【字段a】，删除【字段b】' },
-  { title: '威胁类型标注', hint: '为事件字段标注威胁类型，支持链路填充', prompt: '对事件名称字段做威胁类型标注' },
-  { title: '导出规则配置', hint: '把当前映射导出为可下载的配置文件', prompt: '导出当前的规则配置' },
+// #476 空状态示例可直发（ChatGPT/Manus 先例）：话术为完整句，点击即发送；带 sample 的场景
+// 先自动载入内置示例资产（经现有上传 API，契约不变）再发送——零准备也能端到端跑通。
+// 依赖既有映射/产物的动作（修改映射、导出）不进空状态目录，由会话内 chips 适时引导。
+const SCENE_TEMPLATES: { title: string; hint: string; prompt: string; sample?: 'log' | 'enum' }[] = [
+  { title: '用示例日志试跑解析与映射', hint: '自动载入内置示例日志（.log），完整跑一遍日志类型提取 + 标准字段映射', prompt: '对上传的日志做日志类型提取，然后进行标准字段映射', sample: 'log' },
+  { title: '用示例字典提取枚举值', hint: '自动载入内置示例映射附件（.xlsx），提取示例字段的全部取值', prompt: '提取 threat_type 的枚举值', sample: 'enum' },
+  { title: '用示例字典标注威胁类型', hint: '自动载入内置示例映射附件（.xlsx），对事件名称字段做威胁类型标注', prompt: '对事件名称字段做威胁类型标注', sample: 'enum' },
   { title: '你能做什么？', hint: '不清楚从哪开始时，直接问我', prompt: '你能做什么？' },
 ]
 const runningStatus = new Set(['queued', 'pending', 'running'])
@@ -125,6 +125,7 @@ export function App() {
   const [navOpen, setNavOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [templateBusy, setTemplateBusy] = useState<string | null>(null)
   const [actionBusy, setActionBusy] = useState<string | null>(null)
   const [mappingSource, setMappingSource] = useState<MappingSource | null>(null)
   const [fillFrom, setFillFrom] = useState<string | null>(null)
@@ -529,13 +530,14 @@ export function App() {
   }
   // #457：发送即携带——上传暂存并等待全部文件校验完成（_freeze_business 在消息创建时冻结附件，
   // 未等到 succeeded 就发送会丢附件），返回最新会话；失败/超时返回 null 且不回滚已成功文件。
-  const uploadStaged = async (version: number): Promise<{ id: string; detail: Conversation } | null> => {
+  // #476：items 可显式传入（空状态示例资产直载），缺省仍取暂存清单；显式清单不属于暂存，不回写 UI。
+  const uploadStaged = async (version: number, items: { file: File; role: 'auto' | 'primary' | 'enum_mapping' }[] = pendingFiles): Promise<{ id: string; detail: Conversation } | null> => {
     setUploading(true); setError('')
     try {
       const id = await ensureConversation(version)
       if (!id || !isCurrent(version, id)) return null
       const uploadedIds: string[] = []
-      for (const item of [...pendingFiles]) {
+      for (const item of [...items]) {
         const result = await api.uploadFile(id, item.file, item.role)
         uploadedIds.push(result.file.id)
         setPendingFiles(current => current.filter(entry => entry !== item))
@@ -562,6 +564,30 @@ export function App() {
     if (clearBusy || uploading || busy || !pendingFiles.length) return
     const staged = await uploadStaged(viewToken.current)
     if (staged) setNotice('文件已上传并完成校验。')
+  }
+  // #476 空状态示例通路：内置示例资产（v2/frontend/public/samples/）经 fetch 构造 File，
+  // 走既有 uploadStaged 上传与校验等待——契约不变。载入失败给错误、不发消息。
+  const SAMPLE_ASSETS = {
+    log: { url: '/samples/sample-firewall.log', name: 'sample-firewall.log', type: 'text/plain', role: 'auto' as const },
+    enum: { url: '/samples/sample-enum-mapping.xlsx', name: 'sample-enum-mapping.xlsx', type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', role: 'enum_mapping' as const },
+  }
+  const loadSampleAsset = async (sample: 'log' | 'enum', version: number) => {
+    const asset = SAMPLE_ASSETS[sample]
+    const response = await fetch(asset.url)
+    if (!response.ok) throw new Error(`示例资源加载失败（HTTP ${response.status}），请重试。`)
+    const file = new File([await response.blob()], asset.name, { type: asset.type })
+    return uploadStaged(version, [{ file, role: asset.role }])
+  }
+  const runTemplate = async (template: typeof SCENE_TEMPLATES[number]) => {
+    if (busy || uploading || clearBusy || loading || !!pendingSend || !!pendingConfirmation || editingPendingRef.current || templateBusy) return
+    if (!template.sample) { void send(template.prompt); return }
+    const version = viewToken.current
+    setTemplateBusy(template.title); setError('')
+    try {
+      if (await loadSampleAsset(template.sample, version)) await send(template.prompt)
+    } catch (caught) {
+      if (isCurrent(version)) setError(caught instanceof Error ? caught.message : '示例载入失败，请重试。')
+    } finally { setTemplateBusy(null) }
   }
   const parseLog = async (file: FileRecord) => {
     if (!activeId || actionBusy || file.active === false) return
@@ -723,6 +749,18 @@ export function App() {
       if (message.run_id) void retryRun(message.run_id)
     } else if (suggestion.id === 'open_trace') {
       if (message.run_id) void openRun(message.run_id)
+    } else if (suggestion.id === 'upload_enum_attachment') {
+      // #476 J4 填充双通路：本地上传走既有选择器（xlsx 经 auto 嗅探归附件，#471）。
+      fileInput.current?.click()
+    } else if (suggestion.id === 'load_sample_enum') {
+      // #476 J4 填充双通路：载入内置示例映射附件；载入后由后续 chips 给出可直发提取话术。
+      const version = viewToken.current
+      void (async () => {
+        if (busy || uploading || clearBusy || loading || templateBusy) return
+        try {
+          if (await loadSampleAsset('enum', version)) setNotice('示例字典已载入，发送「提取 threat_type 的枚举值」即可试跑。')
+        } catch (caught) { if (isCurrent(version)) setError(caught instanceof Error ? caught.message : '示例字典载入失败，请重试。') }
+      })()
     }
   }
   const businessCard = (artifact: Artifact) => artifact.kind === 'enum_values' || artifact.kind === 'threat_mapping' ? <EnumResultCard key={identity?.id + ':' + activeId + ':' + artifact.id} artifact={artifact} identityKey={identity?.id + ':' + activeId} onOpen={() => void openArtifact(artifact)} onDownload={() => void downloadMapping(artifact.id)} downloading={!!downloadId} error={downloadError?.id === artifact.id ? downloadError.message : undefined} /> : <ResultCard className="ledger-row" key={artifact.id} label={businessName(artifact.kind) + '结果'} title={businessName(artifact.kind) + '结果'}
@@ -747,7 +785,7 @@ export function App() {
       { key: 'download', label: '下载产物', disabled: !!downloadId, onSelect: () => void downloadMapping(artifact.id) },
       ...(canExport ? [{ key: 'export', label: actionBusy === 'export:' + artifact.id ? '导出中…' : '导出入口规则', disabled: !!actionBusy, onSelect: () => void exportEntryRules(artifact) }] : []),
       ...(canSubmit ? [{ key: 'submit', label: actionBusy === artifact.id ? '提交中…' : '申请加入知识库', disabled: !!actionBusy, onSelect: () => void submitKnowledge(artifact) }] : []),
-      { key: 'enum', label: '提取字段枚举值', onSelect: () => { const text = '提取【字段名】的枚举值'; setDraft(text); draftRef.current = text } },
+      { key: 'enum', label: '提取字段枚举值', onSelect: () => { const text = '提取 threat_type 的枚举值'; setDraft(text); draftRef.current = text } },
     ]
     return <LogClassificationCard key={identityKey} artifact={artifact} identityKey={identityKey}
       actions={<>
@@ -860,7 +898,7 @@ export function App() {
       <div className="conversation-main">
       <div className={'conversation-content' + (workspaceTab === 'trace' ? ' trace-view' : '')} ref={contentRef} onScroll={onConversationScroll}>
         {(workspaceTab === 'tasks' || workspaceTab === 'runs') && <div className="workbench-pane"><UserHistory key={identity?.id + ':' + workspaceTab} kind={workspaceTab} onOpen={(conversationId, runId, messageId) => { void openHistory(conversationId, runId, messageId) }} /></div>}
-        <div className="workbench-pane conversation-pane" hidden={workspaceTab !== 'conversation'}>{loading ? <div className="empty-state"><h2>正在加载工作台…</h2></div> : !conversation ? <div className="empty-state"><h2>从一句话或一个文件开始</h2><p>也可以从常见场景进入——点击填入话术，可自行修改或拼接多步。</p><button className="button-primary" onClick={() => fileInput.current?.click()}>上传文件</button><div className="empty-templates">{SCENE_TEMPLATES.map(template => <button key={template.title} type="button" className="empty-template" onClick={() => { setDraft(template.prompt); draftRef.current = template.prompt }}><strong>{template.title}</strong><span>{template.hint}</span></button>)}</div></div> : <>
+        <div className="workbench-pane conversation-pane" hidden={workspaceTab !== 'conversation'}>{loading ? <div className="empty-state"><h2>正在加载工作台…</h2></div> : !conversation ? <div className="empty-state"><h2>从一句话或一个文件开始</h2><p>示例场景点击即发送；标了「示例数据」的场景会自动载入内置示例（日志 .log / 映射附件 .xlsx），无需准备文件。</p><button className="button-primary" onClick={() => fileInput.current?.click()}>上传文件</button><div className="empty-templates">{SCENE_TEMPLATES.map(template => <button key={template.title} type="button" className="empty-template" disabled={!!templateBusy || busy || uploading || loading} onClick={() => void runTemplate(template)}><strong>{template.title}</strong><span>{templateBusy === template.title ? '正在载入示例数据…' : template.hint}</span></button>)}</div></div> : <>
           <ConversationTimeline conversation={conversation} actions={timelineActions} renderers={timelineRenderers} liveEvents={liveEvents} />
           {conversation.session_facts_error && <p className="mapping-error" role="alert">当前业务输入不可用，历史结果仍可查看。请重新加载或上传主数据。</p>}
           {identity?.role === 'user' && liveDrafts.length > 0 && <section className="activity-section"><h2>未应用的映射草稿</h2>{liveDrafts.map(item => <article className="result-card" key={item.id}><p>{item.changed_count} 处未应用修改{!item.base_current ? ' · 来源已过期' : ''}{item.status === 'applying' ? ' · 正在应用' : ''}</p><button className="button-secondary" onClick={() => { if (setMappingId(item.base_artifact_id)) setMappingDraftId(item.id) }}>恢复草稿</button></article>)}</section>}
