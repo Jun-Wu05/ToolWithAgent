@@ -10,6 +10,7 @@ __pycache__/
 
 # 日志文件
 *.log
+!v2/frontend/public/samples/*.log
 logs/
 
 # 构建输出
