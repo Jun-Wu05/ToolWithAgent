@@ -8,9 +8,8 @@ const stateText: Record<string, string> = { ready: '待应用', applying: '应�
 const groupText: Record<string, string> = { applied: '已应用', not_applied_by_user: '用户未应用', selected: '已选择', not_selected: '未选择' }
 const valueText = (value: unknown) => value == null ? '无' : JSON.stringify(value, null, 2)
 
-export function FieldChangesWorkspace({ summary, editable, onBack, onRefresh, onExecution, guardNotice, onDismissGuard }: {
+export function FieldChangesWorkspace({ summary, editable, onBack, onRefresh, onExecution }: {
   summary: FieldChangeSummary; editable: boolean; onBack: () => void; onRefresh: () => Promise<void>; onExecution: (id: string) => void
-  guardNotice?: string; onDismissGuard?: () => void
 }) {
   const [preview, setPreview] = useState<FieldChangePreview | null>(null)
   const [rule, setRule] = useState('')
@@ -93,7 +92,6 @@ export function FieldChangesWorkspace({ summary, editable, onBack, onRefresh, on
   const writable = editable && preview?.status === 'ready' && preview.current
   return <section className="field-workspace" aria-label="字段变更预览">
     <header className="field-heading"><div><h2>字段变更</h2><p><StatusText status={preview?.status || summary.status} label={stateText[preview?.status || summary.status] || '正在加载'} /> · 同组操作一起应用</p></div><button className="button-secondary" onClick={onBack} disabled={busy}>返回对话</button></header>
-    {guardNotice && <div className="inline-notice inline-notice-warning" role="status"><span>{guardNotice}</span>{onDismissGuard && <button type="button" className="button-text" aria-label="关闭提示" onClick={onDismissGuard}>关闭</button>}</div>}
     {error && <p className="mapping-error" role="alert">{error}<button className="button-text" onClick={() => void load()} disabled={busy}>重新加载变更</button></p>}
     {!preview && !error && <p role="status">正在加载变更…</p>}
     {preview && <>

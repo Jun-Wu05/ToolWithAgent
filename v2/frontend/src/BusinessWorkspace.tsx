@@ -59,7 +59,7 @@ export function BusinessOperations({conversation, source, preset, onDone, onCanc
   </form>
 }
 
-export function BusinessConfirmation({run, onResolved, beforeSend = false, onBack}: {run: Run; onResolved: () => Promise<void>; beforeSend?: boolean; onBack: () => void}) {
+export function BusinessConfirmation({run, onResolved, beforeSend = false, inDialog = false, onBack}: {run: Run; onResolved: () => Promise<void>; beforeSend?: boolean; inDialog?: boolean; onBack: () => void}) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -86,7 +86,8 @@ export function BusinessConfirmation({run, onResolved, beforeSend = false, onBac
     } catch (caught) {if (live.current) setError(caught instanceof Error ? caught.message : '方案处理失败，输入已保留。')}
     finally {if (live.current) setBusy(false)}
   }
-  return <section className="result-card" aria-label="执行方案确认"><h3>{confirmation?.payload.reason_code === 'recovery_exhausted' ? '确认继续执行' : '确认执行方案'}</h3>{confirmation?.payload.reason_code === 'recovery_exhausted' && <p>自动恢复次数已用完。确认后只重试未完成步骤，已完成结果会保留。</p>}<p>{confirmation?.payload.question || '正在加载确认事项…'}</p>{confirmation?.payload.choices?.length ? <p>可选处理：{confirmation.payload.choices.join('、')}</p> : null}{confirmation?.payload.operations && <p>将执行：{confirmation.payload.operations.map(operation => typeof operation === 'string' ? businessName(operation) : '业务处理').join('、')}。</p>}{error && <p role="alert" className="mapping-error">{error}</p>}<div className="mapping-actions"><button className="button-text" onClick={onBack} disabled={busy}>返回处理</button><button className="button-text" onClick={() => void resolve(true)} disabled={busy || !confirmation}>{beforeSend ? '确认完成后发送' : '确认执行'}</button><button className="button-text" onClick={() => void resolve(false)} disabled={busy}>{beforeSend ? '取消后发送' : '取消执行'}</button></div></section>
+  const showHeading = !inDialog || confirmation?.payload.reason_code === 'recovery_exhausted'
+  return <section className="result-card" aria-label="执行方案确认">{showHeading && <h3>{confirmation?.payload.reason_code === 'recovery_exhausted' ? '确认继续执行' : '确认执行方案'}</h3>}{confirmation?.payload.reason_code === 'recovery_exhausted' && <p>自动恢复次数已用完。确认后只重试未完成步骤，已完成结果会保留。</p>}<p>{confirmation ? (confirmation.payload.question || '请确认是否继续执行当前方案。') : '正在加载确认事项…'}</p>{confirmation?.payload.choices?.length ? <p>可选处理：{confirmation.payload.choices.join('、')}</p> : null}{confirmation?.payload.operations && <p>将执行：{confirmation.payload.operations.map(operation => typeof operation === 'string' ? businessName(operation) : '业务处理').join('、')}。</p>}{error && <p role="alert" className="mapping-error">{error}</p>}<div className="mapping-actions"><button className="button-text" data-dialog-cancel onClick={onBack} disabled={busy}>返回处理</button><button className="button-text" onClick={() => void resolve(true)} disabled={busy || !confirmation}>{beforeSend ? '确认完成后发送' : '确认执行'}</button><button className="button-text" onClick={() => void resolve(false)} disabled={busy}>{beforeSend ? '取消后发送' : '取消执行'}</button></div></section>
 }
 
 export function ArtifactValues({artifact, content}: {artifact: Artifact; content: Record<string, unknown>}) {
