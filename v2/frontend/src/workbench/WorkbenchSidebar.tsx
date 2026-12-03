@@ -1,5 +1,5 @@
 import type { ConversationSummary, Identity } from '../api'
-import { StatusText } from '../VisualPrimitives'
+import { BrandMark, Icon, StatusText } from '../VisualPrimitives'
 import type { WorkspaceTab } from '../WorkspaceViews'
 import { readableTime } from './types'
 
@@ -37,14 +37,16 @@ export function WorkbenchSidebar({
   return (
     <>
       <button className="mobile-nav-toggle" onClick={onToggleNav} aria-label="切换导航">
-        <span aria-hidden="true">☰</span>
+        <Icon name="menu" size={18} />
       </button>
       <aside className={'sidebar ' + (navOpen ? 'sidebar-open' : '')}>
         <div className="brand">
-          <span className="brand-mark">T</span>
+          <BrandMark />
           <span>ToolWithAgent <small>V2 工作台</small></span>
         </div>
-        <button className="new-conversation" onClick={onCreateConversation} disabled={busy}>＋ 新会话</button>
+        <button className="new-conversation" aria-label="新建会话" onClick={onCreateConversation} disabled={busy}>
+          <Icon name="plus" size={14} /> 新会话
+        </button>
         <nav aria-label="会话导航">
           <button
             className={'nav-item ' + (workspaceTab === 'conversation' || workspaceTab === 'trace' ? 'selected' : '')}

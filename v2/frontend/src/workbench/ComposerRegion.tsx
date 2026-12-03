@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import type { Identity, ProgressSummary, Run } from '../api'
 import { businessName, progressLabel } from '../BusinessWorkspace'
-import { TaskHintBar } from '../VisualPrimitives'
+import { Icon, TaskHintBar } from '../VisualPrimitives'
 import type { ComposerNotice, ComposerSendBlock, PendingUploadFile, UploadFileRole } from './types'
 
 type ComposerRegionProps = {
@@ -211,7 +211,7 @@ export function ComposerRegion({
               onClick={() => fileInput.current?.click()}
               disabled={busy || uploading || clearBusy || loading}
             >
-              ＋ 添加文件
+              <Icon name="plus" size={13} /> 添加文件
             </button>
             <span className="composer-hint">Enter 发送 · Shift+Enter 换行</span>
           </div>

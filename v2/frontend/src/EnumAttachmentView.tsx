@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type EnumPreview } from './api'
+import { StatusText } from './VisualPrimitives'
 
 /** 结果工作区的「枚举附件」视图（#473 W4）：完整规则表（工作表页签/搜索/排序/分页）从对话流迁入，
  *  对话流只留摘要卡；填充入口仍走 onStartFill 契约，填充表单在工作区内承载。
@@ -49,7 +50,7 @@ export function EnumAttachmentView({ fileId, canOperate, generation = '', fillFo
         <button className="button-secondary" onClick={onBack} disabled={!!fillForm}>返回结果列表</button>
       </div>
     </header>
-    <p className="enum-view-state"><span className={result.current ? 'enum-result-state' : ''}>{result.current ? '● 待填充' : '历史预览'}</span></p>
+    <p className="enum-view-state">{result.current ? <StatusText status="completed" label="待填充" className="enum-result-state" /> : <span>历史预览</span>}</p>
     <div role="tablist" aria-label="工作表">{result.sheets.map(item => <button type="button" role="tab" aria-selected={view.name === item.name} key={item.name} className="button-text" onClick={() => resetSelection(item.name)}>{item.name} {item.count}</button>)}</div>
     <input aria-label="搜索全部映射" placeholder="搜索全部映射" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} />
     <div className="enum-result-scroll"><table><thead><tr>{columns.map(name => <th key={name} scope="col" aria-sort={sort === name ? 'ascending' : sort === '-' + name ? 'descending' : 'none'}><button type="button" onClick={() => toggleSort(name)} aria-label={'按' + name + '排序'}>{name}{sort === name ? ' ↑' : sort === '-' + name ? ' ↓' : ''}</button></th>)}</tr></thead><tbody>{view.rows.map((row, index) => <tr key={(view.page - 1) * view.size + index}><td>{row['目标字段']}</td><td>{row['原始值']}</td><td>{row['映射值']}</td><td>{row.mappingType === 'REGULAR' ? '正则' : '相等'}</td></tr>)}</tbody></table></div>

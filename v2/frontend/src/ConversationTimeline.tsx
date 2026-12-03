@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Artifact, type Conversation, type EnumPreview, type FieldChangeSummary, type FieldMappingArtifact, type FileRecord, type Message, type ProgressSummary, type Run, type RunEvent, type Suggestion } from './api'
 import { businessName, phaseName, pipelineStageName, pipelineErrorName } from './BusinessWorkspace'
-import { ResultCard, StatusText } from './VisualPrimitives'
+import { Icon, ResultCard, StatusText } from './VisualPrimitives'
 
 const statusName: Record<string, string> = {
   queued: '排队中', pending: '排队中', running: '运行中', succeeded: '已完成',
@@ -124,7 +124,7 @@ export function SuggestionChips({ message, actions }: { message: Message; action
         onClick={() => actions.onSuggestion?.(suggestion, message)}>{suggestion.label}</button>
     ))}
     <button className="suggestion-chip-dismiss" type="button" aria-label="关闭建议" title="关闭建议"
-      onClick={() => setDismissed(true)}>×</button>
+      onClick={() => setDismissed(true)}><Icon name="close" size={12} /></button>
   </div>
 }
 
@@ -134,7 +134,7 @@ export function FileRow({ file, actions }: { file: FileRecord; actions: Timeline
   const mappingEligible = actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.mapping_eligible
   const source = { id: file.id, kind: 'file' as const, label: file.name }
   return <ResultCard className="file-row" title={file.name}
-    meta={<><span className="file-icon" aria-hidden="true">▤</span><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
+    meta={<><span className="file-icon" aria-hidden="true"><Icon name="file" size={16} /></span><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
     actions={<>{parseEligible && <button className="button-primary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button>}{mappingEligible && <button className={parseEligible ? 'button-secondary mapping-entry' : 'button-primary mapping-entry'} onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>}</>}>
     {parseEligible && <div className="file-actions"><label>分类特征字段（可选）<input aria-label={file.name + ' 分类特征字段'} placeholder="自动识别" value={actions.featureFields[file.id] || ''} onChange={event => actions.onFeatureField(file.id, event.target.value)} disabled={!!actions.actionBusy} /></label></div>}
   </ResultCard>
@@ -179,7 +179,7 @@ function EnumPreviewCard({ fileId, actions }: { fileId: string; actions: Timelin
   const fillEntry = result.current && actions.canOperate && actions.onStartFill
     ? <button className="button-primary" onClick={() => actions.onStartFill?.(fileId)}>开始填充</button>
     : null
-  return <ResultCard className="enum-result" label="枚举映射预览" title="枚举映射预览" meta={<span className={result.current ? 'enum-result-state' : ''}>{result.current ? '● 待填充' : '历史预览'}</span>}
+  return <ResultCard className="enum-result" label="枚举映射预览" title="枚举映射预览" meta={result.current ? <StatusText status="completed" label="待填充" className="enum-result-state" /> : <span>历史预览</span>}
     actions={<>{fillEntry}<button className={fillEntry ? 'button-secondary' : 'button-primary'} onClick={() => actions.onOpenEnumRules(fileId)}>查看全部规则</button></>}>
     <p className="enum-result-meta">附件：{result.name} · 本次上传 {result.sheets.length} 个工作表 · 共 {result.sheets.reduce((total, item) => total + item.count, 0)} 条规则</p>
   </ResultCard>
@@ -254,7 +254,7 @@ function RunDisclosure({ run, liveEvents }: { run: Run; liveEvents?: LiveRunEven
     ? Math.max(1, Math.round((new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000))
     : null
   return <div className="run-disclosure">
-    <button className="run-disclosure-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>{running ? `执行中${lines.length ? ` · 已 ${lines.length} 步` : ''}` : `执行了 ${lines.length} 步${seconds ? ` · ${seconds} 秒` : ''}`} {open ? '▾' : '▸'}</button>
+    <button className="run-disclosure-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>{running ? `执行中${lines.length ? ` · 已 ${lines.length} 步` : ''}` : `执行了 ${lines.length} 步${seconds ? ` · ${seconds} 秒` : ''}`} <Icon name={open ? 'chevron-down' : 'chevron-right'} size={12} /></button>
     {open && <ol className="run-step-list">{lines.map((line, index) => <li key={index} className={'run-step' + (line.failed ? ' run-step-failed' : '') + (line.running ? ' run-step-running' : '')}><div><strong>{line.label}</strong>{line.detail && <span> · {line.detail}</span>}</div></li>)}</ol>}
   </div>
 }

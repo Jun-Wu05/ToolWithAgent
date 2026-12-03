@@ -1,5 +1,93 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 
+export type IconName =
+  | 'menu'
+  | 'plus'
+  | 'edit'
+  | 'file'
+  | 'chevron-right'
+  | 'chevron-down'
+  | 'more'
+  | 'close'
+  | 'alert'
+  | 'sun'
+  | 'moon'
+
+export const ICON_NAMES: readonly IconName[] = [
+  'menu',
+  'plus',
+  'edit',
+  'file',
+  'chevron-right',
+  'chevron-down',
+  'more',
+  'close',
+  'alert',
+  'sun',
+  'moon',
+] as const
+
+/** 自绘内联 SVG 图标集（#479 W9）：不引第三方图标库，全部 16×16 栅格对齐、继承 currentColor，适配明暗主题。 */
+export function Icon({ name, size = 14, className = '' }: { name: IconName; size?: number; className?: string }) {
+  const classes = className ? 'ui-icon ' + className : 'ui-icon'
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 16 16',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.6,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className: classes,
+    'aria-hidden': true as const,
+    'data-icon': name,
+  }
+  switch (name) {
+    case 'menu':
+      return <svg {...common}><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>
+    case 'plus':
+      return <svg {...common}><path d="M8 3v10M3 8h10" /></svg>
+    case 'edit':
+      return <svg {...common}><path d="M11.3 2.7a1.5 1.5 0 0 1 2.1 2.1L5.8 12.4 2.5 13.5l1.1-3.3 7.7-7.5Z" /></svg>
+    case 'file':
+      return <svg {...common}><path d="M4 2h5.2L12.5 5.3V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z" /><path d="M9 2v3.5h3.5M5.5 8.5h5M5.5 11h3.5" /></svg>
+    case 'chevron-right':
+      return <svg {...common}><path d="M6 3.5 10.5 8 6 12.5" /></svg>
+    case 'chevron-down':
+      return <svg {...common}><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+    case 'more':
+      return (
+        <svg {...common} fill="currentColor" stroke="none">
+          <circle cx="3.5" cy="8" r="1.35" />
+          <circle cx="8" cy="8" r="1.35" />
+          <circle cx="12.5" cy="8" r="1.35" />
+        </svg>
+      )
+    case 'close':
+      return <svg {...common}><path d="M4 4l8 8M12 4l-8 8" /></svg>
+    case 'alert':
+      return <svg {...common}><path d="M8 2.3 14 13H2L8 2.3Z" /><path d="M8 6.4v3.2" /><circle cx="8" cy="11.4" r="0.6" fill="currentColor" stroke="none" /></svg>
+    case 'sun':
+      return <svg {...common}><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" /></svg>
+    case 'moon':
+      return <svg {...common}><path d="M12.6 9.8A5.2 5.2 0 0 1 6.2 3.4a5.4 5.4 0 1 0 6.4 6.4Z" /></svg>
+  }
+}
+
+/** 品牌几何徽标（#479 W9）：替代字母 T 占位标，象征日志解析流到标准字段的结构映射。 */
+export function BrandMark() {
+  return (
+    <span className="brand-mark" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" data-icon="brand">
+        <path d="M3.5 5.5h13M10 5.5v9" />
+        <circle cx="5.5" cy="13.5" r="1.8" fill="currentColor" stroke="none" />
+        <circle cx="14.5" cy="13.5" r="1.8" fill="currentColor" stroke="none" />
+      </svg>
+    </span>
+  )
+}
+
 export type PanelState = null | { type: 'execution' | 'artifact' | 'task'; id: string }
 type Tone = 'info' | 'success' | 'warning' | 'danger' | 'faint' | 'neutral'
 const statuses: Record<string, { label: string; tone: Tone }> = {
@@ -80,7 +168,7 @@ export function OverflowMenu({ items, label = '更多操作' }: { items: Overflo
     enabled[next]?.focus()
   }
   return <div className="overflow-menu" ref={root}>
-    <button ref={toggle} type="button" className="button-secondary overflow-toggle" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>···</button>
+    <button ref={toggle} type="button" className="button-secondary overflow-toggle" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}><Icon name="more" size={16} /></button>
     {open && <div className="overflow-list" role="menu" aria-label={label} onKeyDown={moveFocus}>
       {items.map(item => <button key={item.key} type="button" role="menuitem" className="overflow-item" disabled={item.disabled} onClick={() => { close(true); item.onSelect() }}>{item.label}</button>)}
     </div>}
@@ -106,7 +194,7 @@ export function ToolCallBlock({ name, status, input, output, durationMs, tokens 
   const id = useId()
   return <section className="tool-call-block">
     <button type="button" className="tool-call-summary focus-ring" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-      <span aria-hidden="true">{open ? '▾' : '▸'}</span><StatusText status={status} /><code>{name}</code>
+      <Icon name={open ? 'chevron-down' : 'chevron-right'} size={12} /><StatusText status={status} /><code>{name}</code>
       <span className="num tool-call-metrics">{fmtMs(durationMs)}{tokens != null && <> · {fmtTokens(tokens)} Token</>}</span>
     </button>
     <div id={id} className="tool-call-content" hidden={!open}>{open && <><h4>输入</h4><pre>{input}</pre><h4>输出</h4><pre>{output}</pre></>}</div>

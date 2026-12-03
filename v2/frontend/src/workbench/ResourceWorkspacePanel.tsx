@@ -4,6 +4,7 @@ import { ArtifactValues, businessName } from '../BusinessWorkspace'
 import { EnumAttachmentView } from '../EnumAttachmentView'
 import { FieldChangesWorkspace } from '../FieldChangesWorkspace'
 import { MappingWorkspace } from '../MappingWorkspace'
+import { Icon } from '../VisualPrimitives'
 import type { WorkspaceTab } from '../WorkspaceViews'
 import type { ResourceTab } from './types'
 
@@ -158,7 +159,7 @@ export function ResourceWorkspacePanel({
                   aria-label={'关闭' + (tab === 'mapping' ? '字段映射' : '结果／产物') + '页签'}
                   onClick={() => onCloseTab(tab)}
                 >
-                  ×
+                  <Icon name="close" size={12} />
                 </button>
               </div>
             ))}

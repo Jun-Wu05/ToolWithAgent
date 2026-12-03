@@ -1,5 +1,5 @@
 import type { Conversation, Identity, MappingDraftSummary, Run } from '../api'
-import { StatusText } from '../VisualPrimitives'
+import { Icon, StatusText } from '../VisualPrimitives'
 import type { WorkspaceTab } from '../WorkspaceViews'
 
 type WorkspaceHeaderProps = {
@@ -62,7 +62,7 @@ export function WorkspaceHeader({
               aria-label="重命名会话"
               onClick={() => onStartRename(conversation.title)}
             >
-              ✎ 重命名
+              <Icon name="edit" size={13} /> 重命名
             </button>
           )}
           {renaming && conversation && (
@@ -102,7 +102,8 @@ export function WorkspaceHeader({
             title={theme === 'light' ? '切换深色主题' : '切换浅色主题'}
             onClick={onToggleTheme}
           >
-            {theme === 'light' ? '深色主题' : '浅色主题'}
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={14} />
+            <span>{theme === 'light' ? '深色主题' : '浅色主题'}</span>
           </button>
         </div>
       </header>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type BusinessArtifact } from './api'
-import { ResultCard } from './VisualPrimitives'
+import { ResultCard, StatusText } from './VisualPrimitives'
 import './enum-result-table.css'
 
 type Row = string[]
@@ -27,7 +27,7 @@ export function EnumResultTable({ kind, content, heading = true }: { kind: 'enum
   const visible = open ? ordered.slice((safePage - 1) * 50, safePage * 50) : ordered.slice(0, 5)
   const headingName = kind === 'enum_values' ? '枚举提取结果' : '威胁类型映射结果'
   return <section className="enum-result" aria-label={heading ? headingName : undefined}>
-    {heading && <div className="enum-result-heading"><strong>{headingName}</strong><span>● 已完成</span></div>}
+    {heading && <div className="enum-result-heading"><strong>{headingName}</strong><StatusText status="completed" label="已完成" /></div>}
     <p className="enum-result-meta">{kind === 'enum_values' ? `提取字段：${String(content.field ?? '未指定')}` : `目标字段：${String(content.source_field ?? '威胁类型')}`} · 共 {rows.length} 条</p>
     {open && <input aria-label="搜索全部结果" placeholder="搜索全部结果" value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} />}
     <div className="enum-result-scroll"><table><thead><tr>{headers.map((header, index) => <th scope="col" aria-sort={sort?.index === index ? (sort.desc ? 'descending' : 'ascending') : 'none'} key={header}><button type="button" onClick={() => { setSort(sort?.index === index ? (sort.desc ? null : { index, desc: true }) : { index, desc: false }); setPage(1) }} aria-label={'按' + header + '排序'}>{header}{sort?.index === index ? (sort.desc ? ' ↓' : ' ↑') : ''}</button></th>)}</tr></thead><tbody>{visible.map((row, index) => <tr key={(safePage - 1) * 50 + index}>{row.map((value, cell) => <td key={cell}>{value}</td>)}</tr>)}</tbody></table></div>
@@ -48,7 +48,7 @@ export function EnumResultCard({ artifact, identityKey, onOpen, onDownload, down
     return () => { live = false }
   }, [artifact.id, identityKey, retry])
   const headingName = artifact.kind === 'enum_values' ? '枚举提取结果' : '威胁类型映射结果'
-  return <ResultCard className="ledger-row enum-result-card" label={headingName} title={headingName} meta={<span className="enum-result-state">● 已完成</span>}
+  return <ResultCard className="ledger-row enum-result-card" label={headingName} title={headingName} meta={<StatusText status="completed" label="已完成" className="enum-result-state" />}
     actions={<><button className="button-primary" onClick={onOpen}>查看产物</button><button className="button-secondary" onClick={onDownload} disabled={downloading}>下载结果</button></>}>
     {artifact.status === 'stale' && <p className="mapping-warning">历史结果，可查看和下载。</p>}
     {loadError ? <p role="alert">{loadError} <button className="button-text" onClick={() => setRetry(retry + 1)}>重试</button></p> : content ? <EnumResultTable kind={artifact.kind as 'enum_values' | 'threat_mapping'} content={content} heading={false} /> : <p role="status">正在读取结果…</p>}
