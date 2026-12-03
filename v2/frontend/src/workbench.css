@@ -177,5 +177,6 @@
 .inline-notice .button-text{padding:3px 6px;min-height:26px;color:inherit}
 .inline-notice-info{background:var(--tint-info);color:var(--info);border:1px solid color-mix(in oklab,var(--info) 24%,transparent)}
 .inline-notice-warning{background:var(--tint-warning);color:var(--warning);border:1px solid color-mix(in oklab,var(--warning) 28%,transparent)}
-.composer-inline-notice{max-width:960px;margin:0 auto 8px}
+.composer-inline-notice{max-width:960px;margin:8px auto}
 .resource-inline-notice{margin:0 0 12px}
+.mapping-dialog .result-card{padding:0;border:0;background:transparent}

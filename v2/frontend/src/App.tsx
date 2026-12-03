@@ -1038,7 +1038,7 @@ export function App() {
       title={sendResolution.kind === 'draft' ? '发送前处理映射草稿' : sendResolution.beforeSend ? '发送前处理执行方案' : '确认执行方案'}
       onClose={() => { if (sendResolution.kind === 'draft') returnToEditing(); else setSendResolution(null) }}>
       {sendResolution.kind === 'confirmation'
-        ? <BusinessConfirmation key={identity?.id + ':' + activeId + ':' + sendResolution.run.id + (sendResolution.beforeSend ? ':send' : ':direct')} run={sendResolution.run} beforeSend={sendResolution.beforeSend} onBack={() => setSendResolution(null)} onResolved={async () => {
+        ? <BusinessConfirmation key={identity?.id + ':' + activeId + ':' + sendResolution.run.id + (sendResolution.beforeSend ? ':send' : ':direct')} run={sendResolution.run} beforeSend={sendResolution.beforeSend} inDialog onBack={() => setSendResolution(null)} onResolved={async () => {
           const pending = sendResolution
           if (!isCurrent(pending.version, pending.id)) return
           await refreshActive(pending.id)
