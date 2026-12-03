@@ -1,0 +1,220 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, type Conversation, type ConversationSummary, type Identity, type MappingDraft } from '../api'
+import { readTheme } from './types'
+
+type SessionResetHandlers = {
+  onResetSession: () => void
+  onSelectConversationReset: () => void
+  onDetailRefreshed: (detail: Conversation) => void
+}
+
+export function useConversationSession(handlers: SessionResetHandlers) {
+  const handlersRef = useRef(handlers)
+  handlersRef.current = handlers
+
+  const [identity, setIdentity] = useState<Identity | null>(null)
+  const [identities, setIdentities] = useState<Identity[]>([])
+  const [conversations, setConversations] = useState<ConversationSummary[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const [conversation, setConversation] = useState<Conversation | null>(null)
+  const [theme, setTheme] = useState<'light' | 'dark'>(readTheme)
+  const [navOpen, setNavOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [renaming, setRenaming] = useState(false)
+  const [titleDraft, setTitleDraft] = useState('')
+
+  const activeViewId = useRef<string | null>(null)
+  const viewToken = useRef(0)
+  const refreshToken = useRef(0)
+
+  const isCurrent = useCallback(
+    (version: number, id?: string) => version === viewToken.current && (!id || id === activeViewId.current),
+    []
+  )
+
+  const refreshList = useCallback(async () => {
+    const version = viewToken.current
+    const result = await api.conversations()
+    if (version === viewToken.current) setConversations(result.items)
+    return result.items
+  }, [])
+
+  const refreshActive = useCallback(async (id: string) => {
+    if (id !== activeViewId.current) return undefined
+    const version = viewToken.current
+    const request = ++refreshToken.current
+    const detail = await api.conversation(id)
+    if (version !== viewToken.current || request !== refreshToken.current || id !== activeViewId.current) return undefined
+    setConversation(detail)
+    handlersRef.current.onDetailRefreshed(detail)
+    const latest = await api.conversations()
+    if (version === viewToken.current && request === refreshToken.current) setConversations(latest.items)
+    return detail
+  }, [])
+
+  const initialize = useCallback(async () => {
+    const version = ++viewToken.current
+    setLoading(true)
+    setError('')
+    try {
+      const [me, list] = await Promise.all([api.me(), api.conversations()])
+      if (version !== viewToken.current) return
+      setIdentity(me)
+      setConversations(list.items)
+      api.identities()
+        .then(result => { if (version === viewToken.current) setIdentities(result.items) })
+        .catch(() => { if (version === viewToken.current) setIdentities([]) })
+      const saved = sessionStorage.getItem('twa-v2-active')
+      const chosen = list.items.find(item => item.id === saved)?.id || list.items[0]?.id || null
+      activeViewId.current = chosen
+      setActiveId(chosen)
+      if (chosen) {
+        const detail = await api.conversation(chosen)
+        if (version === viewToken.current) setConversation(detail)
+      } else {
+        setConversation(null)
+      }
+    } catch (caught) {
+      if (version === viewToken.current) setError(caught instanceof Error ? caught.message : '工作台加载失败，请重试。')
+    } finally {
+      if (version === viewToken.current) setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => { void initialize() }, [initialize])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('twa-v2-theme', theme)
+  }, [theme])
+
+  const selectConversation = async (id: string) => {
+    const version = ++viewToken.current
+    activeViewId.current = id
+    setActiveId(id)
+    setConversation(null)
+    setLoading(true)
+    handlersRef.current.onResetSession()
+    handlersRef.current.onSelectConversationReset()
+    setBusy(false)
+    setNavOpen(false)
+    setError('')
+    try {
+      const detail = await api.conversation(id)
+      if (version === viewToken.current) setConversation(detail)
+    } catch (caught) {
+      if (version === viewToken.current) setError(caught instanceof Error ? caught.message : '会话加载失败。')
+    } finally {
+      if (version === viewToken.current) setLoading(false)
+    }
+  }
+
+  const createConversation = async () => {
+    const version = viewToken.current
+    setBusy(true)
+    setError('')
+    try {
+      const item = await api.createConversation()
+      if (!isCurrent(version)) return
+      await refreshList()
+      if (!isCurrent(version)) return
+      await selectConversation(item.id)
+    } catch (caught) {
+      if (isCurrent(version)) setError(caught instanceof Error ? caught.message : '创建会话失败。')
+    } finally {
+      if (isCurrent(version)) setBusy(false)
+    }
+  }
+
+  const ensureConversation = async (version: number) => {
+    if (!isCurrent(version)) return null
+    if (activeViewId.current) return activeViewId.current
+    const item = await api.createConversation()
+    if (!isCurrent(version)) return null
+    activeViewId.current = item.id
+    setActiveId(item.id)
+    setConversation({ ...item, messages: [], files: [], runs: [] })
+    await refreshList()
+    return isCurrent(version, item.id) ? item.id : null
+  }
+
+  const switchIdentity = async (userId: string) => {
+    ++viewToken.current
+    activeViewId.current = null
+    setActiveId(null)
+    handlersRef.current.onResetSession()
+    setConversation(null)
+    setLoading(true)
+    setBusy(true)
+    setError('')
+    try {
+      await api.selectIdentity(userId)
+      sessionStorage.removeItem('twa-v2-active')
+      setActiveId(null)
+      setConversation(null)
+      await initialize()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : '切换身份失败。')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitRename = async () => {
+    const title = titleDraft.trim()
+    if (!activeId || !title) return
+    try {
+      const renamed = await api.renameConversation(activeId, title)
+      setRenaming(false)
+      setConversation(current => (current && current.id === activeId ? { ...current, title: renamed.title } : current))
+      setConversations(list => list.map(item => (item.id === activeId ? { ...item, title: renamed.title } : item)))
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : '重命名失败。')
+    }
+  }
+
+  const draftChanged = (next: MappingDraft) => {
+    if (next.conversation_id !== activeViewId.current) return
+    setConversation(current =>
+      current ? { ...current, drafts: [...(current.drafts || []).filter(item => item.id !== next.id), next] } : current
+    )
+  }
+
+  const toggleTheme = () => setTheme(current => (current === 'light' ? 'dark' : 'light'))
+
+  return {
+    identity,
+    identities,
+    conversations,
+    activeId,
+    conversation,
+    setConversation,
+    theme,
+    toggleTheme,
+    navOpen,
+    setNavOpen,
+    busy,
+    setBusy,
+    loading,
+    error,
+    setError,
+    renaming,
+    setRenaming,
+    titleDraft,
+    setTitleDraft,
+    activeViewId,
+    viewToken,
+    isCurrent,
+    refreshList,
+    refreshActive,
+    initialize,
+    selectConversation,
+    createConversation,
+    ensureConversation,
+    switchIdentity,
+    submitRename,
+    draftChanged,
+  }
+}
