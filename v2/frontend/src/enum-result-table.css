@@ -2,7 +2,7 @@
 .enum-result div[role='tablist'] { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
 .enum-result-heading, .enum-result-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .enum-result-heading strong { font-size: 16px; }
-.enum-result-heading span, .enum-result .result-card-meta .enum-result-state { color: var(--success, #2f8f22); }
+.enum-result-heading span, .enum-result .result-card-meta .enum-result-state { color: var(--success); }
 .enum-result-meta { color: var(--muted-foreground); margin: 8px 0 16px; }
 .enum-result input { width: 100%; margin-bottom: 12px; }
 .enum-result-scroll { max-width: 100%; overflow-x: auto; }
@@ -23,7 +23,7 @@
 .enum-view-heading .enum-result-meta { margin: 4px 0 0; }
 .enum-view-heading-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .enum-view-state { margin: 8px 0; }
-.enum-view-state .enum-result-state { color: var(--success, #2f8f22); }
+.enum-view-state .enum-result-state { color: var(--success); }
 .enum-attachment-view .params-form-card { margin-top: 16px; }
 .enum-attachment-view div[role='tablist'] { margin-bottom: 12px; }
 

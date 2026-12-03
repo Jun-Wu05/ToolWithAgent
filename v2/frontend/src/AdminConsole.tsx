@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type AdminKnowledgeDetail, type AdminProvider, type AdminProviderVersion, type AdminProviderTestResult, type AdminUser, type Identity } from './api'
-import { StatusText } from './VisualPrimitives'
+import { BrandMark, Icon, StatusText } from './VisualPrimitives'
 import { MappingDialog } from './MappingDialog'
 import { ConfirmDialog } from './ConfirmDialog'
 import { RunDiagnostics } from './RunDiagnostics'
@@ -176,9 +176,9 @@ export function AdminConsole({ identity, identities, onSwitchIdentity, theme, on
     finally { setActionBusy(null) }
   }, [actionBusy, users])
   return <div className="app admin-app">
-    <button className="mobile-nav-toggle" onClick={() => setNavOpen(!navOpen)} aria-label="切换管理导航" aria-expanded={navOpen}><span aria-hidden="true">☰</span></button>
+    <button className="mobile-nav-toggle" onClick={() => setNavOpen(!navOpen)} aria-label="切换管理导航" aria-expanded={navOpen}><Icon name="menu" size={18} /></button>
     <aside className={'sidebar ' + (navOpen ? 'sidebar-open' : '')}>
-      <div className="brand"><span className="brand-mark">T</span><span>ToolWithAgent <small>管理台</small></span></div>
+      <div className="brand"><BrandMark /><span>ToolWithAgent <small>管理台</small></span></div>
       <nav aria-label="管理导航">{sections.map(item => <button key={item.id} className={'nav-item ' + (section === item.id ? 'selected' : '')} onClick={() => { setSection(item.id); setNavOpen(false); if (item.id === 'runs') setRunPage(1); if (item.id === 'audit') setAuditPage(1) }}>{item.label}</button>)}</nav>
       <div className="identity">
         <div className="identity-head">
@@ -189,7 +189,7 @@ export function AdminConsole({ identity, identities, onSwitchIdentity, theme, on
       </div>
     </aside>
     <main className="workspace">
-      <header className="workspace-header"><div><h1>管理台</h1><p>系统健康、运行队列、知识审核与审计记录</p></div><div className="header-actions"><button className="icon-button" aria-label={theme === 'light' ? '切换深色主题' : '切换浅色主题'} title={theme === 'light' ? '切换深色主题' : '切换浅色主题'} onClick={onToggleTheme}>{theme === 'light' ? '深色主题' : '浅色主题'}</button></div></header>
+      <header className="workspace-header"><div><h1>管理台</h1><p>系统健康、运行队列、知识审核与审计记录</p></div><div className="header-actions"><button className="icon-button" aria-label={theme === 'light' ? '切换深色主题' : '切换浅色主题'} title={theme === 'light' ? '切换深色主题' : '切换浅色主题'} onClick={onToggleTheme}><Icon name={theme === 'light' ? 'moon' : 'sun'} size={14} /><span>{theme === 'light' ? '深色主题' : '浅色主题'}</span></button></div></header>
       {actionError && <div role="alert" className="feedback error"><span>{actionError}</span><button aria-label="关闭提示" onClick={() => setActionError('')}>关闭</button></div>}
       <div className="conversation-content"><div className="admin-sections">
         {section === 'diagnostics' && <RunDiagnostics />}

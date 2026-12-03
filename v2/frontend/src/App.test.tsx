@@ -1149,7 +1149,7 @@ describe('notification hierarchy and inline feedback (#477)', () => {
     expect(document.querySelector('.feedback.notice')).toBeNull()
     // 错误级仍保留醒目顶部 error 横条。
     vi.mocked(api.createConversation).mockRejectedValueOnce(new Error('服务异常'))
-    fireEvent.click(screen.getByRole('button', { name: '＋ 新会话' }))
+    fireEvent.click(screen.getByRole('button', { name: '新建会话' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('服务异常')
     expect(document.querySelector('.feedback.error')).not.toBeNull()
   })

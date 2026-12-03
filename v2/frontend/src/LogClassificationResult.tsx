@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type ClassificationArtifact } from './api'
-import { CopyButton, ResultCard } from './VisualPrimitives'
+import { CopyButton, Icon, ResultCard } from './VisualPrimitives'
 import './log-classification.css'
 
 // 批准设计 log-type-results-v1：分类摘要 + 三列表格 + 展开详情。
@@ -193,7 +193,7 @@ export function LogClassificationResult({ content, rowKeyPrefix = '' }: { conten
         {pageRows.length ? pageRows.map(row => {
           const open = expanded.has(row.index)
           return open ? <SampleRow key={row.index} row={row} detailId={detailId(row.index)} onToggle={() => toggle(row.index)} needle={row.needle} meaning={row.meaning} nowrap={nowrap.has(row.index)} onToggleWrap={() => toggleSet(row.index, setNowrap)} isJson={isJson} formatted={formatted.has(row.index)} formatFailed={formatError.has(row.index)} displaySample={formattedSample(row)} onToggleFormat={() => toggleFormat(row)} featureField={featureField} headerFeature={headerFeature} delimit={data.delimit} tab={data.tab} ruleSentence={ruleSentence} analysisEntries={data.analysisEntries} />
-            : <tr className="lcr-data-row" key={row.index}><td><button type="button" className="lcr-toggle" aria-expanded={false} aria-controls={detailId(row.index)} onClick={() => toggle(row.index)}><span className="lcr-chevron" aria-hidden="true">▸</span><code>{row.type}</code></button></td><td className="lcr-meaning">{row.meaning}</td><td>{row.sample === null ? <span className="lcr-nosample">暂无样例</span> : <code className="lcr-preview">{withHighlight(row.sample, row.needle, 'p' + row.index)}</code>}</td></tr>
+            : <tr className="lcr-data-row" key={row.index}><td><button type="button" className="lcr-toggle" aria-expanded={false} aria-controls={detailId(row.index)} onClick={() => toggle(row.index)}><span className="lcr-chevron" aria-hidden="true"><Icon name="chevron-right" size={12} /></span><code>{row.type}</code></button></td><td className="lcr-meaning">{row.meaning}</td><td>{row.sample === null ? <span className="lcr-nosample">暂无样例</span> : <code className="lcr-preview">{withHighlight(row.sample, row.needle, 'p' + row.index)}</code>}</td></tr>
         }) : <tr><td colSpan={3} className="lcr-empty">没有匹配的类型或样例，请更换搜索词。</td></tr>}
       </tbody>
     </table></div>
@@ -209,7 +209,7 @@ export function LogClassificationResult({ content, rowKeyPrefix = '' }: { conten
       </span>
     </div>
     {data.unmatched !== null && data.unmatched > 0 && <div className="lcr-unmatched-bar" role="note">
-      <span className="lcr-unmatched-icon" aria-hidden="true">⚠</span>
+      <span className="lcr-unmatched-icon" aria-hidden="true"><Icon name="alert" size={14} /></span>
       <span>有 {data.unmatched} 行未匹配分类字段，未计入以上类型。</span>
       <button type="button" className="button-text" aria-expanded={unmatchedOpen} onClick={() => setUnmatchedOpen(!unmatchedOpen)}>{unmatchedOpen ? '收起未匹配样例' : '查看未匹配样例'}</button>
     </div>}
@@ -223,7 +223,7 @@ function SampleRow({ row, detailId, onToggle, needle, meaning, nowrap, onToggleW
   featureField: string; headerFeature: boolean; delimit: Sep | null; tab: Sep | null; ruleSentence: string | null; analysisEntries: [string, string][]
 }) {
   return <>
-    <tr className="lcr-data-row is-open"><td><button type="button" className="lcr-toggle" aria-expanded={true} aria-controls={detailId} onClick={onToggle}><span className="lcr-chevron" aria-hidden="true">▾</span><code>{row.type}</code></button></td><td className="lcr-meaning">{row.meaning}</td><td>{row.sample === null ? <span className="lcr-nosample">暂无样例</span> : <code className="lcr-preview">{withHighlight(row.sample, needle, 'p' + row.index)}</code>}</td></tr>
+    <tr className="lcr-data-row is-open"><td><button type="button" className="lcr-toggle" aria-expanded={true} aria-controls={detailId} onClick={onToggle}><span className="lcr-chevron" aria-hidden="true"><Icon name="chevron-down" size={12} /></span><code>{row.type}</code></button></td><td className="lcr-meaning">{row.meaning}</td><td>{row.sample === null ? <span className="lcr-nosample">暂无样例</span> : <code className="lcr-preview">{withHighlight(row.sample, needle, 'p' + row.index)}</code>}</td></tr>
     <tr className="lcr-detail-row"><td colSpan={3}><div className="lcr-detail" id={detailId} role="region" aria-label={`类型 ${row.type} 详情`}>
       <div className="lcr-detail-head">
         <span>{formatted ? '样例日志 · 格式化视图' : '完整样例'}</span>

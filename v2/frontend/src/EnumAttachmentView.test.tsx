@@ -20,7 +20,8 @@ it('hosts the full rules table with sheet tabs, search, sort and pagination', as
   await screen.findByRole('heading', { name: '枚举附件规则' })
   // 工作区视图始终展开：直接按全量分页（size 50）取数，不再有对话流内的折叠态。
   expect(api.enumPreview).toHaveBeenCalledWith('f-enum', { sheet: undefined, q: '', page: 1, size: 50, sort: undefined })
-  expect(screen.getByText('● 待填充')).toBeInTheDocument()
+  expect(screen.getByText('待填充')).toBeInTheDocument()
+  expect(document.querySelector('.enum-result-state .status-dot')).toHaveAttribute('aria-hidden', 'true')
   expect(screen.getByText(/附件：enum.xlsx · 本次上传 2 个工作表 · 共 126 条规则/)).toBeInTheDocument()
   // 表格本体必须随控件一起在：移除表格只留控件不能通过本测试。
   expect(screen.getByRole('table')).toBeInTheDocument()

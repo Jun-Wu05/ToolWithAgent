@@ -1,0 +1,343 @@
+/* Conversation timeline, rounds, cards, inline notices, upload staging & composer */
+
+.conversation-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 38px 44px 28px;
+  background: var(--surface-card);
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+.conversation-content.trace-view { padding: 20px 27px; }
+.conversation-pane { margin-top: 0; }
+
+.timeline {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+/* #472 轮次分组：轮次间距沿用 32px，轮内成员 16px 收拢；轮次头每轮仅一个，保持可访问文字、不做视觉身份列。 */
+.chat-round { display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; }
+.chat-round .message-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.chat-row { display: flex; gap: 0; align-items: flex-start; width: 100%; min-width: 0; }
+.chat-row-user { justify-content: flex-end; }
+.chat-row .chat-body { min-width: 0; flex: 1; }
+.chat-row-user .chat-body { flex: 0 1 auto; max-width: 78%; }
+.chat-row > .message { min-width: 0; max-width: 78%; }
+
+.message {
+  padding: 0;
+  max-width: 100%;
+  border-radius: 0;
+  background: transparent;
+  line-height: 1.55;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.message.from-user,
+.chat-row .message.from-user {
+  justify-self: end;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--tint-primary);
+}
+.message-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.message-head strong { color: var(--foreground); font-weight: 600; }
+.message p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-row .message p { font-size: 15px; line-height: 1.8; margin: 0; overflow-wrap: anywhere; }
+.message .result-card { padding: 12px 0; background: transparent; }
+.timeline-attached { max-width: 100%; }
+
+/* Inline run disclosure */
+.chat-run-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+  color: var(--muted-foreground);
+}
+.chat-run-row > .button-text { font-size: 12px; color: var(--muted-foreground); }
+.run-disclosure { font-size: 12px; }
+.run-disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  padding: 0;
+  font-size: 12px;
+}
+.run-disclosure-toggle:hover { color: var(--foreground); }
+.run-step-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--border-subtle);
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.run-step strong { font-weight: 500; }
+.run-step span { color: var(--muted-foreground); }
+.run-step-failed,
+.run-step-failed strong { color: var(--danger); }
+.run-step-running strong { color: var(--warning); }
+
+/* Operation, file, parameter & ledger cards */
+.params-form-card {
+  margin-top: 8px;
+  border: 1.5px solid var(--primary);
+  border-radius: var(--radius-xl);
+  padding: 12px 16px;
+  background: var(--surface-card);
+  max-width: 640px;
+}
+.params-form-tag {
+  display: inline-block;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  border-radius: var(--radius-sm);
+  padding: 0 6px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.operation-record {
+  max-width: 80%;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xl);
+  padding: 12px 16px;
+  background: var(--surface-card);
+}
+.operation-badge {
+  display: inline-block;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0 6px;
+  margin-right: 8px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.operation-params { font-size: 12px; color: var(--muted-foreground); margin-top: 4px; }
+.operation-status { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+
+.file-message {
+  max-width: 100%;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-card);
+}
+.file-message .file-row { margin: 0; }
+/* #472 file-row 收编进统一卡片外壳：标题/元信息/操作走 result-card 结构，仅保留紧凑内边距差异。 */
+.file-row { padding: 12px 14px; gap: 9px; font-size: 13px; }
+.file-icon { display: inline-flex; align-items: center; font-size: 16px; color: var(--accent); }
+.file-actions { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+.file-actions label { display: grid; gap: 4px; font-size: 11px; color: var(--muted-foreground); }
+.file-actions input {
+  min-width: 170px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--foreground);
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.run-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-card);
+  padding: 13px 15px;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--foreground);
+  font-size: 13px;
+  width: 100%;
+  text-align: left;
+}
+.run-row:hover { background: var(--tint-primary); }
+
+/* #435 Phase 2 台账行：正式产物在时间线的紧凑登记形态（详情与操作集中在右侧工作区）。 */
+.ledger-row { padding: 8px 12px; border-left: 3px solid var(--border-subtle); background: var(--surface-card); }
+.ledger-row p { margin: 2px 0; font-size: 12px; color: var(--muted-foreground); }
+.ledger-row .mapping-actions { margin-top: 6px; }
+
+/* Suggestion chips */
+.suggestion-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.suggestion-chip {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  color: var(--foreground);
+  font-size: 12px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.suggestion-chip:hover { border-color: var(--primary); color: var(--primary); }
+.suggestion-chip:disabled { opacity: .55; cursor: default; }
+.suggestion-chip-dismiss {
+  border: none;
+  background: none;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1;
+  padding: 4px 8px;
+  cursor: pointer;
+  opacity: .6;
+}
+.suggestion-chip-dismiss:hover { opacity: 1; color: var(--primary); }
+
+/* Sticky timeline notices & new replies bar */
+.new-replies-bar { position: sticky; bottom: 8px; display: flex; justify-content: center; pointer-events: none; z-index: 5; }
+.new-replies-bar > button { pointer-events: auto; border-radius: var(--radius-pill); box-shadow: var(--shadow-modal); }
+
+/* #477 W5 通知分级与 inline 化：SSE 内联系统条（对话流底部粘性定位，不因滚动丢失） */
+.timeline-system-notice {
+  position: sticky;
+  bottom: 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in oklab, var(--warning) 30%, transparent);
+  border-radius: var(--radius-pill);
+  background: var(--tint-warning);
+  color: var(--warning);
+  box-shadow: var(--shadow-toast);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.timeline-system-notice .button-text { padding: 2px 6px; min-height: 24px; color: inherit; }
+.timeline-system-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.timeline-system-reconnecting .timeline-system-dot { animation: timeline-pulse 1.4s ease-in-out infinite; }
+@keyframes timeline-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* Composer & upload staging */
+.composer-region {
+  flex: none;
+  background: var(--surface-card);
+  border-top: 0;
+  padding: 12px 44px 24px;
+  max-height: 50dvh;
+  overflow: auto;
+}
+.composer-region[hidden] { display: none; }
+.composer-region > * { width: 100%; max-width: 1000px; margin-inline: auto; }
+.composer-region > .composer,
+.composer-region > .task-hint-bar { max-width: 960px; }
+.composer-region > .result-card { max-width: 800px; margin: 12px auto; max-height: 200px; overflow: auto; }
+.composer-inline-notice { max-width: 960px; margin: 8px auto; }
+
+.upload-staging {
+  margin-bottom: 8px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: var(--surface-card);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.upload-staging-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.upload-staging-row label { font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.upload-staging-name { min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-staging-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.composer {
+  width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface-card);
+}
+.composer textarea {
+  width: 100%;
+  display: block;
+  background: transparent;
+  color: var(--foreground);
+  border: 0;
+  resize: none;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 54px;
+  max-height: 160px;
+  padding: 12px 14px;
+  outline: none;
+}
+.composer textarea:focus-visible { outline: none; }
+.composer:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent);
+}
+.composer-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px 10px;
+  gap: 10px;
+}
+.composer-toolbar > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.composer-toolbar label { font-size: 12px; color: var(--muted-foreground); }
+.composer-toolbar select {
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--foreground);
+  padding: 8px;
+}
+.attach-button { display: inline-flex; align-items: center; gap: 5px; }
+.composer-hint { color: var(--muted-foreground); font-size: 11px; margin-left: 12px; }
+.send-button { padding: 8px 17px; }
+
+@media (max-width: 760px) {
+  .timeline { gap: 24px; }
+  .chat-row-user .chat-body,
+  .chat-row > .message { max-width: 92%; }
+  .conversation-content { padding: 24px 16px; }
+  .conversation-content.trace-view { padding: 12px; }
+  .composer-region { padding: 12px 16px; }
+}
+
+@media (max-width: 750px) {
+  .composer-toolbar > div { gap: 6px; }
+  .composer-hint { display: none; }
+  .composer-toolbar label { font-size: 12px; }
+  .composer-toolbar select { max-width: 145px; }
+  .composer-toolbar > .button-primary { min-width: 64px; white-space: nowrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-system-reconnecting .timeline-system-dot { animation: none; }
+}

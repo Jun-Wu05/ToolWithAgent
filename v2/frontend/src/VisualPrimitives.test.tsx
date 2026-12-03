@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CopyButton, ContextPanel, OverflowMenu, ResultCard, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens } from './VisualPrimitives'
+import { BrandMark, CopyButton, ContextPanel, ICON_NAMES, Icon, OverflowMenu, ResultCard, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens } from './VisualPrimitives'
 
 afterEach(cleanup)
 describe('approved visual primitives', () => {
@@ -179,3 +179,24 @@ it('reports copy failure and drops a delayed success after the source changes', 
     else Reflect.deleteProperty(navigator, 'clipboard')
   }
 })
+
+describe('self-authored inline SVG icon set (#479)', () => {
+  it.each(ICON_NAMES)('renders %s as an accessible inline SVG without external icon packages', name => {
+    const { container } = render(<Icon name={name} size={16} />)
+    const svg = container.querySelector('svg')
+    expect(svg).not.toBeNull()
+    expect(svg).toHaveAttribute('aria-hidden', 'true')
+    expect(svg).toHaveAttribute('data-icon', name)
+    expect(svg).toHaveAttribute('viewBox', '0 0 16 16')
+    expect(svg?.querySelectorAll('path, circle').length).toBeGreaterThan(0)
+  })
+
+  it('renders the geometric BrandMark SVG instead of a letter placeholder', () => {
+    const { container } = render(<BrandMark />)
+    const mark = container.querySelector('.brand-mark')
+    expect(mark).toHaveAttribute('aria-hidden', 'true')
+    expect(mark?.textContent).toBe('')
+    expect(mark?.querySelector('svg[data-icon="brand"]')).not.toBeNull()
+  })
+})
+

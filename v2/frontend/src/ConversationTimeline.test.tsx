@@ -272,7 +272,8 @@ it('attaches a summary enum card to the validation run without an embedded table
   await screen.findByLabelText('枚举映射预览')
   // 摘要卡只取元数据（size 1）；完整规则表在结果工作区的「枚举附件」视图承载。
   expect(api.enumPreview).toHaveBeenCalledWith('f-enum', { page: 1, size: 1 })
-  expect(screen.getByText('● 待填充')).toBeInTheDocument()
+  expect(screen.getByText('待填充')).toBeInTheDocument()
+  expect(document.querySelector('.enum-result-state .status-dot')).toHaveAttribute('aria-hidden', 'true')
   expect(screen.getByText(/附件：enum.xlsx · 本次上传 2 个工作表 · 共 18 条规则/)).toBeInTheDocument()
   expect(screen.queryByRole('tablist', { name: '工作表' })).not.toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()

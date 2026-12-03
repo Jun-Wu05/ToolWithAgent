@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Artifact, type Conversation, type MappingDraftSummary, type Run } from './api'
 import { ArtifactValues, businessName, RunProgress } from './BusinessWorkspace'
-import { CopyButton, StatusText } from './VisualPrimitives'
+import { CopyButton, Icon, StatusText } from './VisualPrimitives'
 
 export type WorkspaceTab = 'conversation' | 'overview' | 'results' | 'trace' | 'tasks' | 'runs'
 const date = (value?: string) => value ? new Date(value).toLocaleString('zh-CN') : '时间未记录'
@@ -149,7 +149,7 @@ function TraceRow({ run, messageText, artifacts, onOpen, onDetails, targetId, ta
   const label = businessName(run.kind || run.type || '')
   return <>
     <tr ref={rowRef} className={'trace-row trace-' + run.status} aria-expanded={expanded}>
-      <td><button className="button-text trace-expand" onClick={() => setExpanded(!expanded)} aria-label={(expanded ? '收起 ' : '展开 ') + label}>{expanded ? '▾' : '▸'}</button>{label}</td>
+      <td><button className="button-text trace-expand" onClick={() => setExpanded(!expanded)} aria-label={(expanded ? '收起 ' : '展开 ') + label}><Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={12} /></button>{label}</td>
       <td><StatusText status={run.status} /></td>
       <td><time>{runTime(run.started_at || run.queued_at || run.created_at)}</time></td>
       <td className="num">{traceDuration(run)}</td>
