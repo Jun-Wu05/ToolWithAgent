@@ -1,0 +1,10 @@
+2026-12-01 09:00:01 vendor=SecFW event_type=intrusion event_name=SQL注入攻击 src_ip=203.0.113.10 src_port=51234 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=block threat_type=sql-injection severity=high
+2026-12-01 09:00:05 vendor=SecFW event_type=intrusion event_name=端口扫描探测 src_ip=198.51.100.22 src_port=44312 dst_ip=10.0.1.21 dst_port=22 protocol=TCP action=deny threat_type=port-scan severity=medium
+2026-12-01 09:00:09 vendor=SecFW event_type=auth event_name=SSH暴力破解 src_ip=198.51.100.45 src_port=60110 dst_ip=10.0.1.22 dst_port=22 protocol=TCP action=block threat_type=brute-force severity=high
+2026-12-01 09:00:14 vendor=SecFW event_type=web event_name=钓鱼链接访问 src_ip=10.0.2.15 src_port=52891 dst_ip=192.0.2.88 dst_port=80 protocol=TCP action=deny threat_type=phishing severity=medium
+2026-12-01 09:00:18 vendor=SecFW event_type=web event_name=Webshell上传尝试 src_ip=203.0.113.77 src_port=49152 dst_ip=10.0.1.20 dst_port=8080 protocol=TCP action=block threat_type=webshell severity=critical
+2026-12-01 09:00:22 vendor=SecFW event_type=traffic event_name=正常HTTPS访问 src_ip=10.0.2.30 src_port=54321 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=allow threat_type=none severity=low
+2026-12-01 09:00:27 vendor=SecFW event_type=traffic event_name=正常DNS查询 src_ip=10.0.2.31 src_port=55102 dst_ip=10.0.1.53 dst_port=53 protocol=UDP action=allow threat_type=none severity=low
+2026-12-01 09:00:31 vendor=SecFW event_type=intrusion event_name=SQL注入攻击 src_ip=203.0.113.19 src_port=51890 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=block threat_type=sql-injection severity=high
+2026-12-01 09:00:36 vendor=SecFW event_type=auth event_name=管理口登录失败 src_ip=198.51.100.45 src_port=60215 dst_ip=10.0.1.22 dst_port=22 protocol=TCP action=deny threat_type=brute-force severity=high
+2026-12-01 09:00:42 vendor=SecFW event_type=traffic event_name=业务接口放行 src_ip=10.0.2.40 src_port=56001 dst_ip=10.0.1.25 dst_port=8443 protocol=TCP action=allow threat_type=none severity=low
