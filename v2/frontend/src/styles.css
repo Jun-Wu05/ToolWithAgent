@@ -297,7 +297,6 @@ input{font:inherit}
 .mapping-link-list label{display:flex;align-items:start;gap:9px;font-size:13px;padding:10px;background:var(--surface-inset);border-radius:6px}
 .mapping-link-list input{margin-top:3px}
 .mapping-link-list small{display:block;font-size:12px;color:var(--muted-foreground);margin-top:5px;overflow-wrap:anywhere}
-.composer-draft-hint{max-width:800px;margin:10px auto 0}
 @media(max-width:750px){.mapping-draft-state{align-items:start;flex-direction:column}
 .mapping-dialog{padding:18px}}
 

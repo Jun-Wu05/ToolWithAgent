@@ -179,4 +179,3 @@
 .inline-notice-warning{background:var(--tint-warning);color:var(--warning);border:1px solid color-mix(in oklab,var(--warning) 28%,transparent)}
 .composer-inline-notice{max-width:960px;margin:0 auto 8px}
 .resource-inline-notice{margin:0 0 12px}
-.field-workspace>.inline-notice{margin:12px 0 0}

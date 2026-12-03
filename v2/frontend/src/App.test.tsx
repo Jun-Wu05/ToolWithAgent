@@ -7,7 +7,7 @@ vi.mock('./api', () => ({
   saveDownload: vi.fn(),
   api: {
     me: vi.fn(), identities: vi.fn(), selectIdentity: vi.fn(), conversations: vi.fn(), createConversation: vi.fn(), userTasks: vi.fn(), userRuns: vi.fn(),
-    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn(), enumPreview: vi.fn()
+    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), confirmationToken: vi.fn(), confirmRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn(), enumPreview: vi.fn()
   }
 }))
 class FakeEventSource {
@@ -1107,7 +1107,7 @@ describe('notification hierarchy and inline feedback (#477)', () => {
     await waitFor(() => expect(within(resourcePanel).queryByText('请先重试保存或取消当前字段修改。')).not.toBeInTheDocument())
   })
 
-  it('shows field-change send guard inline in FieldChangesWorkspace and falls back to composer when collapsed', async () => {
+  it('surfaces field-change send interception in the single composer send-block bar and reopens preview when collapsed', async () => {
     const field = { run_id: 'fc-1', revision: 1, status: 'ready', apply_run_id: null, applied_artifact_id: null, undo_run_id: null, restored_artifact_id: null }
     vi.mocked(api.conversation).mockResolvedValue({ ...detail, field_changes: [field] })
     vi.mocked(api.fieldPreview).mockResolvedValue({ ...field, task_id: 'task-fc', current: true, selected_group_ids: [], groups: [] })
@@ -1116,19 +1116,21 @@ describe('notification hierarchy and inline feedback (#477)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '导出配置' } })
     fireEvent.click(screen.getByRole('button', { name: '发送' }))
     const previewRegion = await screen.findByRole('region', { name: '字段变更预览' })
-    expect(within(previewRegion).getByText('消息尚未发送，请先处理当前字段变更。')).toBeInTheDocument()
+    const composerRegion = document.querySelector('.composer-region') as HTMLElement
+    // W8 收敛：发送拦截统一在 composer 单一就近条展示，不在工作区重复挂第 3 套横条。
+    expect(within(composerRegion).getByText('消息尚未发送，请先处理当前字段变更。')).toBeInTheDocument()
+    expect(within(previewRegion).queryByText('消息尚未发送，请先处理当前字段变更。')).not.toBeInTheDocument()
     expect(document.querySelector('.feedback.notice')).toBeNull()
     expect(screen.getByRole('textbox', { name: '消息内容' })).toHaveValue('导出配置')
     expect(api.sendMessage).not.toHaveBeenCalled()
-    // 收起工作区后守卫回退到 composer 就近展示，并可一键回到变更预览。
+    // 收起工作区后 composer 单一拦截条立即可一键回到变更预览。
     fireEvent.click(screen.getByRole('button', { name: /收起工作区/ }))
-    const composerRegion = document.querySelector('.composer-region') as HTMLElement
     expect(within(composerRegion).getByText('消息尚未发送，请先处理当前字段变更。')).toBeInTheDocument()
-    fireEvent.click(within(composerRegion).getByRole('button', { name: '查看变更' }))
+    fireEvent.click(within(composerRegion).getByRole('button', { name: '打开变更预览' }))
     expect(await screen.findByRole('region', { name: '字段变更预览' })).toBeVisible()
   })
 
-  it('handles server field_preview_resolution_required by opening preview with inline guard and retains error banner for errors', async () => {
+  it('handles server field_preview_resolution_required in the single composer send-block bar and retains error banner for errors', async () => {
     const field = { run_id: 'fc-srv', revision: 1, status: 'ready', apply_run_id: null, applied_artifact_id: null, undo_run_id: null, restored_artifact_id: null }
     vi.mocked(api.conversation)
       .mockResolvedValueOnce(detail)
@@ -1141,8 +1143,9 @@ describe('notification hierarchy and inline feedback (#477)', () => {
     await screen.findByRole('heading', { name: '日志任务' })
     fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '继续处理' } })
     fireEvent.click(screen.getByRole('button', { name: '发送' }))
-    const previewRegion = await screen.findByRole('region', { name: '字段变更预览' })
-    expect(within(previewRegion).getByText('请先查看字段变更，应用或取消后再发送。')).toBeInTheDocument()
+    await screen.findByRole('region', { name: '字段变更预览' })
+    const composerRegion = document.querySelector('.composer-region') as HTMLElement
+    expect(within(composerRegion).getByText('请先查看字段变更，应用或取消后再发送。')).toBeInTheDocument()
     expect(document.querySelector('.feedback.notice')).toBeNull()
     // 错误级仍保留醒目顶部 error 横条。
     vi.mocked(api.createConversation).mockRejectedValueOnce(new Error('服务异常'))
@@ -1151,4 +1154,102 @@ describe('notification hierarchy and inline feedback (#477)', () => {
     expect(document.querySelector('.feedback.error')).not.toBeNull()
   })
 })
+
+describe('unified send interception chain (#478)', () => {
+  it('shows one composer send-block bar for unapplied drafts and transitions into the single pre-send dialog', async () => {
+    const artifact: FieldMappingArtifact = { id: 'map-1', run_id: 'r1', file_id: 'f1', result_message_id: 'm-res', kind: 'field_mapping', status: 'published', current: true, summary: { rule_count: 1, field_count: 1, matched_count: 1, unmatched_count: 0, parse_error_count: 0 } }
+    const draft = { id: 'draft-1', conversation_id: 'conv-1', base_artifact_id: 'map-1', revision: 1, status: 'active' as const, changed_count: 2, operation_count: 2, operations: [], base_current: true, apply_run_id: null, applied_artifact_id: null }
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, messages: [{ id: 'm-res', actor: 'assistant', content: '映射完成', run_id: 'r1' }], artifacts: [artifact], drafts: [draft] })
+    renderApp()
+    const block = await screen.findByText(/当前有 2 处未应用的映射草稿/)
+    const bar = block.closest('.composer-send-block') as HTMLElement
+    expect(bar).toHaveAttribute('data-send-block', 'draft')
+    expect(document.querySelectorAll('.composer-send-block')).toHaveLength(1)
+    // 输入内容后点击「处理映射草稿」直接进入统一发送前处理弹窗，同时隐藏就近条避免重复形态。
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '导出结果' } })
+    fireEvent.click(within(bar).getByRole('button', { name: '处理映射草稿' }))
+    expect(await screen.findByRole('dialog', { name: '发送前处理映射草稿' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.composer-send-block')).toHaveLength(0)
+  })
+
+  it('replaces inline confirmation card with the single composer send-block bar and resolves via the unified dialog', async () => {
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, runs: [{ id: 'r-wait', status: 'waiting_confirmation', kind: 'user_request' }] })
+    vi.mocked(api.confirmationToken).mockResolvedValue({ token: 'tok-1', kind: 'business_plan', checkpoint_revision: 1, payload: { question: '确认执行导出？', operations: ['export'] } })
+    vi.mocked(api.confirmRun).mockResolvedValue({ id: 'r-wait', status: 'queued' })
+    renderApp()
+    const blockText = await screen.findByText(/当前有待确认的执行方案/)
+    const bar = blockText.closest('.composer-send-block') as HTMLElement
+    expect(bar).toHaveAttribute('data-send-block', 'confirmation')
+    // 不再在 composer 上方平铺大卡片或预取 token。
+    expect(screen.queryByRole('region', { name: '执行方案确认' })).not.toBeInTheDocument()
+    expect(api.confirmationToken).not.toHaveBeenCalled()
+    // 无草稿文本时点击「去确认执行方案」打开统一弹窗直接确认。
+    fireEvent.click(within(bar).getByRole('button', { name: '去确认执行方案' }))
+    const dialog = await screen.findByRole('dialog', { name: '确认执行方案' })
+    await within(dialog).findByText('确认执行导出？')
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, runs: [{ id: 'r-wait', status: 'succeeded', kind: 'user_request' }] })
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认执行' }))
+    await waitFor(() => expect(api.confirmRun).toHaveBeenCalledWith('r-wait', expect.objectContaining({ token: 'tok-1' }), expect.any(String)))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(document.querySelectorAll('.composer-send-block')).toHaveLength(0)
+  })
+
+  it('shows at most one composer send-block bar by priority when multiple blockers coexist', async () => {
+    const draft = { id: 'draft-1', conversation_id: 'conv-1', base_artifact_id: 'map-1', revision: 1, status: 'active' as const, changed_count: 1, operation_count: 1, operations: [], base_current: true, apply_run_id: null, applied_artifact_id: null }
+    const field = { run_id: 'fc-1', revision: 1, status: 'ready', apply_run_id: null, applied_artifact_id: null, undo_run_id: null, restored_artifact_id: null }
+    vi.mocked(api.conversation).mockResolvedValue({
+      ...detail,
+      drafts: [draft],
+      field_changes: [field],
+      runs: [{ id: 'r-wait', status: 'waiting_confirmation', kind: 'user_request' }],
+    })
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    const bars = document.querySelectorAll('.composer-send-block')
+    expect(bars).toHaveLength(1)
+    expect(bars[0]).toHaveAttribute('data-send-block', 'draft')
+    expect(bars[0]).toHaveTextContent('处理映射草稿')
+  })
+
+  it('recovers server confirmation_resolution_required through the unified pre-send dialog without losing unsent text', async () => {
+    vi.mocked(api.conversation)
+      .mockResolvedValueOnce(detail)
+      .mockResolvedValue({ ...detail, runs: [{ id: 'r-srv', status: 'waiting_confirmation', kind: 'user_request' }] })
+    vi.mocked(api.confirmationToken).mockResolvedValue({ token: 'tok-srv', kind: 'business_plan', checkpoint_revision: 1, payload: { question: '是否继续执行？', operations: ['fill'] } })
+    vi.mocked(api.sendMessage).mockRejectedValueOnce(Object.assign(new Error('confirmation required'), { code: 'confirmation_resolution_required' }))
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '下一轮指令' } })
+    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    const dialog = await screen.findByRole('dialog', { name: '发送前处理执行方案' })
+    await within(dialog).findByText('是否继续执行？')
+    expect(screen.getByRole('textbox', { name: '消息内容' })).toHaveValue('下一轮指令')
+  })
+
+  it('offers one-click return to mapping editor from composer send-block when editingPending is active and workspace is collapsed', async () => {
+    const artifact: FieldMappingArtifact = { id: 'map-1', run_id: 'r1', file_id: 'f1', result_message_id: 'm-res', kind: 'field_mapping', status: 'published', current: true, summary: { rule_count: 1, field_count: 1, matched_count: 1, unmatched_count: 0, parse_error_count: 0 } }
+    const draft = { id: 'draft-1', conversation_id: 'conv-1', base_artifact_id: 'map-1', revision: 1, status: 'active' as const, changed_count: 0, operation_count: 0, operations: [], base_current: true, apply_run_id: null, applied_artifact_id: null }
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, messages: [{ id: 'm-res', actor: 'assistant', content: '映射完成', run_id: 'r1' }], artifacts: [artifact], drafts: [draft] })
+    vi.mocked(api.mappingDraft).mockResolvedValue(draft)
+    vi.mocked(api.createMappingDraft).mockResolvedValue(draft)
+    vi.mocked(api.standardFields).mockResolvedValue({ items: [{ name: '源地址', category: '', occupied_by: null, disabled_reason: null }, { name: '目的地址', category: '', occupied_by: null, disabled_reason: null }] })
+    vi.mocked(api.mappingView).mockResolvedValue({ artifact_id: 'map-1', sub_rules: [{ id: '0', name: '登录', field_count: 1 }], sub_rule_id: '0', items: [{ source_path: 'src.ip', samples: ['1.1.1.1'], expanded_samples: [], standard_field: '源地址', evidence: '规则', status: 'matched', warning: '', user_modified: false, draft_modified: false, operation_key: 'row-src', sub_rule_id: '0', editable: true }], total: 1, page: 1, page_size: 50, sample_line_reference: 'log_entry' })
+    vi.mocked(api.saveMapping).mockRejectedValueOnce(new Error('保存失败'))
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: '查看完整结果' }))
+    await waitFor(() => expect(screen.getByLabelText('src.ip 标准字段')).toBeEnabled())
+    fireEvent.click(screen.getByRole('combobox', { name: 'src.ip 标准字段' }))
+    fireEvent.click(screen.getByRole('option', { name: /^目的地址/ }))
+    await screen.findByText('保存失败')
+    const bar = document.querySelector('.composer-send-block') as HTMLElement
+    expect(bar).toHaveAttribute('data-send-block', 'editing_pending')
+    expect(bar).toHaveTextContent('消息暂不可发送')
+    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /收起工作区/ }))
+    const reopen = within(document.querySelector('.composer-send-block') as HTMLElement).getByRole('button', { name: '打开字段编辑' })
+    fireEvent.click(reopen)
+    expect(screen.getByRole('complementary', { name: '资源工作区' })).toBeVisible()
+  })
+})
+
 
