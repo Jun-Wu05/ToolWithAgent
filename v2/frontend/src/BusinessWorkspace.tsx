@@ -59,12 +59,14 @@ export function BusinessOperations({conversation, source, preset, onDone, onCanc
   </form>
 }
 
-export function BusinessConfirmation({run, onResolved, beforeSend = false, inDialog = false, onBack}: {run: Run; onResolved: () => Promise<void>; beforeSend?: boolean; inDialog?: boolean; onBack: () => void}) {
+export function BusinessConfirmation({run, onResolved, beforeSend = false, inDialog = false, onBack, onBusyChange}: {run: Run; onResolved: () => Promise<void>; beforeSend?: boolean; inDialog?: boolean; onBack: () => void; onBusyChange?: (busy: boolean) => void}) {
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const live = useRef(true)
   const receipt = useRef(crypto.randomUUID())
+  // #496 D2：确认/取消在途状态上报给弹窗宿主——busy 期间 Esc 不得关闭弹窗，防轮询中断与消息悬挂。
+  useEffect(() => { onBusyChange?.(busy) }, [busy, onBusyChange])
   useEffect(() => {live.current = true; api.confirmationToken(run.id).then(item => {if (live.current) setConfirmation(item)}).catch(caught => {if (live.current) setError(caught.message)}); return () => {live.current = false}}, [run.id])
   const resolve = async (confirm: boolean) => {
     if (busy || (confirm && !confirmation)) return

@@ -67,6 +67,7 @@ export function ComposerRegion({
   editingPending,
   hasSendResolution,
 }: ComposerRegionProps) {
+  const canSend = identity?.role === 'user'
   const hintDescription =
     latestProgress && hintedRun && latestProgress.runId === hintedRun.id
       ? hintedRun.status === 'running' && latestProgress.summary.phase === 'completed'
@@ -76,6 +77,12 @@ export function ComposerRegion({
 
   return (
     <div className="composer-region" hidden={hidden}>
+      {/* #496 D3：非用户身份为只读观察——禁用发送入口并就近说明，不再让发送静默失败。 */}
+      {identity && !canSend && (
+        <div className="inline-notice inline-notice-info composer-inline-notice" role="status" data-readonly-notice="true">
+          <span>{identity.role === 'developer' ? '开发者身份为只读观察，发送与上传仅对用户身份开放。' : '管理员身份为只读观察，发送与上传仅对用户身份开放。'}</span>
+        </div>
+      )}
       <TaskHintBar
         state={hintState}
         status={hintedRun?.status}
@@ -209,7 +216,7 @@ export function ComposerRegion({
             <button
               className="attach-button"
               onClick={() => fileInput.current?.click()}
-              disabled={busy || uploading || clearBusy || loading}
+              disabled={!canSend || busy || uploading || clearBusy || loading}
             >
               <Icon name="plus" size={13} /> 添加文件
             </button>
@@ -218,7 +225,7 @@ export function ComposerRegion({
           <button
             className="button-primary send-button"
             onClick={onSend}
-            disabled={!draft.trim() || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
+            disabled={!draft.trim() || !canSend || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
           >
             {busy ? '处理中…' : uploading ? '上传校验中…' : '发送'}
           </button>

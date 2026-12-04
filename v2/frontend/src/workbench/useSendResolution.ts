@@ -210,6 +210,8 @@ export function useSendResolution({
         setSendResolution({ kind: 'draft', id, content, version, drafts: unresolvedDrafts(detail.drafts) })
         setResolutionError('还有未应用的修改，请选择如何处理后继续发送。')
       } else if (code === 'field_preview_resolution_required') {
+        // #496 D1：拦截弹窗让位——字段变更就近拦截条在 composer 呈现，不再被未关闭的弹窗遮住。
+        setSendResolution(null)
         const detail = await refreshActive(id)
         if (!isCurrent(version, id)) return
         const locate = (source: Conversation | null) => source?.field_changes?.find(item => ['ready', 'applying'].includes(item.status))

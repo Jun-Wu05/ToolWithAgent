@@ -499,6 +499,9 @@ describe('V2 workbench', () => {
     expect(screen.queryByRole('button', { name: '提取日志类型' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '申请加入知识库' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '导出入口规则' })).not.toBeInTheDocument()
+    // #496 D3：只读身份禁用发送入口并就近说明，不再让发送静默失败。
+    expect(screen.getByRole('button', { name: '发送' })).toBeDisabled()
+    expect(screen.getByText(/只读观察，发送与上传仅对用户身份开放/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Run 诊断' }))
     expect(await screen.findByRole('heading', { name: '开发台' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '新会话' })).not.toBeInTheDocument()
@@ -1352,6 +1355,51 @@ describe('unified send interception chain (#478)', () => {
     const dialog = await screen.findByRole('dialog', { name: '发送前处理执行方案' })
     await within(dialog).findByText('是否继续执行？')
     expect(screen.getByRole('textbox', { name: '消息内容' })).toHaveValue('下一轮指令')
+  })
+
+  it('keeps the confirmation dialog open while confirm is in flight even on Escape (#496 D2)', async () => {
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, runs: [{ id: 'r-wait', status: 'waiting_confirmation', kind: 'user_request' }] })
+    vi.mocked(api.confirmationToken).mockResolvedValue({ token: 'tok-1', kind: 'business_plan', checkpoint_revision: 1, payload: { question: '确认执行导出？', operations: ['export'] } })
+    let resolveConfirm: (value: { id: string; status: string }) => void = () => {}
+    vi.mocked(api.confirmRun).mockReturnValue(new Promise(resolve => { resolveConfirm = resolve }))
+    vi.mocked(api.run).mockResolvedValue({ id: 'r-wait', status: 'succeeded' })
+    renderApp()
+    const bar = (await screen.findByText(/当前有待确认的执行方案/)).closest('.composer-send-block') as HTMLElement
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '导出结果' } })
+    fireEvent.click(within(bar).getByRole('button', { name: '去确认执行方案' }))
+    const dialog = await screen.findByRole('dialog', { name: '发送前处理执行方案' })
+    await within(dialog).findByText('确认执行导出？')
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认完成后发送' }))
+    // 确认在途：Esc 不得关闭弹窗——否则轮询中断、消息悬挂。
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: '发送前处理执行方案' })).toBeInTheDocument()
+    await act(async () => resolveConfirm({ id: 'r-wait', status: 'queued' }))
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '发送前处理执行方案' })).not.toBeInTheDocument())
+  })
+
+  it('closes the resolution dialog when the post-resolve send hits field_preview interception (#496 D1)', async () => {
+    const draft = { id: 'draft-1', conversation_id: 'conv-1', base_artifact_id: 'map-1', revision: 1, status: 'active' as const, changed_count: 1, operation_count: 1, operations: [], base_current: true, apply_run_id: null, applied_artifact_id: null }
+    const field = { run_id: 'fc-1', revision: 1, status: 'ready', apply_run_id: null, applied_artifact_id: null, undo_run_id: null, restored_artifact_id: null }
+    vi.mocked(api.conversation)
+      .mockResolvedValueOnce({ ...detail, drafts: [draft], field_changes: [field] })
+      .mockResolvedValueOnce({ ...detail, drafts: [draft], field_changes: [field] })
+      .mockResolvedValue({ ...detail, field_changes: [field] })
+    vi.mocked(api.discardMappingDraft).mockResolvedValue({ ...draft, status: 'discarded' })
+    vi.mocked(api.mappingDraft).mockResolvedValue(draft)
+    vi.mocked(api.fieldPreview).mockResolvedValue({ ...field, task_id: 'task-fc', current: true, selected_group_ids: [], groups: [] })
+    vi.mocked(api.sendMessage).mockRejectedValueOnce(Object.assign(new Error('field preview required'), { code: 'field_preview_resolution_required' }))
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '导出结果' } })
+    fireEvent.click(within(document.querySelector('.composer-send-block') as HTMLElement).getByRole('button', { name: '处理映射草稿' }))
+    const dialog = await screen.findByRole('dialog', { name: '发送前处理映射草稿' })
+    fireEvent.click(within(dialog).getByRole('button', { name: '丢弃后发送' }))
+    // 丢弃后发送遇 field_preview：弹窗让位给 composer 拦截条，「查看变更」入口不被遮住。
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '发送前处理映射草稿' })).not.toBeInTheDocument())
+    const composerRegion = document.querySelector('.composer-region') as HTMLElement
+    expect(within(composerRegion).getByText('请先查看字段变更，应用或取消后再发送。')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: '字段变更预览' })).toBeInTheDocument()
   })
 
   it('offers one-click return to mapping editor from composer send-block when editingPending is active and workspace is collapsed', async () => {
