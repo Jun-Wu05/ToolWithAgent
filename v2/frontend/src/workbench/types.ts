@@ -44,7 +44,8 @@ export const SAMPLE_ASSETS = {
   },
 }
 
-export const RUNNING_STATUS = new Set(['queued', 'pending', 'running'])
+// #496 B3：取消中（cancelling）保持活跃语义——composer 守卫、保底校准与活跃 Run 提示不提前消失。
+export const RUNNING_STATUS = new Set(['queued', 'pending', 'running', 'cancelling'])
 
 export const readTheme = (): 'light' | 'dark' =>
   localStorage.getItem('twa-v2-theme') === 'dark' ? 'dark' : 'light'
