@@ -25,15 +25,25 @@ export function useUploadStaging({
   const [uploading, setUploading] = useState(false)
   const [templateBusy, setTemplateBusy] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const enumFileInput = useRef<HTMLInputElement>(null)
+  // #496 E2：示例资产载入的原子锁——状态位在双击间隔内不可见，ref 锁才去重得了同步双击。
+  const templateBusyRef = useRef(false)
 
   // #454：多文件暂存清单——一次选多份，按扩展名默认分派用途，确认后逐份上传。
   // #459：selected 是 input 的 live FileList，必须先物化再清空 value——
   // updater 延迟求值时（fiber 有 pending 更新，如挂载 initialize 之后）原引用已被清空，状态会静默丢失。
-  const stageFiles = (selected: FileList | null) => {
+  const stageFiles = (selected: FileList | null, role: UploadFileRole = uploadRoleFor()) => {
     if (!selected?.length) return
-    const picked = Array.from(selected, file => ({ file, role: uploadRoleFor() }))
+    const picked = Array.from(selected, file => ({ file, role }))
     setPendingFiles(current => [...current, ...picked])
     if (fileInput.current) fileInput.current.value = ''
+  }
+
+  // #496 E1：「上传映射附件」chip 专用入口——选择即钉 enum_mapping，非映射 xlsx 由后端校验拒绝，
+  // 不经 auto 嗅探误归主数据。独立 input 与手动添加互不串扰（取消选择也不残留钉住状态）。
+  const stageEnumFiles = (selected: FileList | null) => {
+    stageFiles(selected, 'enum_mapping')
+    if (enumFileInput.current) enumFileInput.current.value = ''
   }
 
   const updatePendingRole = (index: number, role: UploadFileRole) => {
@@ -101,11 +111,18 @@ export function useUploadStaging({
   }
 
   const loadSampleAsset = async (sample: 'log' | 'enum', version: number) => {
-    const asset = SAMPLE_ASSETS[sample]
-    const response = await fetch(asset.url)
-    if (!response.ok) throw new Error(`示例资源加载失败（HTTP ${response.status}），请重试。`)
-    const file = new File([await response.blob()], asset.name, { type: asset.type })
-    return uploadStaged(version, [{ file, role: asset.role }])
+    // #496 E2：ref 锁去重同步双击，载入期间第二次调用直接让位。
+    if (templateBusyRef.current) return false
+    templateBusyRef.current = true
+    try {
+      const asset = SAMPLE_ASSETS[sample]
+      const response = await fetch(asset.url)
+      if (!response.ok) throw new Error(`示例资源加载失败（HTTP ${response.status}），请重试。`)
+      const file = new File([await response.blob()], asset.name, { type: asset.type })
+      return await uploadStaged(version, [{ file, role: asset.role }])
+    } finally {
+      templateBusyRef.current = false
+    }
   }
 
   return {
@@ -114,7 +131,9 @@ export function useUploadStaging({
     templateBusy,
     setTemplateBusy,
     fileInput,
+    enumFileInput,
     stageFiles,
+    stageEnumFiles,
     updatePendingRole,
     removePendingFile,
     clearPendingFiles,

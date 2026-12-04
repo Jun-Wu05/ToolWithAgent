@@ -672,6 +672,8 @@ export function App() {
               onSend={() => void sendDomain.send()}
               fileInput={upload.fileInput}
               onStageFiles={upload.stageFiles}
+              enumFileInput={upload.enumFileInput}
+              onStageEnumFiles={upload.stageEnumFiles}
               busy={session.busy}
               uploading={upload.uploading}
               clearBusy={clearBusy}

@@ -28,6 +28,8 @@ type ComposerRegionProps = {
   onSend: () => void
   fileInput: RefObject<HTMLInputElement>
   onStageFiles: (files: FileList | null) => void
+  enumFileInput: RefObject<HTMLInputElement>
+  onStageEnumFiles: (files: FileList | null) => void
   busy: boolean
   uploading: boolean
   clearBusy: boolean
@@ -60,6 +62,8 @@ export function ComposerRegion({
   onSend,
   fileInput,
   onStageFiles,
+  enumFileInput,
+  onStageEnumFiles,
   busy,
   uploading,
   clearBusy,
@@ -212,6 +216,15 @@ export function ComposerRegion({
               hidden
               aria-label="选择文件"
               onChange={event => onStageFiles(event.target.files)}
+            />
+            {/* #496 E1：映射附件专用选择器，选择即钉 enum_mapping。 */}
+            <input
+              ref={enumFileInput}
+              type="file"
+              multiple
+              hidden
+              aria-label="选择映射附件"
+              onChange={event => onStageEnumFiles(event.target.files)}
             />
             <button
               className="attach-button"

@@ -146,6 +146,13 @@ describe('V2 workbench', () => {
     renderApp()
     fireEvent.click(await screen.findByRole('button', { name: '上传映射附件' }))
     expect(clickSpy).toHaveBeenCalled()
+    // #496 E1：附件 chip 专用选择器——选择即钉 enum_mapping，非映射文件不再被 auto 嗅探降级归主数据。
+    const enumInput = document.querySelector('input[aria-label="选择映射附件"]') as HTMLInputElement
+    expect(enumInput).not.toBeNull()
+    fireEvent.change(enumInput, { target: { files: [new File(['bytes'], 'notes.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })] } })
+    await screen.findByText('notes.xlsx')
+    fireEvent.click(screen.getByRole('button', { name: '上传 1 份' }))
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping'))
     fireEvent.click(screen.getByRole('button', { name: '载入示例字典' }))
     await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping'))
     const inlineNotice = (await screen.findByText(/示例字典已载入/)).closest('.composer-inline-notice') as HTMLElement
@@ -155,6 +162,13 @@ describe('V2 workbench', () => {
     fireEvent.click(within(inlineNotice).getByRole('button', { name: '填入输入框' }))
     expect(screen.getByRole('textbox', { name: '消息内容' })).toHaveValue('提取 threat_type 的枚举值')
     expect(screen.queryByText(/示例字典已载入/)).not.toBeInTheDocument()
+    // #496 E2：同步双击示例字典 chip，载入 ref 锁去重——只多发一次请求。
+    const uploadsBefore = vi.mocked(api.uploadFile).mock.calls.length
+    const fetchesBefore = fetchMock.mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: '载入示例字典' }))
+    fireEvent.click(screen.getByRole('button', { name: '载入示例字典' }))
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBe(fetchesBefore + 1))
+    await waitFor(() => expect(vi.mocked(api.uploadFile).mock.calls.length).toBe(uploadsBefore + 1))
   })
 
   it('opens a Run from another conversation through history and keeps unsent text', async () => {
@@ -554,13 +568,16 @@ describe('V2 workbench', () => {
     expect(screen.queryByText('旧会话秘密')).not.toBeInTheDocument()
   })
   it('skips full refresh for progress SSE and calibrates on run lifecycle (#475)', async () => {
+    // #496 F1：会话带活跃 Run——进度事件必须真实可见于时间线，处理器空转不再骗过零 GET 断言。
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, runs: [{ id: 'run-1', status: 'running', kind: 'field_mapping' }] })
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
     const beforeConversation = vi.mocked(api.conversation).mock.calls.length
     const beforeList = vi.mocked(api.conversations).mock.calls.length
     const source = FakeEventSource.instances.at(-1)
-    // 进度事件：增量合并，零全量 GET
+    // 进度事件：增量合并，零全量 GET，且时间线/就近提示可见当前批次进度。
     source?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 4, event_type: 'run_progress', resource_id: 'run-1', payload: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 2, total_batches: 5, scope_id: 's2' } }) }))
+    expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
     expect(vi.mocked(api.conversation).mock.calls.length).toBe(beforeConversation)
     expect(vi.mocked(api.conversations).mock.calls.length).toBe(beforeList)
@@ -1208,9 +1225,12 @@ describe('notification hierarchy and inline feedback (#477)', () => {
       source.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 2, event_type: 'run_succeeded', resource_id: 'r1' }) }))
     })
     const timeline = document.querySelector('.timeline') as HTMLElement
-    expect(await within(timeline).findByText('实时更新暂不可用，可刷新恢复。')).toBeInTheDocument()
+    expect(await screen.findByText('实时更新暂不可用，可刷新恢复。')).toBeInTheDocument()
     expect(document.querySelector('.feedback.notice')).toBeNull()
+    const refreshesBefore = vi.mocked(api.conversation).mock.calls.length
     fireEvent.click(within(timeline).getByRole('button', { name: '立即刷新' }))
+    // #496 F4：恢复必须伴随真实刷新落地，不只是清除提示。
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBeGreaterThan(refreshesBefore))
     await waitFor(() => expect(within(timeline).queryByText('实时更新暂不可用，可刷新恢复。')).not.toBeInTheDocument())
   })
 
