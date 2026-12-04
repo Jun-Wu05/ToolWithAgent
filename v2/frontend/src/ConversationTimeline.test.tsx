@@ -497,6 +497,13 @@ it('merges live SSE progress into step lines without extra run detail fetches (#
   ] }} />)
   expect(await screen.findByText(/第 4\/5 批/)).toBeInTheDocument()
   expect(vi.mocked(api.run).mock.calls).toHaveLength(1)
+  // #496 F2：多 scope 断言——单 scope 合并通过时，跨 scope 的行数与内容仍可能丢步。
+  view.rerender(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [
+    { runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 4, total_batches: 5 } },
+    { runId: 'run-live', sequence: 5, scopeId: 's3', summary: { operation: 'field_mapping', phase: 'validation', progress_status: 'running' } },
+  ] }} />)
+  expect(await screen.findByText(/校验结果/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /执行中 · 已 3 步/ })).toBeInTheDocument()
 })
 
 it('drops live feed events already covered by the run detail snapshot (#475)', async () => {

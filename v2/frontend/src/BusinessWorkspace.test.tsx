@@ -28,14 +28,22 @@ beforeEach(() => {
 })
 afterEach(() => {cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals()})
 it('uploads a staged file with the auto sniffing role and reports natural-language task semantics (#471)', async () => {
-  vi.mocked(api.conversation).mockResolvedValue({...detail, files: [{id: 'f1', name: 'enum.xlsx', parse_status: 'succeeded'}]})
+  // #496 F3：空文件夹具——上传产生的文件必须真实出现在会话明细与轨迹里，预置文件不再遮蔽回归。
+  vi.mocked(api.uploadFile).mockImplementation(async () => {
+    vi.mocked(api.conversation).mockResolvedValue({...detail, files: [{id: 'f1', name: 'enum.xlsx', parse_status: 'succeeded'}]})
+    return {file: {id: 'f1', name: 'enum.xlsx'}, task: {id: 't1', status: 'queued'}, run: {id: 'r2', status: 'queued'}}
+  })
   render(<App />); await screen.findByRole('heading', {name: '后处理任务'})
+  expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('选择文件'), {target: {files: [new File(['x'], 'enum.xlsx')]}})
   expect((screen.getByLabelText('enum.xlsx 用途') as HTMLSelectElement).value).toBe('auto')
   fireEvent.click(screen.getByRole('button', {name: '上传 1 份'}))
   await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('c1', expect.objectContaining({name: 'enum.xlsx'}), 'auto'))
   await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
   await waitFor(() => expect(screen.getByLabelText('消息内容')).not.toBeDisabled())
+  fireEvent.click(screen.getByRole('tab', {name: '轨迹'}))
+  expect(await screen.findByText('enum.xlsx')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('tab', {name: '对话'}))
   fireEvent.change(screen.getByLabelText('消息内容'), {target: {value: '处理日志'}}); fireEvent.click(screen.getByRole('button', {name: '发送'}))
   await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('c1', '处理日志'))
   await waitFor(() => expect(screen.getByLabelText('消息内容')).toHaveValue(''))
@@ -179,7 +187,9 @@ it.each(['fill', 'export'] as const)('handles initial uploaded config %s before 
 
 it('clears through the canonical message while waiting, explaining effects and preserving unsent text', async () => {
   const waiting: Conversation = {...detail, runs: [{id: 'waiting', status: 'waiting_confirmation'}], drafts: [{id: 'draft-1', conversation_id: 'c1', base_artifact_id: 'config-1', revision: 1, status: 'active', changed_count: 1, base_current: true, apply_run_id: null, applied_artifact_id: null}]}
-  vi.mocked(api.conversation).mockResolvedValue(waiting)
+  // #496 F5：清空入队后的明细带排队消息——反馈必须以「消息真实可见」验证，而非只看无报错。
+  const clearing: Conversation = {...waiting, messages: [...waiting.messages, {id: 'clear-message', actor: 'user', content: '清空数据', kind: 'text' as const}], runs: [...waiting.runs, {id: 'clear-run', kind: 'business_clear', status: 'queued'}]}
+  vi.mocked(api.conversation).mockResolvedValueOnce(waiting).mockResolvedValue(clearing)
   vi.mocked(api.sendMessage).mockResolvedValue({id: 'clear-message', actor: 'user', content: '清空数据', task: {id: 'clear-task', status: 'queued'}, run: {id: 'clear-run', kind: 'business_clear', status: 'queued'}})
   render(<App />); await screen.findByRole('heading', {name: '后处理任务'})
   fireEvent.change(screen.getByLabelText('消息内容'), {target: {value: '稍后再导出'}})
@@ -191,6 +201,8 @@ it('clears through the canonical message while waiting, explaining effects and p
   await waitFor(() => expect(screen.getByRole('button', {name: '清空业务数据（保留历史）'})).not.toBeDisabled())
   expect(document.querySelector('.feedback.notice')).toBeNull()
   expect(screen.getByLabelText('消息内容')).toHaveValue('稍后再导出')
+  // 排队中的清空消息在时间线可见（user 消息行 + 活跃 Run 披露），不静默吞掉。
+  expect(await screen.findByText('清空数据')).toBeInTheDocument()
 })
 it('keeps historical inputs readable without parse or mapping actions', async () => {
   vi.mocked(api.conversation).mockResolvedValue({...detail, files: [{id: 'old-input', name: 'history.log', active: false, parse_status: 'succeeded', mapping_eligible: true}], artifacts: [{...enumeration, current: false}], session_facts: {available_config_refs: [], enum_mapping_target_fields: [], referenceable_artifacts: []}})
