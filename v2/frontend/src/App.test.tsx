@@ -93,31 +93,41 @@ describe('V2 workbench', () => {
     expect(empty.querySelector('.status-text')).toBeNull()
   })
 
-  it('sends an empty-state scene template directly without a sample asset (#476)', async () => {
+  it('sends the empty-state capability template directly and hides sample log cards', async () => {
     vi.mocked(api.conversations).mockResolvedValue({ items: [] })
     renderApp()
     expect(await screen.findByRole('heading', { name: '从一句话或一个文件开始' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.empty-template')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: /你能做什么/ }))
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '你能做什么？'))
   })
 
-  it('loads the sample log asset then sends the template prompt in one click (#476)', async () => {
-    vi.mocked(api.conversations).mockResolvedValue({ items: [] })
-    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['kind=attack SECRET'], { type: 'text/plain' }) }))
-    vi.stubGlobal('fetch', fetchMock)
-    vi.mocked(api.conversation).mockResolvedValue({ ...detail, files: [{ id: 'f1', name: 'sample-firewall.log', parse_status: 'succeeded', role: 'primary' }] })
+  it('shows the capability template in a newly created empty conversation and sends in it', async () => {
+    const emptyConv = { id: 'conv-new', title: '新会话', created_at: '2026-12-03T03:15:00Z', updated_at: '2026-12-03T03:15:00Z' }
+    vi.mocked(api.createConversation).mockResolvedValue(emptyConv)
+    vi.mocked(api.conversations)
+      .mockResolvedValueOnce({ items: [summary] })
+      .mockResolvedValue({ items: [emptyConv, summary] })
+    vi.mocked(api.conversation).mockImplementation(async id =>
+      id === 'conv-new'
+        ? { ...emptyConv, messages: [], files: [], runs: [] }
+        : { ...detail, messages: [{ id: 'm-1', actor: 'user', content: '已有消息' }] }
+    )
     renderApp()
-    fireEvent.click(await screen.findByRole('button', { name: /用示例日志试跑解析与映射/ }))
-    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'auto'))
-    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '对上传的日志做日志类型提取，然后进行标准字段映射'))
-    expect(fetchMock).toHaveBeenCalledWith('/samples/sample-firewall.log')
+    await screen.findByText('已有消息')
+    fireEvent.click(screen.getByRole('button', { name: '新建会话' }))
+    expect(await screen.findByRole('heading', { name: '从一句话或一个文件开始' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.empty-template')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /你能做什么/ }))
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-new', '你能做什么？'))
   })
 
-  it('reports a failed sample asset load without sending (#476)', async () => {
-    vi.mocked(api.conversations).mockResolvedValue({ items: [] })
+  it('reports a failed sample dictionary load from chip without uploading (#476)', async () => {
+    const chips = [{ type: 'action', id: 'load_sample_enum', label: '载入示例字典' }]
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, messages: [{ id: 'am-1', actor: 'assistant', content: '文件校验完成。想做什么？', payload: { suggestions: chips } }] })
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 })))
     renderApp()
-    fireEvent.click(await screen.findByRole('button', { name: /用示例字典提取枚举值/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '载入示例字典' }))
     await screen.findByText(/示例资源加载失败/)
     expect(api.uploadFile).not.toHaveBeenCalled()
     expect(api.sendMessage).not.toHaveBeenCalled()
@@ -590,6 +600,54 @@ describe('V2 workbench', () => {
     await waitFor(() => expect(trace).toHaveTextContent('已完成'))
     await act(async () => resolveOld(queued))
     expect(trace).toHaveTextContent('已完成')
+  })
+  it('calibrates a stalled queued run only after the 3s silent threshold', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const queued = {
+        ...detail,
+        messages: [{ id: 'm-u', actor: 'user' as const, content: '你能做什么？' }],
+        runs: [{ id: 'run-q', kind: 'user_request', status: 'queued' }],
+      }
+      const done = {
+        ...detail,
+        messages: [
+          { id: 'm-u', actor: 'user' as const, content: '你能做什么？' },
+          { id: 'm-a', actor: 'assistant' as const, content: '我可以帮你完成日志解析与配置类操作。', run_id: 'run-q' },
+        ],
+        runs: [{ id: 'run-q', kind: 'user_request', status: 'succeeded' }],
+      }
+      vi.mocked(api.conversation).mockResolvedValueOnce(queued).mockResolvedValue(done)
+      renderApp()
+      await screen.findByText('你能做什么？')
+      const callsAfterLoad = vi.mocked(api.conversation).mock.calls.length
+      // 3s 静默阈值内不做任何保底刷新（零额外拉取）。
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(vi.mocked(api.conversation).mock.calls.length).toBe(callsAfterLoad)
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+      await waitFor(() => expect(screen.getByText('我可以帮你完成日志解析与配置类操作。')).toBeInTheDocument())
+      expect(vi.mocked(api.conversation).mock.calls.length).toBeGreaterThan(callsAfterLoad)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('surfaces a degraded notice when the fallback calibration fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const queued = {
+        ...detail,
+        messages: [{ id: 'm-u', actor: 'user' as const, content: '你能做什么？' }],
+        runs: [{ id: 'run-q', kind: 'user_request', status: 'queued' }],
+      }
+      vi.mocked(api.conversation).mockResolvedValueOnce(queued).mockRejectedValue(new Error('boom'))
+      renderApp()
+      await screen.findByText('你能做什么？')
+      await act(async () => { await vi.advanceTimersByTimeAsync(3400) })
+      await waitFor(() => expect(screen.getByText('实时更新暂不可用，可刷新恢复。')).toBeInTheDocument())
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

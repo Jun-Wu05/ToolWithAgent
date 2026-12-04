@@ -232,6 +232,28 @@ def test_sse_route_frames_replay_after_cursor(tmp_path):
     assert data["sequence"] == 2
 
 
+def test_sse_route_flushes_initial_comment_when_empty(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    client, _ = setup(tmp_path)
+    conversation = client.post("/api/v2/conversations", json={}).json()
+    endpoint = next(route.endpoint for route in client.app.routes if getattr(route, "path", None) == "/api/v2/conversations/{conversation_id}/events")
+
+    async def first_frame(after):
+        async def connected():
+            return False
+        request = SimpleNamespace(cookies={}, is_disconnected=connected)
+        response = await endpoint(request, conversation["id"], after)
+        frame = await asyncio.wait_for(response.body_iterator.__anext__(), timeout=0.6)
+        await response.body_iterator.aclose()
+        return frame
+
+    # 空会话首条事件为 conversation_created（seq=1），追到游标 1 后无新事件时应立即刷出注释首帧，
+    # 避免 Starlette StreamingResponse 长期不发 HTTP 200 响应头导致代理/浏览器连接挂死。
+    frame = asyncio.run(first_frame(1))
+    assert frame == ": connected\n\n"
+
+
 def test_queued_run_survives_worker_restart(tmp_path):
     client, store = setup(tmp_path)
     conversation = client.post("/api/v2/conversations", json={}).json()

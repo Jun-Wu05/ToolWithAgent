@@ -18,28 +18,8 @@ export type SceneTemplate = {
   sample?: 'log' | 'enum'
 }
 
-// #476 空状态示例可直发（ChatGPT/Manus 先例）：话术为完整句，点击即发送；带 sample 的场景
-// 先自动载入内置示例资产（经现有上传 API，契约不变）再发送——零准备也能端到端跑通。
-// 依赖既有映射/产物的动作（修改映射、导出）不进空状态目录，由会话内 chips 适时引导。
+// 空状态仅保留「你能做什么？」直发引导卡；具体业务流由用户上传真实文件或会话内 chips 引导。
 export const SCENE_TEMPLATES: SceneTemplate[] = [
-  {
-    title: '用示例日志试跑解析与映射',
-    hint: '自动载入内置示例日志（.log），完整跑一遍日志类型提取 + 标准字段映射',
-    prompt: '对上传的日志做日志类型提取，然后进行标准字段映射',
-    sample: 'log',
-  },
-  {
-    title: '用示例字典提取枚举值',
-    hint: '自动载入内置示例映射附件（.xlsx），提取示例字段的全部取值',
-    prompt: '提取 threat_type 的枚举值',
-    sample: 'enum',
-  },
-  {
-    title: '用示例字典标注威胁类型',
-    hint: '自动载入内置示例映射附件（.xlsx），对事件名称字段做威胁类型标注',
-    prompt: '对事件名称字段做威胁类型标注',
-    sample: 'enum',
-  },
   {
     title: '你能做什么？',
     hint: '不清楚从哪开始时，直接问我',
