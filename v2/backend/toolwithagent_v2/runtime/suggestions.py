@@ -7,21 +7,23 @@
 无枚举附件时给「上传映射附件 / 载入示例字典」双通路（NN/g Loggly
 先例：补数据 / 示例数据），不推荐当前不可用的动作；导出后的下一步
 由本轮事实给相干分支，不再取固定阶段链（业界对照无固定链先例）。
+#496 A1/A2：提取话术的目标字段取自会话真实枚举附件 sheet（worker 传
+`active_enum_attachment_fields` 查询结果）；无附件/无字段不推荐提取。
 """
 
 MAX_SUGGESTIONS = 4
 
-# 示例话术里的字段名与内置示例映射附件（v2/frontend/public/samples/sample-enum-mapping.xlsx）
-# 的 sheet 一致：零准备会话直发即可跑通；用户自带附件时由 #402 逐字段严格校验兜底纠正。
-SAMPLE_ENUM_FIELD = "threat_type"
+
+def _extract_prompt(enum_fields):
+    return {"type": "prompt", "id": "enum_extract", "label": "提取字段枚举值",
+            "text": f"提取 {enum_fields[0]} 的枚举值"}
 
 
-def upload_validated(file_id, has_enum_attachment=False):
-    """主数据校验通过：意图气泡。无枚举附件时给填充双通路（#476 J4：通路不隐身）。"""
-    if has_enum_attachment:
+def upload_validated(file_id, enum_fields=None):
+    """主数据校验通过：意图气泡。有附件按真实字段给提取话术，无附件给填充双通路（#476 J4：通路不隐身）。"""
+    if enum_fields:
         return [
-            {"type": "prompt", "id": "enum_extract", "label": "提取字段枚举值",
-             "text": f"提取 {SAMPLE_ENUM_FIELD} 的枚举值"},
+            _extract_prompt(enum_fields),
             {"type": "action", "id": "log_parse", "label": "日志类型提取", "file_id": file_id},
         ]
     return [
@@ -31,15 +33,27 @@ def upload_validated(file_id, has_enum_attachment=False):
     ]
 
 
-def classification_done():
-    """日志类型提取完成：映射走分类产物入口（#432 后两入口同源）。"""
-    return [
+def enum_attachment_validated(enum_fields=None):
+    """#496 A3：附件校验完成的刷新目录——按新附件真实字段锚定提取，旧双通路 chips 不再残留。
+
+    此刻会话可能还没有主数据日志；缺日志由 Planner 追问澄清，不猜参数。
+    """
+    if not enum_fields:
+        return []
+    return [_extract_prompt(enum_fields)]
+
+
+def classification_done(enum_fields=None):
+    """日志类型提取完成：映射走分类产物入口（#432 后两入口同源）。
+    #496 A2：无枚举附件时省略提取 prompt，不引导死胡同。"""
+    chips = [
         {"type": "action", "id": "field_mapping", "label": "标准字段映射",
          "classification_artifact_id": None},
         {"type": "action", "id": "open_results", "label": "查看解析规则", "artifact_id": None},
-        {"type": "prompt", "id": "enum_extract", "label": "提取字段枚举值",
-         "text": f"提取 {SAMPLE_ENUM_FIELD} 的枚举值"},
     ]
+    if enum_fields:
+        chips.append(_extract_prompt(enum_fields))
+    return chips
 
 
 def mapping_done():
@@ -57,17 +71,18 @@ def business_done(operations=None):
     仅完成映射 → 导出），不再推荐固定阶段链的「继续标准字段映射」。
     """
     operations = operations or []
-    if any(op in ("enum_fill", "threat_fill") for op in operations):
-        return [
-            {"type": "prompt", "id": "export_config", "label": "导出当前解析规则",
-             "text": "导出当前解析规则"},
-        ]
     if "export" in operations:
+        # #496 A4：先判导出——同轮已导出时不再提示重复导出。
         return [
             {"type": "prompt", "id": "new_file_round", "label": "新日志再跑一轮",
              "text": "对新上传的日志再做一次日志类型提取和标准字段映射"},
             {"type": "prompt", "id": "revise_reexport", "label": "修正后重新导出",
              "text": "修正当前映射后重新导出入口规则"},
+        ]
+    if any(op in ("enum_fill", "threat_fill") for op in operations):
+        return [
+            {"type": "prompt", "id": "export_config", "label": "导出当前解析规则",
+             "text": "导出当前解析规则"},
         ]
     if "field_mapping" in operations:
         return [

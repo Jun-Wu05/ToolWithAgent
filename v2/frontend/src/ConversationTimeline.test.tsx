@@ -348,18 +348,147 @@ it('shows the failure reason in place when a failed run is expanded (#474)', asy
   vi.mocked(api.run).mockResolvedValue({ id: 'run-live', status: 'failed', kind: 'field_mapping', message_id: 'm-live', error_message: '数据源产品不能为空。', events: liveEvents(1) })
   const conversation: Conversation = { ...liveConversation('failed'), runs: [{ ...liveRun('failed'), error_message: '数据源产品不能为空。' }] }
   const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
-  // 失败运行默认折叠为一行摘要；展开即见失败原因，无需切视图。
-  const toggle = await screen.findByRole('button', { name: /执行了 3 步/ })
+  // #496 B5：失败原因先由会话载荷就地可见（折叠态零 GET）；展开触发明细重取补全分步行。
+  const toggle = screen.getByRole('button', { name: /执行了 1 步/ })
   expect(view.container.querySelector('.run-step-list')).toBeNull()
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(0)
   fireEvent.click(toggle)
+  expect(await screen.findByText('失败原因')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /执行了 3 步/ })).toBeInTheDocument()
+  expect(view.container.textContent).toContain('数据源产品不能为空。')
+})
+
+it('defers terminal run detail fetches until first expand (#496 B5)', async () => {
+  vi.mocked(api.run).mockResolvedValue({ ...liveRun('succeeded'), events: liveEvents(2) })
+  const view = render(<ConversationTimeline conversation={liveConversation('succeeded')} actions={noopActions} renderers={renderers} />)
+  // 终态折叠态懒取数：挂载零 GET，壳行可展开；展开动作触发取数并显示分步摘要。
+  expect(screen.getByRole('button', { name: '查看执行明细' })).toBeInTheDocument()
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(0)
+  fireEvent.click(screen.getByRole('button', { name: '查看执行明细' }))
+  expect(await screen.findByRole('button', { name: /执行了 2 步 · 12 秒/ })).toBeInTheDocument()
+  expect(view.container.querySelector('.run-step-list')).not.toBeNull()
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(1)
+})
+
+it('auto-retries a failed detail fetch and recovers the summary (#496 B1)', async () => {
+  vi.mocked(api.run).mockRejectedValueOnce(new Error('network'))
+  vi.mocked(api.run).mockResolvedValueOnce({ ...liveRun('running'), events: liveEvents(2) })
+  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} />)
+  // 首取失败自动重试（≤2 次）后恢复摘要，不再永久丢失。
+  expect(await screen.findByText(/第 2\/5 批/, {}, { timeout: 3000 })).toBeInTheDocument()
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(2)
+  expect(view.container.querySelector('.run-step-list')).not.toBeNull()
+})
+
+it('refetches run detail on expand after exhausted retries (#496 B1)', async () => {
+  vi.mocked(api.run).mockRejectedValue(new Error('network'))
+  const conversation: Conversation = { ...liveConversation('failed'), runs: [{ ...liveRun('failed'), error_message: '数据源产品不能为空。' }] }
+  const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  // 终态折叠零取数，失败原因摘要先行；展开动作触发重取（自动重试耗尽后仍可手动重取）。
+  expect(screen.getByRole('button', { name: /执行了 1 步/ })).toBeInTheDocument()
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(0)
+  vi.mocked(api.run).mockResolvedValue({ id: 'run-live', status: 'failed', kind: 'field_mapping', message_id: 'm-live', error_message: '数据源产品不能为空。', events: liveEvents(1) })
+  fireEvent.click(screen.getByRole('button', { name: /执行了 1 步/ }))
+  expect(await screen.findByRole('button', { name: /执行了 3 步/ })).toBeInTheDocument()
+  expect(view.container.textContent).toContain('数据源产品不能为空。')
+})
+
+it('ignores live events that arrived before the detail snapshot (#496 B8)', async () => {
+  // 快照含 scope s2 的 failed 终态；快照落地前（首个渲染窗口）直播事件先按到达时间显示，落地后被快照取代。
+  vi.mocked(api.run).mockResolvedValue({ ...liveRun('running'), events: [
+    { sequence: 1, scope_type: 'step', scope_id: 's2', event_type: 'run_progress', status: 'failed', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'failed', error_code: 'runtime_error' } },
+  ] })
+  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [{ runId: 'run-live', sequence: 99, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 1, total_batches: 5 } }] }} />)
+  // 等快照落地（failed 步骤行出现），此时先于快照到达的直播事件不得把进度打回 running。
+  expect(await screen.findByText(/runtime_error/)).toBeInTheDocument()
+  expect(screen.queryByText(/第 1\/5 批/)).not.toBeInTheDocument()
+  expect(view.container.querySelector('.run-step-failed')).not.toBeNull()
+  expect(view.container.querySelector('.run-step-running')).toBeNull()
+  // 快照之后到达的新直播事件照常并入：合并语义只在到达时间序上取舍。
+  view.rerender(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [
+    { runId: 'run-live', sequence: 99, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 1, total_batches: 5 } },
+    { runId: 'run-live', sequence: 100, scopeId: 's3', summary: { operation: 'field_mapping', phase: 'validation', progress_status: 'running' } },
+  ] }} />)
+  expect(view.container.querySelector('.run-step-running')).not.toBeNull()
+})
+
+it('discloses the failure on the operation card when no reply row carries it (#496 B2)', async () => {
+  vi.mocked(api.run).mockClear()
+  vi.mocked(api.run).mockResolvedValue({ id: 'run-live', status: 'failed', kind: 'field_mapping', message_id: 'm-op', error_message: '数据源产品不能为空。', events: [] })
+  const conversation: Conversation = {
+    ...base,
+    messages: [{ id: 'm-op', actor: 'user', kind: 'operation', content: '提交标准字段映射', payload: { action: 'field_mapping', file_id: 'f1' } }],
+    files: [], runs: [{ ...liveRun('failed'), message_id: 'm-op', error_message: '数据源产品不能为空。' }], artifacts: [], field_changes: [],
+  }
+  const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  // 无回复行的失败 Run：操作卡就地渲染披露（有回复行时由回复行承担），展开即见失败原因。
+  const card = screen.getByLabelText('操作记录：标准字段映射')
+  expect(card.querySelector('.run-disclosure')).not.toBeNull()
+  fireEvent.click(within(card).getByRole('button', { name: /执行了 1 步/ }))
   expect(await screen.findByText('失败原因')).toBeInTheDocument()
   expect(view.container.textContent).toContain('数据源产品不能为空。')
 })
 
+it('keeps a cancelling run disclosed on the request row (#496 B3)', () => {
+  vi.mocked(api.run).mockClear()
+  const conversation: Conversation = {
+    ...base,
+    messages: [{ id: 'm-ask', actor: 'user', content: '请映射这份日志。' }],
+    files: [], runs: [{ ...liveRun('cancelling'), message_id: 'm-ask' }], artifacts: [], field_changes: [],
+  }
+  const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  // 取消中保持活跃披露：请求行不丢执行位置。
+  expect(view.container.querySelector('#message-m-ask .chat-run-row')).not.toBeNull()
+})
+
+it('discloses the active ingest run on the file message card (#496 B4)', async () => {
+  vi.mocked(api.run).mockClear()
+  vi.mocked(api.run).mockResolvedValue({ id: 'run-file', status: 'running', kind: 'file_ingest', file_id: 'f-up', events: [] })
+  const conversation: Conversation = {
+    ...base,
+    messages: [{ id: 'm-up', actor: 'user', kind: 'file', content: '上传了主数据「demo.log」', payload: { action: 'file_upload', file_id: 'f-up', name: 'demo.log', role: 'primary' } }],
+    files: [{ id: 'f-up', name: 'demo.log', role: 'primary', parse_status: 'running' }],
+    runs: [{ id: 'run-file', status: 'running', kind: 'file_ingest', file_id: 'f-up' }], artifacts: [], field_changes: [],
+  }
+  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  // 上传校验进度按 file_id 关联渲染在附件卡上。
+  const card = screen.getByLabelText('输入附件：demo.log')
+  expect(card.querySelector('.run-disclosure-toggle')).not.toBeNull()
+})
+
+it('resets disclosure state when a retry swaps in a new run (#496 B6)', async () => {
+  vi.mocked(api.run).mockResolvedValue({ ...liveRun('running'), events: liveEvents(2) })
+  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} />)
+  expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
+  // 重试换新 Run：披露按 run.id 重挂，不残留旧明细与展开态。
+  view.rerender(<ConversationTimeline conversation={{ ...liveConversation('running'), runs: [{ ...liveRun('running'), id: 'run-retry' }] }} actions={noopActions} renderers={renderers} />)
+  expect(view.container.querySelector('.run-step-list')).toBeNull()
+  expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
+})
+
+it('assigns the waiting-confirmation disclosure to the reply row only (#496 B7)', () => {
+  vi.mocked(api.run).mockClear()
+  const conversation: Conversation = {
+    ...base,
+    messages: [
+      { id: 'm-op', actor: 'user', kind: 'operation', content: '提交标准字段映射', payload: { action: 'field_mapping', file_id: 'f1' } },
+      { id: 'm-reply', actor: 'assistant', kind: 'text', content: '请确认方案。', run_id: 'run-live' },
+    ],
+    files: [], runs: [liveRun('waiting_confirmation')], artifacts: [], field_changes: [],
+  }
+  const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  // 待确认披露归回复行：操作卡不再重复渲染。
+  const op = screen.getByLabelText('操作记录：标准字段映射')
+  expect(op.querySelector('.run-disclosure')).toBeNull()
+  expect(view.container.querySelectorAll('.run-disclosure')).toHaveLength(1)
+})
+
 it('merges live SSE progress into step lines without extra run detail fetches (#475)', async () => {
   vi.mocked(api.run).mockResolvedValue({ ...liveRun('running'), events: liveEvents(2) })
-  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [{ runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 3, total_batches: 5 } }] }} />)
-  // 挂载即取一次执行明细；SSE 进度无损并入（数组不丢帧、sequence 去重），不再逐事件重取 /runs/:id。
+  const view = render(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} />)
+  // 挂载即取一次执行明细；#496 B8：快照落地后到达的直播事件按到达时间并入（会话级/Run 级序列不可比）。
+  expect(await screen.findByText(/第 2\/5 批/)).toBeInTheDocument()
+  view.rerender(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [{ runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 3, total_batches: 5 } }] }} />)
   expect(await screen.findByText(/第 3\/5 批/)).toBeInTheDocument()
   expect(vi.mocked(api.run).mock.calls).toHaveLength(1)
   view.rerender(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [
@@ -368,6 +497,13 @@ it('merges live SSE progress into step lines without extra run detail fetches (#
   ] }} />)
   expect(await screen.findByText(/第 4\/5 批/)).toBeInTheDocument()
   expect(vi.mocked(api.run).mock.calls).toHaveLength(1)
+  // #496 F2：多 scope 断言——单 scope 合并通过时，跨 scope 的行数与内容仍可能丢步。
+  view.rerender(<ConversationTimeline conversation={liveConversation('running')} actions={noopActions} renderers={renderers} liveEvents={{ 'run-live': [
+    { runId: 'run-live', sequence: 3, scopeId: 's2', summary: { operation: 'field_mapping', phase: 'retrieval', progress_status: 'running', current_batch: 4, total_batches: 5 } },
+    { runId: 'run-live', sequence: 5, scopeId: 's3', summary: { operation: 'field_mapping', phase: 'validation', progress_status: 'running' } },
+  ] }} />)
+  expect(await screen.findByText(/校验结果/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /执行中 · 已 3 步/ })).toBeInTheDocument()
 })
 
 it('drops live feed events already covered by the run detail snapshot (#475)', async () => {
@@ -393,9 +529,8 @@ it('expands live steps on the operation record while a mapping run is active (#4
   expect(card.querySelector('.run-step-running strong')?.textContent).toBe('标准字段映射')
 })
 
-it('does not duplicate the step disclosure on the operation record after completion (#474)', async () => {
-  // 完成后操作卡不再渲染披露——摘要由完成回复行承担，不出现两份。
-  vi.mocked(api.run).mockResolvedValue({ ...liveRun('succeeded'), events: liveEvents(2) })
+it('does not duplicate the step disclosure on the operation record after completion (#474)', () => {
+  // 完成后操作卡不再渲染披露——摘要由完成回复行承担，不出现两份（coveredRunIds）。
   const conversation: Conversation = {
     ...base,
     messages: [
@@ -405,11 +540,11 @@ it('does not duplicate the step disclosure on the operation record after complet
     files: [], runs: [{ ...liveRun('succeeded') }], artifacts: [], field_changes: [],
   }
   const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
-  expect(await screen.findByRole('button', { name: /执行了 2 步 · 12 秒/ })).toBeInTheDocument()
   const operation = screen.getByLabelText('操作记录：标准字段映射')
   expect(operation.querySelector('.run-disclosure')).toBeNull()
-  // 全时间线只有完成回复行一份摘要披露。
+  // 全时间线只有完成回复行一份摘要披露；#496 B5：折叠终态挂载零 GET。
   expect(view.container.querySelectorAll('.run-disclosure')).toHaveLength(1)
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(0)
 })
 
 it('expands live steps under the request row while a plain-chat run is running (#474)', async () => {
@@ -427,8 +562,7 @@ it('expands live steps under the request row while a plain-chat run is running (
   expect(row.querySelector('.run-step-list')).not.toBeNull()
 })
 
-it('keeps one summary home: finished runs disclose on the reply row only (#474)', async () => {
-  vi.mocked(api.run).mockResolvedValue({ ...liveRun('succeeded'), events: liveEvents(2) })
+it('keeps one summary home: finished runs disclose on the reply row only (#474)', () => {
   const conversation: Conversation = {
     ...base,
     messages: [
@@ -438,10 +572,11 @@ it('keeps one summary home: finished runs disclose on the reply row only (#474)'
     files: [], runs: [liveRun('succeeded')], artifacts: [], field_changes: [],
   }
   const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
-  expect(await screen.findByRole('button', { name: /执行了 2 步 · 12 秒/ })).toBeInTheDocument()
   const rows = view.container.querySelectorAll('.chat-row')
   // 请求行在完成后不再渲染执行行；摘要披露只出现在回复行。
   expect(rows[0].querySelector('.chat-run-row')).toBeNull()
   expect(rows[1].querySelector('.chat-run-row')).not.toBeNull()
   expect(view.container.querySelectorAll('.run-disclosure')).toHaveLength(1)
+  // #496 B5：折叠终态挂载零 GET。
+  expect(vi.mocked(api.run).mock.calls).toHaveLength(0)
 })

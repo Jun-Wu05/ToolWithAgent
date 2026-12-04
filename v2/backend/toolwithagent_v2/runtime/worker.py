@@ -127,7 +127,9 @@ class Worker:
                        f"解析规则：{summary['rule_summary']}")
             return self.store.publish(self.worker_id, claim, content, kind="log_classification",
                                       metadata={"summary": summary, "submission_eligible": bool(outcome["submission_eligible"])},
-                                      message=message, suggestions=suggestion_catalog.classification_done())
+                                      message=message,
+                                      suggestions=suggestion_catalog.classification_done(
+                                          self.store.active_enum_attachment_fields(claim["conversation_id"])))
         except Exception:
             return self.store.finish(self.worker_id, claim, "log_parse_failed",
                                      message="日志类型提取失败，请检查文件后重试",
@@ -309,10 +311,13 @@ class Worker:
         if error:
             return self.store.finish(self.worker_id, claim, error)
         try:
+            fields = []
             with private_business_logging(run_id=claim["id"], step=claim["task_type"]):
                 from toolwithagent_v2.runtime.postprocessing import BusinessSession
-                attach_enum(BusinessSession(), self.store.root / claim["input"]["storage_key"], self.store.root / "staging")
-            return self.store.finish(self.worker_id, claim, message="已读取枚举映射表，请检查预览后开始填充。")
+                fields = attach_enum(BusinessSession(), self.store.root / claim["input"]["storage_key"], self.store.root / "staging")
+            # #496 A3：完成消息携带按新字段生成的目录，替换附件激活前的旧 chips。
+            return self.store.finish(self.worker_id, claim, message="已读取枚举映射表，请检查预览后开始填充。",
+                                     suggestions=suggestion_catalog.enum_attachment_validated(fields))
         except Exception:
             return self.store.finish(self.worker_id, claim, "enum_attachment_invalid", "枚举映射附件未完整通过校验，请检查工作表。")
 
@@ -373,11 +378,11 @@ class Worker:
                 if error:
                     return self.store.finish(self.worker_id, claim, error)
                 # 主数据校验通过后的意图气泡（#435）：下一步由用户按目标选择或直接输入。
-                # #476：chips 按会话事实分支——无枚举附件时给填充双通路，不推荐不可用的提取动作。
-                has_enum = self.store.has_active_enum_attachment(claim["conversation_id"])
+                # #496 A1：chips 按会话事实分支——提取话术锚定真实附件字段；无附件给填充双通路。
+                enum_fields = self.store.active_enum_attachment_fields(claim["conversation_id"])
                 return self.store.finish(self.worker_id, claim, None,
                                          message="文件校验完成。想做什么？可以直接输入一句话，或从下面的建议开始。",
-                                         suggestions=suggestion_catalog.upload_validated(claim["input"].get("file_id"), has_enum))
+                                         suggestions=suggestion_catalog.upload_validated(claim["input"].get("file_id"), enum_fields))
             if claim["task_type"] in {"field_change_apply", "field_change_undo"}:
                 return self._run_field_change(claim)
             if claim["task_type"] == "mapping_draft_apply":
