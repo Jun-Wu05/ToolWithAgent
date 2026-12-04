@@ -12,6 +12,7 @@ type UseConversationStreamParams = {
 }
 
 const ACTIVE_RUN_STALL_MS = 3000
+const ACTIVE_RUN_STALL_CAP_MS = 30000
 
 const CALIBRATE_EVENTS = new Set([
   'run_queued',
@@ -35,12 +36,14 @@ export function useConversationStream({
   const [connectionNotice, setConnectionNotice] = useState<ConnectionNotice | null>(null)
   const eventSequence = useRef(0)
   const lastEventAt = useRef(0)
+  const stallTicks = useRef(0)
 
   const resetStreamState = useCallback(() => {
     setLatestProgress(null)
     setLiveEvents({})
     setConnectionNotice(null)
     lastEventAt.current = 0
+    stallTicks.current = 0
   }, [])
 
   const refreshConnection = useCallback(() => {
@@ -85,6 +88,7 @@ export function useConversationStream({
       }
       source.onmessage = event => {
         lastEventAt.current = Date.now()
+        stallTicks.current = 0
         if (live && version === viewToken.current) setConnectionNotice(current => current ? null : current)
         try {
           const record = JSON.parse(event.data) as {
@@ -161,15 +165,31 @@ export function useConversationStream({
     }
   }, [activeId, refreshActive, setConversation, viewToken])
 
-  // 活跃 Run 静默保底校准：SSE 正常持续推事件时（距上次事件 < 3s）零额外拉取，
-  // 仅当代理挂起或静默丢帧导致活跃 Run 停滞时自动拉取最新状态，避免界面永久停在「排队中」。
+  // 活跃 Run 静默保底校准：SSE 正常持续推事件时（距上次事件未超阈值）零额外拉取；
+  // 代理挂起或静默丢帧导致活跃 Run 停滞时按 3s→6s→12s→…→30s 指数退避拉取，
+  // 在途请求串行不叠加（避免 refreshToken 互踩导致状态永不落地），失败置 degraded 就近提示。
   useEffect(() => {
     if (!activeId || !hasActiveRun) return
     const version = viewToken.current
+    let inFlight = false
     const poll = setInterval(() => {
-      if (version !== viewToken.current) return
-      if (Date.now() - lastEventAt.current < ACTIVE_RUN_STALL_MS) return
-      void refreshActive(activeId).catch(() => {})
+      if (version !== viewToken.current || inFlight) return
+      const threshold = Math.min(ACTIVE_RUN_STALL_MS * 2 ** stallTicks.current, ACTIVE_RUN_STALL_CAP_MS)
+      if (Date.now() - lastEventAt.current < threshold) return
+      inFlight = true
+      stallTicks.current += 1
+      void refreshActive(activeId)
+        .then(() => {
+          if (version === viewToken.current) {
+            setConnectionNotice(current => current?.kind === 'degraded' ? null : current)
+          }
+        })
+        .catch(() => {
+          if (version === viewToken.current) {
+            setConnectionNotice({ kind: 'degraded', text: '实时更新暂不可用，可刷新恢复。' })
+          }
+        })
+        .finally(() => { inFlight = false })
     }, ACTIVE_RUN_STALL_MS)
     return () => clearInterval(poll)
   }, [activeId, hasActiveRun, refreshActive, viewToken])

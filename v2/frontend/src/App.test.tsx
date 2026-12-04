@@ -601,7 +601,7 @@ describe('V2 workbench', () => {
     await act(async () => resolveOld(queued))
     expect(trace).toHaveTextContent('已完成')
   })
-  it('calibrates a stalled queued run when SSE stays silent for 3s', async () => {
+  it('calibrates a stalled queued run only after the 3s silent threshold', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     try {
       const queued = {
@@ -620,9 +620,31 @@ describe('V2 workbench', () => {
       vi.mocked(api.conversation).mockResolvedValueOnce(queued).mockResolvedValue(done)
       renderApp()
       await screen.findByText('你能做什么？')
-      expect(screen.queryByText('我可以帮你完成日志解析与配置类操作。')).not.toBeInTheDocument()
-      await act(async () => { await vi.advanceTimersByTimeAsync(3200) })
+      const callsAfterLoad = vi.mocked(api.conversation).mock.calls.length
+      // 3s 静默阈值内不做任何保底刷新（零额外拉取）。
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(vi.mocked(api.conversation).mock.calls.length).toBe(callsAfterLoad)
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
       await waitFor(() => expect(screen.getByText('我可以帮你完成日志解析与配置类操作。')).toBeInTheDocument())
+      expect(vi.mocked(api.conversation).mock.calls.length).toBeGreaterThan(callsAfterLoad)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('surfaces a degraded notice when the fallback calibration fails', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const queued = {
+        ...detail,
+        messages: [{ id: 'm-u', actor: 'user' as const, content: '你能做什么？' }],
+        runs: [{ id: 'run-q', kind: 'user_request', status: 'queued' }],
+      }
+      vi.mocked(api.conversation).mockResolvedValueOnce(queued).mockRejectedValue(new Error('boom'))
+      renderApp()
+      await screen.findByText('你能做什么？')
+      await act(async () => { await vi.advanceTimersByTimeAsync(3400) })
+      await waitFor(() => expect(screen.getByText('实时更新暂不可用，可刷新恢复。')).toBeInTheDocument())
     } finally {
       vi.useRealTimers()
     }

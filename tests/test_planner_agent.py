@@ -560,6 +560,9 @@ def test无显式短语时守卫不干预裸log_parse():
         "对上传的日志做日志类型提取，然后进行标准字段映射",
         "对这份日志做日志类型分类",
         "用这份日志做日志类型提取",
+        "用这份日志做日志类型分类",
+        "把这份日志做日志类型提取",
+        "帮我做日志类型分类",
     ):
         decision = asyncio.run(planner.plan(
             user_text=user_text,
@@ -569,6 +572,25 @@ def test无显式短语时守卫不干预裸log_parse():
 
         assert decision.decision == "execute", f"误拦截了非显式指定指令: {user_text}"
         assert decision.steps[0].type == "log_parse"
+
+
+def test按字段做日志类型分类是显式短语计划缺字段时澄清():
+    """规范例「按A做日志类型分类」属于显式字段点名，计划缺 feature_field 时必须追问。"""
+    from agent.core.planner import PlannerService
+
+    planner = PlannerService(runner=_bare_log_parse_runner)
+    for user_text in (
+        "按 category 做日志类型分类",
+        "把 category 做日志类型",
+    ):
+        decision = asyncio.run(planner.plan(
+            user_text=user_text,
+            conversation_history=[],
+            session_facts=SessionFacts(has_logs=True),
+        ))
+
+        assert decision.decision == "clarification", f"漏拦了显式字段指令: {user_text}"
+        assert decision.reason_code == "explicit_feature_field_ignored"
 
 
 def test计划已携带feature_field时守卫不干预():

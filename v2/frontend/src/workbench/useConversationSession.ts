@@ -170,6 +170,8 @@ export function useConversationSession(handlers: SessionResetHandlers) {
       setRenaming(false)
       setConversation(current => (current && current.id === activeId ? { ...current, title: renamed.title } : current))
       setConversations(list => list.map(item => (item.id === activeId ? { ...item, title: renamed.title } : item)))
+      // 使在途 refreshActive 失效：其旧快照若晚于改名落地，会覆盖掉新标题（#495 Sourcery）。
+      refreshToken.current += 1
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '重命名失败。')
     }

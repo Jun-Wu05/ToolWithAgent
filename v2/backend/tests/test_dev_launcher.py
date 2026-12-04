@@ -71,3 +71,19 @@ def test_venv_python_respects_shared_v2_venv_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(dev.os, "name", "nt", raising=False)
     assert dev.venv_python(tmp_path, {"V2_VENV_DIR": str(shared)}) == shared / "Scripts/python.exe"
     assert dev.venv_python(tmp_path, {"V2_VENV_DIR": "custom/venv"}) == tmp_path / "custom/venv/Scripts/python.exe"
+
+
+def test_bootstrap_lock_serializes_and_recovers_from_stale(tmp_path):
+    first = dev.acquire_bootstrap_lock(tmp_path, timeout_seconds=0.1)
+    assert first is not None and first.exists()
+    # 持锁期间第二个启动器拿不到锁（超时返回 None），不并发写坏共享环境。
+    assert dev.acquire_bootstrap_lock(tmp_path, timeout_seconds=0.1) is None
+    dev.release_bootstrap_lock(first)
+    assert not first.exists()
+    # 进程崩溃残留的锁按 mtime 判过期，可自动回收。
+    stale = tmp_path / dev.BOOTSTRAP_LOCK
+    stale.write_text("999 0", encoding="utf-8")
+    os.utime(stale, (0, 0))
+    recovered = dev.acquire_bootstrap_lock(tmp_path, timeout_seconds=1)
+    assert recovered is not None
+    dev.release_bootstrap_lock(recovered)

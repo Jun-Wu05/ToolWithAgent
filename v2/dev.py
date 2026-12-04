@@ -53,6 +53,42 @@ def venv_python(repo: Path, env: dict[str, str] | None = None) -> Path:
     return venv_dir(repo, env) / inner
 
 
+# 同一 venv 目录（尤其 V2_VENV_DIR 共享目录）的 bootstrap 串行化：
+# 两个 worktree 同时建环境/装依赖会互相写坏解释器与包；锁文件残留按 mtime 判过期自动回收。
+BOOTSTRAP_LOCK = ".v2-dev-bootstrap.lock"
+BOOTSTRAP_LOCK_STALE_SECONDS = 600.0
+
+
+def acquire_bootstrap_lock(target: Path, *, timeout_seconds: float = 120.0) -> Path | None:
+    lock = target / BOOTSTRAP_LOCK
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        try:
+            handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(handle, f"{os.getpid()} {int(time.time())}".encode())
+            os.close(handle)
+            return lock
+        except FileExistsError:
+            try:
+                if time.time() - lock.stat().st_mtime > BOOTSTRAP_LOCK_STALE_SECONDS:
+                    lock.unlink()
+                    continue
+            except OSError:
+                pass
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(0.5)
+
+
+def release_bootstrap_lock(lock: Path | None) -> None:
+    if lock is None:
+        return
+    try:
+        lock.unlink()
+    except OSError:
+        pass
+
+
 def build_environment(repo: Path) -> dict[str, str]:
     """组装三进程共享环境；已显式设置的用户变量不覆盖。"""
     env = os.environ.copy()
@@ -95,25 +131,36 @@ def pip_marker_content(repo: Path) -> str:
 
 
 def ensure_bootstrap(repo: Path, env: dict[str, str], *, reinstall: bool = False) -> Path:
-    """幂等准备 venv、后端依赖与前端 node_modules；返回 venv python 路径。"""
+    """幂等准备 venv、后端依赖与前端 node_modules；返回 venv python 路径。
+
+    同一 venv 目录（默认 tmp/venv，可由 V2_VENV_DIR 指向共享目录）的创建与装依赖
+    全程持锁串行，避免多 worktree 并发 bootstrap 写坏共享解释器。
+    """
     target_venv = venv_dir(repo, env)
     python = venv_python(repo, env)
-    marker = python.parent / INSTALL_MARKER
-    if not python.exists():
-        print(f"[dev] 创建虚拟环境 {target_venv} …", flush=True)
-        code = run_prefixed("dev", [sys.executable, "-m", "venv", str(target_venv)],
-                            cwd=repo, env=env)
-        if code != 0 or not python.exists():
-            raise SystemExit("[dev] 虚拟环境创建失败，请检查 python -m venv。")
-    else:
-        print(f"[dev] 复用虚拟环境 {target_venv}", flush=True)
-    if reinstall or not marker.exists() or marker.read_text(encoding="utf-8") != pip_marker_content(repo):
-        print("[dev] 安装后端依赖（pip install -e v2/backend[test]）…", flush=True)
-        code = run_prefixed("dev", [str(python), "-m", "pip", "install", "-q", "-e", "v2/backend[test]"],
-                            cwd=repo, env=env)
-        if code != 0:
-            raise SystemExit("[dev] 后端依赖安装失败，可重试 python v2/dev.py --reinstall。")
-        marker.write_text(pip_marker_content(repo), encoding="utf-8")
+    target_venv.mkdir(parents=True, exist_ok=True)
+    lock = acquire_bootstrap_lock(target_venv)
+    if lock is None:
+        raise SystemExit("[dev] 同一虚拟环境正被其他启动器准备中（等待超时），请稍后重试。")
+    try:
+        marker = python.parent / INSTALL_MARKER
+        if not python.exists():
+            print(f"[dev] 创建虚拟环境 {target_venv} …", flush=True)
+            code = run_prefixed("dev", [sys.executable, "-m", "venv", str(target_venv)],
+                                cwd=repo, env=env)
+            if code != 0 or not python.exists():
+                raise SystemExit("[dev] 虚拟环境创建失败，请检查 python -m venv。")
+        else:
+            print(f"[dev] 复用虚拟环境 {target_venv}", flush=True)
+        if reinstall or not marker.exists() or marker.read_text(encoding="utf-8") != pip_marker_content(repo):
+            print("[dev] 安装后端依赖（pip install -e v2/backend[test]）…", flush=True)
+            code = run_prefixed("dev", [str(python), "-m", "pip", "install", "-q", "-e", "v2/backend[test]"],
+                                cwd=repo, env=env)
+            if code != 0:
+                raise SystemExit("[dev] 后端依赖安装失败，可重试 python v2/dev.py --reinstall。")
+            marker.write_text(pip_marker_content(repo), encoding="utf-8")
+    finally:
+        release_bootstrap_lock(lock)
     if not (repo / "v2" / "frontend" / "node_modules").exists():
         npm = shutil.which("npm")
         if npm is None:

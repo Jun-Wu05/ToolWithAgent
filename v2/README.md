@@ -14,6 +14,8 @@ python v2/dev.py
 
 启动器自动完成：首次幂等 bootstrap（创建 `tmp/venv`、`pip install -e v2/backend[test]`、前端 `npm install`，依赖声明变化时自动重装）→ 预检 8100/5173 端口占用 → 统一设置 `V2_DATA_DIR`/`V2_MODE`/`V2_WORKER_CONCURRENCY` 与 `PYTHONPATH` → 先起 API 并等待 `/health/live` 就绪（首次启动在此执行 Alembic migration）→ 再起 Worker 与前端（`--strictPort` 防端口漂移破坏 CORS 契约）。三个进程的日志加 `[api]`/`[worker]`/`[web]` 前缀合并输出到当前终端；Ctrl+C 或任一进程意外退出时终止全部进程树。依赖变更后强制重装用 `python v2/dev.py --reinstall`。
 
+可选环境变量 `V2_VENV_DIR` 把虚拟环境指向共享目录（绝对路径或相对 worktree 的路径），跨 worktree 复用免重建，例如 `$env:V2_VENV_DIR = 'D:\v2-shared-venv'`。该目录必须专用于 V2（勿与 Chainlit 等其他环境混用，V2 依赖与其隔离）；多个 worktree 同时 bootstrap 同一目录时会通过锁文件串行排队。未设置时行为不变（默认 `tmp/venv`）。
+
 ### 手动启动（PowerShell，备选）
 
 以下命令均从本 worktree 根目录执行：
