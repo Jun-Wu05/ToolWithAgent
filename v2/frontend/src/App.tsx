@@ -85,8 +85,11 @@ export function App() {
     },
   })
 
+  const hasActiveRun = !!session.conversation?.runs.some(run => RUNNING_STATUS.has(run.status))
+
   const stream = useConversationStream({
     activeId: session.activeId,
+    hasActiveRun,
     viewToken: session.viewToken,
     refreshActive: session.refreshActive,
     setConversation: session.setConversation,
@@ -535,10 +538,10 @@ export function App() {
               <div className="workbench-pane conversation-pane" hidden={workspaceTab !== 'conversation'}>
                 {session.loading ? (
                   <div className="empty-state"><h2>正在加载工作台…</h2></div>
-                ) : !conversation ? (
+                ) : (!conversation || (conversation.messages.length === 0 && conversation.files.length === 0 && conversation.runs.length === 0 && !conversation.session_facts_error && liveDrafts.length === 0)) ? (
                   <div className="empty-state">
                     <h2>从一句话或一个文件开始</h2>
-                    <p>示例场景点击即发送；标了「示例数据」的场景会自动载入内置示例（日志 .log / 映射附件 .xlsx），无需准备文件。</p>
+                    <p>上传日志文件或直接输入问题；不清楚从哪开始时，点击下方卡片即可发送。</p>
                     <button className="button-primary" onClick={() => upload.fileInput.current?.click()}>上传文件</button>
                     <div className="empty-templates">
                       {SCENE_TEMPLATES.map(template => (

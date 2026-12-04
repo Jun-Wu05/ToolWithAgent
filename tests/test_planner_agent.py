@@ -555,14 +555,20 @@ def test无显式短语时守卫不干预裸log_parse():
     from agent.core.planner import PlannerService
 
     planner = PlannerService(runner=_bare_log_parse_runner)
-    decision = asyncio.run(planner.plan(
-        user_text="日志类型提取",
-        conversation_history=[],
-        session_facts=SessionFacts(has_logs=True),
-    ))
+    for user_text in (
+        "日志类型提取",
+        "对上传的日志做日志类型提取，然后进行标准字段映射",
+        "对这份日志做日志类型分类",
+        "用这份日志做日志类型提取",
+    ):
+        decision = asyncio.run(planner.plan(
+            user_text=user_text,
+            conversation_history=[],
+            session_facts=SessionFacts(has_logs=True),
+        ))
 
-    assert decision.decision == "execute"
-    assert decision.steps[0].type == "log_parse"
+        assert decision.decision == "execute", f"误拦截了非显式指定指令: {user_text}"
+        assert decision.steps[0].type == "log_parse"
 
 
 def test计划已携带feature_field时守卫不干预():

@@ -5,6 +5,8 @@
     python v2/dev.py            # 幂等 bootstrap 后拉起三进程，Ctrl+C 一键全停
     python v2/dev.py --reinstall  # 强制重跑 pip install（依赖变更后）
 
+可选环境变量 ``V2_VENV_DIR`` 可指向跨 worktree 共享的虚拟环境目录，避免每次新开 worktree 重复建 venv。
+
 仅使用标准库。环境契约与 v2/README.md 手动三终端方式一致：
 V2_DATA_DIR/V2_MODE/V2_WORKER_CONCURRENCY + PYTHONPATH=<repo>;<repo>/v2/backend
 （后端进程顶层 import 仓库根级 application/agent/contracts，pip install -e 只装 toolwithagent_v2）。
@@ -37,9 +39,18 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
-def venv_python(repo: Path) -> Path:
+def venv_dir(repo: Path, env: dict[str, str] | None = None) -> Path:
+    source = os.environ if env is None else env
+    configured = source.get("V2_VENV_DIR", "").strip()
+    if configured:
+        candidate = Path(configured).expanduser()
+        return candidate if candidate.is_absolute() else (repo / candidate)
+    return repo / "tmp" / "venv"
+
+
+def venv_python(repo: Path, env: dict[str, str] | None = None) -> Path:
     inner = "Scripts/python.exe" if os.name == "nt" else "bin/python"
-    return repo / "tmp" / "venv" / inner
+    return venv_dir(repo, env) / inner
 
 
 def build_environment(repo: Path) -> dict[str, str]:
@@ -85,14 +96,17 @@ def pip_marker_content(repo: Path) -> str:
 
 def ensure_bootstrap(repo: Path, env: dict[str, str], *, reinstall: bool = False) -> Path:
     """幂等准备 venv、后端依赖与前端 node_modules；返回 venv python 路径。"""
-    python = venv_python(repo)
+    target_venv = venv_dir(repo, env)
+    python = venv_python(repo, env)
     marker = python.parent / INSTALL_MARKER
     if not python.exists():
-        print("[dev] 创建虚拟环境 tmp/venv …", flush=True)
-        code = run_prefixed("dev", [sys.executable, "-m", "venv", str(repo / "tmp" / "venv")],
+        print(f"[dev] 创建虚拟环境 {target_venv} …", flush=True)
+        code = run_prefixed("dev", [sys.executable, "-m", "venv", str(target_venv)],
                             cwd=repo, env=env)
         if code != 0 or not python.exists():
             raise SystemExit("[dev] 虚拟环境创建失败，请检查 python -m venv。")
+    else:
+        print(f"[dev] 复用虚拟环境 {target_venv}", flush=True)
     if reinstall or not marker.exists() or marker.read_text(encoding="utf-8") != pip_marker_content(repo):
         print("[dev] 安装后端依赖（pip install -e v2/backend[test]）…", flush=True)
         code = run_prefixed("dev", [str(python), "-m", "pip", "install", "-q", "-e", "v2/backend[test]"],

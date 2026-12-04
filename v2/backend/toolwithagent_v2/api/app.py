@@ -641,12 +641,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         async def stream():
             cursor = after
+            opened = False
+            idle_ticks = 0
             while not await request.is_disconnected():
                 batch = store.events(user_id, conversation_id, cursor)
-                for event in batch:
-                    cursor = event["sequence"]
-                    data = {k: v for k, v in event.items() if k != "payload_json"}
-                    yield f"id: {cursor}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                if batch:
+                    opened = True
+                    idle_ticks = 0
+                    for event in batch:
+                        cursor = event["sequence"]
+                        data = {k: v for k, v in event.items() if k != "payload_json"}
+                        yield f"id: {cursor}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+                elif not opened:
+                    # 无待回放事件时立即刷出注释首帧，避免 StreamingResponse 不吐响应头导致代理/浏览器连接挂死。
+                    opened = True
+                    yield ": connected\n\n"
+                else:
+                    idle_ticks += 1
+                    if idle_ticks >= 50:
+                        idle_ticks = 0
+                        yield ": keepalive\n\n"
                 await asyncio.sleep(0.3)
 
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

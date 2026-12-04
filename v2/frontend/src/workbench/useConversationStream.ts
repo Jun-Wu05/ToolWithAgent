@@ -5,10 +5,13 @@ import type { LiveProgressEvent } from './types'
 
 type UseConversationStreamParams = {
   activeId: string | null
+  hasActiveRun?: boolean
   viewToken: MutableRefObject<number>
   refreshActive: (id: string) => Promise<Conversation | undefined>
   setConversation: Dispatch<SetStateAction<Conversation | null>>
 }
+
+const ACTIVE_RUN_STALL_MS = 3000
 
 const CALIBRATE_EVENTS = new Set([
   'run_queued',
@@ -22,6 +25,7 @@ const CALIBRATE_EVENTS = new Set([
 
 export function useConversationStream({
   activeId,
+  hasActiveRun = false,
   viewToken,
   refreshActive,
   setConversation,
@@ -30,11 +34,13 @@ export function useConversationStream({
   const [liveEvents, setLiveEvents] = useState<Record<string, LiveProgressEvent[]>>({})
   const [connectionNotice, setConnectionNotice] = useState<ConnectionNotice | null>(null)
   const eventSequence = useRef(0)
+  const lastEventAt = useRef(0)
 
   const resetStreamState = useCallback(() => {
     setLatestProgress(null)
     setLiveEvents({})
     setConnectionNotice(null)
+    lastEventAt.current = 0
   }, [])
 
   const refreshConnection = useCallback(() => {
@@ -78,6 +84,7 @@ export function useConversationStream({
         if (live && version === viewToken.current) setConnectionNotice(null)
       }
       source.onmessage = event => {
+        lastEventAt.current = Date.now()
         if (live && version === viewToken.current) setConnectionNotice(current => current ? null : current)
         try {
           const record = JSON.parse(event.data) as {
@@ -153,6 +160,19 @@ export function useConversationStream({
       if (timer) clearTimeout(timer)
     }
   }, [activeId, refreshActive, setConversation, viewToken])
+
+  // 活跃 Run 静默保底校准：SSE 正常持续推事件时（距上次事件 < 3s）零额外拉取，
+  // 仅当代理挂起或静默丢帧导致活跃 Run 停滞时自动拉取最新状态，避免界面永久停在「排队中」。
+  useEffect(() => {
+    if (!activeId || !hasActiveRun) return
+    const version = viewToken.current
+    const poll = setInterval(() => {
+      if (version !== viewToken.current) return
+      if (Date.now() - lastEventAt.current < ACTIVE_RUN_STALL_MS) return
+      void refreshActive(activeId).catch(() => {})
+    }, ACTIVE_RUN_STALL_MS)
+    return () => clearInterval(poll)
+  }, [activeId, hasActiveRun, refreshActive, viewToken])
 
   return {
     latestProgress,

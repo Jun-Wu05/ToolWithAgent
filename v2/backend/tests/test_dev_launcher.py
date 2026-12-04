@@ -59,7 +59,15 @@ def test_pip_marker_tracks_pyproject_digest(tmp_path):
 
 
 def test_venv_python_follows_platform_layout(tmp_path, monkeypatch):
+    monkeypatch.delenv("V2_VENV_DIR", raising=False)
     monkeypatch.setattr(dev.os, "name", "nt", raising=False)
     assert dev.venv_python(tmp_path).as_posix().endswith("tmp/venv/Scripts/python.exe")
     monkeypatch.setattr(dev.os, "name", "posix", raising=False)
     assert dev.venv_python(tmp_path).as_posix().endswith("tmp/venv/bin/python")
+
+
+def test_venv_python_respects_shared_v2_venv_dir(tmp_path, monkeypatch):
+    shared = tmp_path / "shared-venv"
+    monkeypatch.setattr(dev.os, "name", "nt", raising=False)
+    assert dev.venv_python(tmp_path, {"V2_VENV_DIR": str(shared)}) == shared / "Scripts/python.exe"
+    assert dev.venv_python(tmp_path, {"V2_VENV_DIR": "custom/venv"}) == tmp_path / "custom/venv/Scripts/python.exe"
