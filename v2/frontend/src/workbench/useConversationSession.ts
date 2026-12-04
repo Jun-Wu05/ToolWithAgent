@@ -28,6 +28,9 @@ export function useConversationSession(handlers: SessionResetHandlers) {
   const activeViewId = useRef<string | null>(null)
   const viewToken = useRef(0)
   const refreshToken = useRef(0)
+  // #496 C7：「最新成功落地」序号——只拦比已落地快照更旧的响应，不再因新请求在途（甚至可能失败）而白丢已成功的刷新。
+  const appliedToken = useRef(0)
+  const appliedListToken = useRef(0)
 
   const isCurrent = useCallback(
     (version: number, id?: string) => version === viewToken.current && (!id || id === activeViewId.current),
@@ -46,11 +49,19 @@ export function useConversationSession(handlers: SessionResetHandlers) {
     const version = viewToken.current
     const request = ++refreshToken.current
     const detail = await api.conversation(id)
-    if (version !== viewToken.current || request !== refreshToken.current || id !== activeViewId.current) return undefined
+    if (version !== viewToken.current || id !== activeViewId.current || request <= appliedToken.current) return undefined
+    appliedToken.current = request
     setConversation(detail)
     handlersRef.current.onDetailRefreshed(detail)
-    const latest = await api.conversations()
-    if (version === viewToken.current && request === refreshToken.current) setConversations(latest.items)
+    try {
+      const latest = await api.conversations()
+      if (version === viewToken.current && request > appliedListToken.current) {
+        appliedListToken.current = request
+        setConversations(latest.items)
+      }
+    } catch {
+      // #496 C6：列表刷新失败降级为非致命——明细已成功落地，不把整次校准判定为链路降级。
+    }
     return detail
   }, [])
 
@@ -170,8 +181,10 @@ export function useConversationSession(handlers: SessionResetHandlers) {
       setRenaming(false)
       setConversation(current => (current && current.id === activeId ? { ...current, title: renamed.title } : current))
       setConversations(list => list.map(item => (item.id === activeId ? { ...item, title: renamed.title } : item)))
-      // 使在途 refreshActive 失效：其旧快照若晚于改名落地，会覆盖掉新标题（#495 Sourcery）。
-      refreshToken.current += 1
+      // 使在途 refreshActive 失效：其旧快照若晚于改名落地，会覆盖掉新标题（#495 Sourcery / #496 C7）。
+      const barrier = ++refreshToken.current
+      appliedToken.current = barrier
+      appliedListToken.current = barrier
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : '重命名失败。')
     }
@@ -193,6 +206,7 @@ export function useConversationSession(handlers: SessionResetHandlers) {
     activeId,
     conversation,
     setConversation,
+    setConversations,
     theme,
     toggleTheme,
     navOpen,

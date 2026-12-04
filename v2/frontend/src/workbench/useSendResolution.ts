@@ -212,8 +212,15 @@ export function useSendResolution({
       } else if (code === 'field_preview_resolution_required') {
         const detail = await refreshActive(id)
         if (!isCurrent(version, id)) return
-        const pending = detail?.field_changes?.find(item => ['ready', 'applying'].includes(item.status))
-        if (pending) setFieldChangesId(pending.run_id)
+        const locate = (source: Conversation | null) => source?.field_changes?.find(item => ['ready', 'applying'].includes(item.status))
+        let pending = locate(detail ?? null)
+        if (!pending) {
+          // #496 C8：拦截刷新被更快刷新取代时 detail 为空——回退读当前会话态再定位，「查看变更」入口不丢失。
+          pending = await new Promise(resolve => {
+            setConversation(current => { resolve(locate(current)); return current })
+          })
+        }
+        if (pending && isCurrent(version, id)) setFieldChangesId(pending.run_id)
         setFieldChangeBlock('请先查看字段变更，应用或取消后再发送。')
       } else if (code === 'confirmation_resolution_required') {
         const detail = await api.conversation(id)

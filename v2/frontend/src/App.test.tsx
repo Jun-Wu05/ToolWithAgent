@@ -1113,14 +1113,84 @@ describe('notification hierarchy and inline feedback (#477)', () => {
       expect(within(timeline).getByText('实时连接中断，正在重连…')).toBeInTheDocument()
       await act(async () => { reconnected.onopen?.() })
       expect(within(timeline).queryByText('实时连接中断，正在重连…')).not.toBeInTheDocument()
-      // 再次断连后，即使后端无新事件未立刻 flush onopen，只要校准刷新成功且新连接未 CLOSED 也静默清除。
+      // 再次断连后，探针刷新即使成功，CONNECTING 也不视为恢复（#496 C4）——提示保持到新连接真正 OPEN。
       await act(async () => { reconnected.onerror?.() })
       expect(within(timeline).getByText('实时连接中断，正在重连…')).toBeInTheDocument()
-      await act(async () => { vi.advanceTimersByTime(2500); await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
+      await act(async () => {
+        vi.advanceTimersByTime(2500)
+        FakeEventSource.instances.at(-1)!.readyState = FakeEventSource.OPEN
+        await Promise.resolve(); await Promise.resolve(); await Promise.resolve()
+      })
       expect(within(timeline).queryByText('实时连接中断，正在重连…')).not.toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('does not mark the stream degraded when only the conversation list refresh fails (#496 C6)', async () => {
+    vi.mocked(api.conversations)
+      .mockResolvedValueOnce({ items: [summary] })
+      .mockRejectedValue(new Error('list down'))
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, messages: [{ id: 'm1', actor: 'assistant', content: '准备就绪' }] })
+    renderApp()
+    await screen.findByText('准备就绪')
+    const source = FakeEventSource.instances.at(-1)!
+    await act(async () => {
+      source.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 2, event_type: 'run_succeeded', resource_id: 'r1' }) }))
+    })
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBeGreaterThanOrEqual(2))
+    const timeline = document.querySelector('.timeline') as HTMLElement
+    // 明细刷新成功，仅侧栏列表 GET 失败不标 degraded。
+    expect(within(timeline).queryByText(/实时更新暂不可用/)).not.toBeInTheDocument()
+  })
+
+  it('lands an earlier successful refresh when a superseding refresh fails (#496 C7)', async () => {
+    const queued = { ...detail, runs: [{ id: 'run-1', status: 'queued' }] }
+    const running = { ...detail, runs: [{ id: 'run-1', status: 'running' }] }
+    let resolveFirst: (value: typeof running) => void = () => {}
+    let rejectSecond: (reason: Error) => void = () => {}
+    vi.mocked(api.conversation)
+      .mockResolvedValueOnce(queued)
+      .mockImplementationOnce(() => new Promise<typeof running>(resolve => { resolveFirst = resolve }))
+      .mockImplementationOnce(() => new Promise<typeof running>((_resolve, reject) => { rejectSecond = reject }))
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    openFirstTrace()
+    const trace = screen.getByRole('region', { name: '执行轨迹' })
+    const source = FakeEventSource.instances.at(-1)!
+    source.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 7, event_type: 'run_queued', resource_id: 'run-1' }) }))
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(2))
+    source.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 8, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(3))
+    // 较早请求先成功落地（appliedToken 推进），较新请求随后失败——已落地的较新态不白丢。
+    await act(async () => resolveFirst(running))
+    await waitFor(() => expect(trace).toHaveTextContent('运行中'))
+    await act(async () => rejectSecond(new Error('transient')))
+    expect(trace).toHaveTextContent('运行中')
+  })
+
+  it('falls back to current conversation state to open field changes when interception refresh is superseded (#496 C8)', async () => {
+    const field = { run_id: 'fc-sup', revision: 1, status: 'ready', apply_run_id: null, applied_artifact_id: null, undo_run_id: null, restored_artifact_id: null }
+    let resolveInterception: (value: typeof detail) => void = () => {}
+    vi.mocked(api.conversation)
+      .mockResolvedValueOnce(detail)
+      .mockImplementationOnce(() => new Promise<typeof detail>(resolve => { resolveInterception = resolve }))
+      .mockResolvedValueOnce({ ...detail, field_changes: [field] })
+    vi.mocked(api.fieldPreview).mockResolvedValue({ ...field, task_id: 'task-fc', current: true, selected_group_ids: [], groups: [] })
+    vi.mocked(api.sendMessage).mockRejectedValueOnce(Object.assign(new Error('field preview required'), { code: 'field_preview_resolution_required' }))
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '继续处理' } })
+    fireEvent.click(screen.getByRole('button', { name: '发送' }))
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(2))
+    // 较新 SSE 校准先完成并落地含 field_changes 的最新态，使拦截触发的那次 refreshActive 返回 undefined。
+    const source = FakeEventSource.instances.at(-1)!
+    await act(async () => {
+      source.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 9, event_type: 'run_succeeded', resource_id: 'fc-sup' }) }))
+    })
+    await waitFor(() => expect(vi.mocked(api.conversation).mock.calls.length).toBe(3))
+    await act(async () => resolveInterception(detail))
+    expect(await screen.findByRole('region', { name: '字段变更预览' })).toBeInTheDocument()
   })
 
   it('shows inline refresh recovery inside the timeline when SSE lifecycle calibration fails', async () => {
