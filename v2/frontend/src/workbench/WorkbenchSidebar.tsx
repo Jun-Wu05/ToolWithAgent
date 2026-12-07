@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import type { ConversationSummary, Identity } from '../api'
 import { BrandMark, Icon, StatusText } from '../VisualPrimitives'
+import { ConfirmDialog } from '../ConfirmDialog'
 import type { WorkspaceTab } from '../WorkspaceViews'
 import { readableTime } from './types'
+
+type DeleteOutcome = 'deleted' | 'active_run' | 'failed'
 
 type WorkbenchSidebarProps = {
   navOpen: boolean
@@ -16,8 +20,12 @@ type WorkbenchSidebarProps = {
   activeId: string | null
   onCreateConversation: () => void
   onSelectConversation: (id: string) => void
+  onDeleteConversation: (id: string) => Promise<DeleteOutcome>
   onSwitchIdentity: (userId: string) => void
 }
+
+// #498 就近反馈：409 只标记在对应行下方，不进全局错误条；换一行删除或重开确认即清除。
+const DELETE_ACTIVE_RUN_NOTICE = '该会话有正在执行的任务，请先停止或等待完成再删除。'
 
 export function WorkbenchSidebar({
   navOpen,
@@ -32,8 +40,13 @@ export function WorkbenchSidebar({
   activeId,
   onCreateConversation,
   onSelectConversation,
+  onDeleteConversation,
   onSwitchIdentity,
 }: WorkbenchSidebarProps) {
+  const [pendingDelete, setPendingDelete] = useState<ConversationSummary | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteNotice, setDeleteNotice] = useState<{ id: string; text: string } | null>(null)
+  const deleteTargetTitle = pendingDelete?.title || '未命名会话'
   return (
     <>
       <button className="mobile-nav-toggle" onClick={onToggleNav} aria-label="切换导航">
@@ -67,17 +80,29 @@ export function WorkbenchSidebar({
         <div className="recent-list">
           {conversations.length ? (
             conversations.map(item => (
-              <button
-                key={item.id}
-                className={'recent-item ' + (item.id === activeId ? 'active' : '')}
-                onClick={() => onSelectConversation(item.id)}
-              >
-                <span className="recent-name">{item.title || '未命名会话'}</span>
-                <span className="recent-meta">
-                  <span className="recent-time">{readableTime(item.updated_at)}</span>
-                  {item.latest_run_status && <StatusText status={item.latest_run_status} />}
-                </span>
-              </button>
+              <div key={item.id}>
+                {/* #498 行级悬停单删：容器 div 拆主选钮与删除钮（button 内不能嵌 button）。 */}
+                <div className={'recent-item ' + (item.id === activeId ? 'active' : '')}>
+                  <button className="recent-main" onClick={() => onSelectConversation(item.id)}>
+                    <span className="recent-name">{item.title || '未命名会话'}</span>
+                    <span className="recent-meta">
+                      <span className="recent-time">{readableTime(item.updated_at)}</span>
+                      {item.latest_run_status && <StatusText status={item.latest_run_status} />}
+                    </span>
+                  </button>
+                  <button
+                    className="recent-delete"
+                    aria-label={'删除会话 ' + (item.title || '未命名会话')}
+                    onClick={() => {
+                      setDeleteNotice(null)
+                      setPendingDelete(item)
+                    }}
+                  >
+                    <Icon name="trash" size={12} />
+                  </button>
+                </div>
+                {deleteNotice?.id === item.id && <p className="recent-delete-error" role="alert">{deleteNotice.text}</p>}
+              </div>
             ))
           ) : (
             <p className="sidebar-empty">新建会话开始工作</p>
@@ -105,6 +130,26 @@ export function WorkbenchSidebar({
           )}
         </div>
       </aside>
+      {pendingDelete && (
+        <ConfirmDialog
+          title="删除会话"
+          message={'将永久删除「' + deleteTargetTitle + '」及其全部消息、上传文件与历史结果，不可恢复。确认删除？'}
+          confirmLabel="删除"
+          busy={deleteBusy}
+          onConfirm={() => {
+            const target = pendingDelete
+            setDeleteBusy(true)
+            void onDeleteConversation(target.id).then(outcome => {
+              setDeleteBusy(false)
+              setPendingDelete(null)
+              if (outcome === 'active_run') setDeleteNotice({ id: target.id, text: DELETE_ACTIVE_RUN_NOTICE })
+            })
+          }}
+          onCancel={() => {
+            setPendingDelete(null)
+          }}
+        />
+      )}
     </>
   )
 }

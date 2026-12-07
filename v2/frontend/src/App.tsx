@@ -474,6 +474,7 @@ export function App() {
         activeId={activeId}
         onCreateConversation={() => void session.createConversation()}
         onSelectConversation={id => void session.selectConversation(id)}
+        onDeleteConversation={id => session.deleteConversation(id)}
         onSwitchIdentity={userId => void session.switchIdentity(userId)}
       />
 

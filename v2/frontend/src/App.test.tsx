@@ -7,7 +7,7 @@ vi.mock('./api', () => ({
   saveDownload: vi.fn(),
   api: {
     me: vi.fn(), identities: vi.fn(), selectIdentity: vi.fn(), conversations: vi.fn(), createConversation: vi.fn(), userTasks: vi.fn(), userRuns: vi.fn(),
-    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), confirmationToken: vi.fn(), confirmRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn(), enumPreview: vi.fn()
+    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), confirmationToken: vi.fn(), confirmRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), deleteConversation: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn(), enumPreview: vi.fn()
   }
 }))
 class FakeEventSource {
@@ -544,7 +544,7 @@ describe('V2 workbench', () => {
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
     FakeEventSource.instances.at(-1)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ sequence: 6, event_type: 'run_succeeded', resource_id: 'run-1' }) }))
-    fireEvent.click(screen.getByRole('button', { name: /第二会话/ }))
+    fireEvent.click(screen.getByText('第二会话', { selector: '.recent-name' }).closest('button')!)
     await screen.findByRole('heading', { name: '第二会话' })
     await act(async () => resolveOld({ ...detail, title: '旧会话秘密' }))
     expect(screen.getByRole('heading', { name: '第二会话' })).toBeInTheDocument()
@@ -780,7 +780,7 @@ describe('mapping integration boundaries', () => {
     vi.mocked(api.mappingView).mockImplementation(() => new Promise(resolve => { resolveOld = resolve }))
     renderApp()
     fireEvent.click(await screen.findByRole('button', { name: '查看完整结果' }))
-    fireEvent.click(screen.getByRole('button', { name: /第二会话/ }))
+    fireEvent.click(screen.getByText('第二会话', { selector: '.recent-name' }).closest('button')!)
     await screen.findByRole('heading', { name: '第二会话' })
     await act(async () => resolveOld({ artifact_id: 'map-1', sub_rules: [], sub_rule_id: '', items: [], total: 0, page: 1, page_size: 50, sample_line_reference: 'log_entry' }))
     expect(screen.queryByLabelText('字段映射结果')).not.toBeInTheDocument()
@@ -817,7 +817,7 @@ describe('mapping integration boundaries', () => {
     vi.mocked(api.mappingDownload).mockImplementation(() => new Promise(resolve => { resolveOld = resolve }))
     renderApp()
     fireEvent.click(await screen.findByRole('button', { name: '下载配置' }))
-    fireEvent.click(screen.getByRole('button', { name: /第二会话/ }))
+    fireEvent.click(screen.getByText('第二会话', { selector: '.recent-name' }).closest('button')!)
     await screen.findByRole('heading', { name: '第二会话' })
     await act(async () => resolveOld({ name: 'old_Base64.txt', blob: new Blob(['secret']) }))
     expect(saveDownload).not.toHaveBeenCalled()
@@ -861,7 +861,7 @@ describe('mapping view identity fence', () => {
     fireEvent.click(await screen.findByRole('button', { name: '标准字段映射' }))
     fillSource()
     fireEvent.click(screen.getByRole('button', { name: '开始映射' }))
-    fireEvent.click(screen.getByRole('button', { name: /第二会话/ }))
+    fireEvent.click(screen.getByText('第二会话', { selector: '.recent-name' }).closest('button')!)
     await screen.findByRole('heading', { name: '第二会话' })
     await act(async () => rejectOld(new Error('旧会话错误')))
     expect(screen.queryByText('旧会话错误')).not.toBeInTheDocument()
@@ -950,7 +950,7 @@ it('keeps the conversation uncluttered and preserves unsent text when changing c
   expect(screen.queryByText('任务信息', {selector: 'summary'})).not.toBeInTheDocument()
   expect(screen.queryByText('历史独立操作')).not.toBeInTheDocument()
   expect(screen.getByRole('textbox', {name: '消息内容'})).toHaveValue('保留草稿')
-  fireEvent.click(screen.getByRole('button', {name: /另一个会话/}))
+  fireEvent.click(screen.getByText('另一个会话', {selector: '.recent-name'}).closest('button')!)
   await screen.findByRole('heading', {name: '另一个会话'})
   expect(screen.queryByRole('button', {name: '任务上下文'})).not.toBeInTheDocument()
 })
@@ -980,7 +980,7 @@ it('closes Run diagnostics when switching to another conversation', async () => 
   const trace = openFirstTrace()
   fireEvent.click(await within(trace).findByRole('button', { name: '查看详细日志与模型调用' }))
   await waitFor(() => expect(api.userDiagnosticRun).toHaveBeenCalledWith('run-a'))
-  fireEvent.click(screen.getByRole('button', { name: /另一个会话/ }))
+  fireEvent.click(screen.getByText('另一个会话', { selector: '.recent-name' }).closest('button')!)
   await screen.findByRole('heading', { name: other.title })
   fireEvent.click(screen.getByRole('tab', { name: '轨迹' }))
   const secondTrace = await screen.findByRole('region', { name: '执行轨迹' })
@@ -1307,6 +1307,64 @@ describe('unified send interception chain (#478)', () => {
     const reopen = within(document.querySelector('.composer-send-block') as HTMLElement).getByRole('button', { name: '打开字段编辑' })
     fireEvent.click(reopen)
     expect(screen.getByRole('complementary', { name: '资源工作区' })).toBeVisible()
+  })
+})
+
+describe('sidebar conversation deletion (#498)', () => {
+  it('deletes a conversation after confirmation and removes it from the list', async () => {
+    vi.mocked(api.conversations).mockResolvedValue({ items: [summary, { ...summary, id: 'conv-2', title: '另一个会话' }] })
+    vi.mocked(api.deleteConversation).mockResolvedValue({ id: 'conv-2', deleted: true })
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: '删除会话 另一个会话' }))
+    const dialog = screen.getByRole('dialog', { name: '删除会话' })
+    expect(dialog).toHaveTextContent('将永久删除「另一个会话」及其全部消息、上传文件与历史结果，不可恢复')
+    fireEvent.click(within(dialog).getByRole('button', { name: '删除' }))
+    await waitFor(() => expect(api.deleteConversation).toHaveBeenCalledWith('conv-2'))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '删除会话' })).not.toBeInTheDocument())
+    expect(screen.queryByText('另一个会话', { selector: '.recent-name' })).not.toBeInTheDocument()
+    expect(screen.getByText('日志任务', { selector: '.recent-name' })).toBeInTheDocument()
+  })
+
+  it('falls back to the first remaining conversation after deleting the active one', async () => {
+    vi.mocked(api.conversations).mockResolvedValue({ items: [summary, { ...summary, id: 'conv-2', title: '另一个会话' }] })
+    vi.mocked(api.conversation).mockImplementation(async id => ({
+      ...(id === 'conv-2' ? { ...summary, id: 'conv-2', title: '另一个会话' } : detail),
+      messages: [], files: [], runs: [],
+    }))
+    vi.mocked(api.deleteConversation).mockResolvedValue({ id: 'conv-1', deleted: true })
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: '删除会话 日志任务' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: '删除会话' })).getByRole('button', { name: '删除' }))
+    await waitFor(() => expect(api.conversation).toHaveBeenCalledWith('conv-2'))
+    expect(screen.queryByText('日志任务', { selector: '.recent-name' })).not.toBeInTheDocument()
+    expect(screen.getByText('另一个会话', { selector: '.recent-name' })).toHaveClass('recent-name')
+    expect(document.querySelector('.recent-item.active')).toHaveTextContent('另一个会话')
+  })
+
+  it('falls back to the empty state without auto-creating a conversation after deleting the last one', async () => {
+    vi.mocked(api.deleteConversation).mockResolvedValue({ id: 'conv-1', deleted: true })
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: '删除会话 日志任务' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: '删除会话' })).getByRole('button', { name: '删除' }))
+    await waitFor(() => expect(screen.queryByText('日志任务', { selector: '.recent-name' })).not.toBeInTheDocument())
+    expect(screen.getByText('新建会话开始工作')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '从一句话或一个文件开始' })).toBeInTheDocument()
+    expect(api.createConversation).not.toHaveBeenCalled()
+  })
+
+  it('shows the active-run notice next to the row on 409 and keeps the conversation listed', async () => {
+    renderApp()
+    fireEvent.click(await screen.findByRole('button', { name: '删除会话 日志任务' }))
+    vi.mocked(api.deleteConversation).mockImplementation(async () => {
+      const error = new Error('该会话有正在执行的任务，请先停止或等待完成再删除。') as Error & { code?: string }
+      error.code = 'conversation_active_run'
+      throw error
+    })
+    fireEvent.click(within(screen.getByRole('dialog', { name: '删除会话' })).getByRole('button', { name: '删除' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('该会话有正在执行的任务，请先停止或等待完成再删除')
+    expect(screen.queryByRole('dialog', { name: '删除会话' })).not.toBeInTheDocument()
+    expect(screen.getByText('日志任务', { selector: '.recent-name' })).toBeInTheDocument()
+    expect(document.querySelector('.feedback.error')).toBeNull()
   })
 })
 

@@ -87,19 +87,41 @@
 .recent-title { font-size: 12px; color: var(--muted-foreground); padding: 24px 10px 8px; font-weight: 600; }
 .recent-list { min-height: 0; overflow: auto; flex: 1; }
 .recent-item {
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+.recent-item:hover,
+.recent-item.active { background: var(--tint-primary); }
+.recent-main {
   border: 0;
   background: transparent;
   color: var(--foreground);
   padding: 8px 10px;
   text-align: left;
-  border-radius: var(--radius-md);
   display: flex;
   gap: 5px;
   flex-direction: column;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
-.recent-item:hover,
-.recent-item.active { background: var(--tint-primary); }
+/* #498 行级悬停单删：删除钮默认隐藏，悬停/键盘聚焦（focus-within）浮现；窄屏覆盖态常驻（触屏无 hover）。 */
+.recent-delete {
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  padding: 0 8px 0 2px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .12s;
+}
+.recent-item:hover .recent-delete,
+.recent-item:focus-within .recent-delete { opacity: 1; }
+.recent-delete:hover { color: var(--danger); }
+.recent-delete-error { font-size: 12px; color: var(--danger); padding: 2px 10px 4px; }
 .recent-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .recent-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .recent-time,
@@ -306,6 +328,7 @@
 @media (max-width: 750px) {
   .sidebar { width: 224px; position: fixed; z-index: 4; transform: translateX(-100%); transition: transform .2s; }
   .sidebar-open { transform: translateX(0); }
+  .sidebar-open .recent-delete { opacity: 1; }
   .mobile-nav-toggle {
     display: grid;
     place-items: center;

@@ -12,6 +12,7 @@ export type IconName =
   | 'alert'
   | 'sun'
   | 'moon'
+  | 'trash'
 
 export const ICON_NAMES: readonly IconName[] = [
   'menu',
@@ -25,6 +26,7 @@ export const ICON_NAMES: readonly IconName[] = [
   'alert',
   'sun',
   'moon',
+  'trash',
 ] as const
 
 /** 自绘内联 SVG 图标集（#479 W9）：不引第三方图标库，全部 16×16 栅格对齐、继承 currentColor，适配明暗主题。 */
@@ -72,6 +74,8 @@ export function Icon({ name, size = 14, className = '' }: { name: IconName; size
       return <svg {...common}><circle cx="8" cy="8" r="2.8" /><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M12.4 3.6l-1 1M4.6 11.4l-1 1" /></svg>
     case 'moon':
       return <svg {...common}><path d="M12.6 9.8A5.2 5.2 0 0 1 6.2 3.4a5.4 5.4 0 1 0 6.4 6.4Z" /></svg>
+    case 'trash':
+      return <svg {...common}><path d="M3 4.5h10" /><path d="M6.5 2.5h3" /><path d="M4.5 4.5l.6 8a1.5 1.5 0 0 0 1.5 1.4h2.8a1.5 1.5 0 0 0 1.5-1.4l.6-8" /><path d="M6.5 7v4.5M9.5 7v4.5" /></svg>
   }
 }
 
