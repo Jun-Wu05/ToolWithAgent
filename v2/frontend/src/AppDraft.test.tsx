@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { api, type MappingDraft, type Conversation, type Run } from './api'
-vi.mock('./api', () => ({ saveDownload: vi.fn(), api: Object.fromEntries(['me','identities','selectIdentity','conversations','createConversation','conversation','sendMessage','uploadFile','logParse','submitLogKnowledge','retryRun','cancelToken','cancelRun','run','eventsUrl','fieldMapping','mappingView','mappingDownload','createMappingDraft','mappingDraft','standardFields','saveMapping','confirmMapping','mappingCandidates','applyMappingDraft','discardMappingDraft'].map(name => [name, vi.fn()])) }))
+vi.mock('./api', () => ({ saveDownload: vi.fn(), api: Object.fromEntries(['me','identities','selectIdentity','conversations','createConversation','conversation','sendMessage','uploadFile','logParse','submitLogKnowledge','retryRun','cancelToken','cancelRun','run','eventsUrl','fieldMapping','mappingView','mappingDownload','createMappingDraft','mappingDraft','standardFields','saveMapping','confirmMapping','mappingCandidates','applyMappingDraft','discardMappingDraft','deleteConversation'].map(name => [name, vi.fn()])) }))
 class FakeEventSource { onmessage = null; onerror = null; close() {} }
 const summary = { id: 'conv-1', title: '当前会话', created_at: '', updated_at: '' }
 const artifact = { id: 'map-1', run_id: 'r1', file_id: 'f1', result_message_id: 'result-1', kind: 'field_mapping' as const, status: 'published', current: true, summary: { rule_count: 1, field_count: 1, matched_count: 1, unmatched_count: 0, parse_error_count: 0 } }
@@ -126,7 +126,7 @@ describe('Draft before sending a message', () => {
     const pending = deferred<MappingDraft>()
     await open(); await send(); vi.mocked(api.mappingDraft).mockImplementationOnce(() => pending.promise)
     fireEvent.click(screen.getByRole('button', { name: '丢弃后发送' }))
-    if (target === 'conversation') fireEvent.click(screen.getByRole('button', { name: /另一会话/ }))
+    if (target === 'conversation') fireEvent.click(screen.getByText('另一会话', { selector: '.recent-name' }).closest('button')!)
     else {
       vi.mocked(api.me).mockResolvedValue({ id: 'u2', display_name: '用户二', role: 'user' })
       vi.mocked(api.conversations).mockResolvedValue({ items: [{ ...summary, id: 'conv-2', title: '另一会话' }] })
@@ -143,7 +143,7 @@ describe('Draft before sending a message', () => {
     const run = deferred<Run>(), draft = deferred<MappingDraft>()
     await open(); await send(); vi.mocked(api.mappingDraft).mockImplementationOnce(async () => current).mockImplementationOnce(() => draft.promise); vi.mocked(api.run).mockImplementationOnce(() => run.promise)
     fireEvent.click(screen.getByRole('button', { name: '应用后发送' })); await waitFor(() => expect(api.run).toHaveBeenCalled())
-    fireEvent.click(screen.getByRole('button', { name: /另一会话/ })); await screen.findByRole('heading', { name: '另一会话' })
+    fireEvent.click(screen.getByText('另一会话', { selector: '.recent-name' }).closest('button')!); await screen.findByRole('heading', { name: '另一会话' })
     await act(async () => { run.resolve({ id: 'apply-1', status: 'succeeded' }); draft.resolve({ ...current, status: 'applied', applied_artifact_id: 'map-2' }) })
     expect(api.sendMessage).not.toHaveBeenCalled(); expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

@@ -155,6 +155,7 @@ const messages: Record<string, string> = {
   user_inactive: '当前身份已停用，请重新选择身份。',
   unauthenticated: '当前身份已失效，请重新选择身份。',
   idempotency_key_reused: '输入参数已变化，请重新开始映射。',
+  conversation_active_run: '该会话有正在执行的任务，请先停止或等待完成再删除。',
 }
 async function responseFor(path: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(base + path, { credentials: 'include', ...init })
@@ -197,6 +198,7 @@ export const api = {
   userRuns: (status: string, page: number) => request<HistoryPage<UserRun>>('/runs?' + new URLSearchParams({ ...(status ? { status } : {}), page: String(page) })),
   createConversation: () => request<ConversationSummary>('/conversations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }),
   renameConversation: (id: string, title: string) => request<ConversationSummary>('/conversations/' + encodeURIComponent(id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }) }),
+  deleteConversation: (id: string) => request<{ id: string; deleted: boolean }>('/conversations/' + encodeURIComponent(id), { method: 'DELETE' }),
   conversation: (id: string) => request<Conversation>('/conversations/' + encodeURIComponent(id)),
   sendMessage: (id: string, content: string, key?: string) => request<Message & {task?: {id: string; status: string}; run?: Run}>('/conversations/' + encodeURIComponent(id) + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }), ...(key ? {headers: {'Content-Type': 'application/json', 'Idempotency-Key': key}} : {}) }),
   uploadFile: (id: string, file: File, role?: 'auto' | 'primary' | 'enum_mapping') => {

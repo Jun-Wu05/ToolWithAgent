@@ -2,7 +2,7 @@ import {act, cleanup, fireEvent, render, screen, waitFor, within} from '@testing
 import {afterEach, beforeEach, expect, it, vi} from 'vitest'
 import {App} from './App'
 import {api, saveDownload, type Conversation} from './api'
-vi.mock('./api', () => ({saveDownload: vi.fn(), api: Object.fromEntries(['me','identities','selectIdentity','conversations','conversation','eventsUrl','sendMessage','confirmationToken','confirmRun','run','artifactContent','mappingDownload','mappingView','mappingDraft'].map(name => [name, vi.fn()]))}))
+vi.mock('./api', () => ({saveDownload: vi.fn(), api: Object.fromEntries(['me','identities','selectIdentity','conversations','conversation','eventsUrl','sendMessage','confirmationToken','confirmRun','run','artifactContent','mappingDownload','mappingView','mappingDraft','deleteConversation'].map(name => [name, vi.fn()]))}))
 class Events {
   onmessage: ((event: MessageEvent) => void) | null = null
   onerror = null

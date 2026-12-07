@@ -39,4 +39,18 @@ describe('ConfirmDialog 统一确认弹窗', () => {
     const dialog = screen.getByRole('dialog', { name: '停用用户' })
     expect(within(dialog).getByRole('button', { name: '确认' })).toBeInTheDocument()
   })
+
+  it('disables both actions and ignores Escape while busy (#498)', () => {
+    const onConfirm = vi.fn()
+    const onCancel = vi.fn()
+    render(<ConfirmDialog title="删除会话" message="确认删除？" confirmLabel="删除" busy onConfirm={onConfirm} onCancel={onCancel} />)
+    const dialog = screen.getByRole('dialog', { name: '删除会话' })
+    const confirm = within(dialog).getByRole('button', { name: '处理中…' })
+    expect(confirm).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: '取消' })).toBeDisabled()
+    fireEvent.click(confirm)
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(onCancel).not.toHaveBeenCalled()
+  })
 })

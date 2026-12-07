@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, type Conversation, type ConversationSummary, type Identity, type MappingDraft } from '../api'
+import { api, type ApiError, type Conversation, type ConversationSummary, type Identity, type MappingDraft } from '../api'
 import { readTheme } from './types'
 
 type SessionResetHandlers = {
@@ -177,6 +177,39 @@ export function useConversationSession(handlers: SessionResetHandlers) {
     }
   }
 
+  // #498 硬删会话：成功后就地收缩列表；删的是当前会话则回落到列表第一个，空则回到空态
+  // （不自动建新会话，避免删一个凭空生一个）。409 返回 'active_run' 交给侧栏就近提示，
+  // 其余错误进全局错误条并返回 'failed'。
+  const deleteConversation = async (id: string): Promise<'deleted' | 'active_run' | 'failed'> => {
+    const version = viewToken.current
+    try {
+      await api.deleteConversation(id)
+    } catch (caught) {
+      if ((caught as ApiError)?.code === 'conversation_active_run') return 'active_run'
+      setError(caught instanceof Error ? caught.message : '删除会话失败。')
+      return 'failed'
+    }
+    if (version !== viewToken.current) return 'deleted'
+    const remaining = conversations.filter(item => item.id !== id)
+    setConversations(remaining)
+    if (activeViewId.current === id) {
+      const next = remaining[0]?.id || null
+      if (next) {
+        await selectConversation(next)
+      } else {
+        activeViewId.current = null
+        setActiveId(null)
+        setConversation(null)
+        setBusy(false)
+        setLoading(false)
+        setError('')
+        handlersRef.current.onResetSession()
+        handlersRef.current.onSelectConversationReset()
+      }
+    }
+    return 'deleted'
+  }
+
   const draftChanged = (next: MappingDraft) => {
     if (next.conversation_id !== activeViewId.current) return
     setConversation(current =>
@@ -217,6 +250,7 @@ export function useConversationSession(handlers: SessionResetHandlers) {
     ensureConversation,
     switchIdentity,
     submitRename,
+    deleteConversation,
     draftChanged,
   }
 }

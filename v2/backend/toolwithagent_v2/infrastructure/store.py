@@ -92,6 +92,90 @@ class Store:
             db.commit()
         return {"id": conversation_id, "title": title, "updated_at": timestamp}
 
+    def delete_conversation(self, owner_id, conversation_id):
+        """#498 硬删会话及全部从属行与 Blob；活跃 Run 拒绝删除（409 conversation_active_run）。
+
+        级联清单以 schema 实际引用关系核对（0001/0002/0006/0007/0008）：confirmations/
+        execution_checkpoints/model_calls/run_logs/run_events 挂 runs 或 tasks，
+        field_change_previews 外键指向 runs（必须先于 runs 删除），draft_operations 挂 drafts，
+        artifact_edges 两端挂 artifacts；幂等回执按会话域与实体域 scope 清理，
+        audit_events 清除指向会话实体的行（user 审计保留）。Blob 内容寻址且跨会话去重，
+        故提交后按引用对账，仅删除已无任何行引用的文件。
+        """
+        with connect(self.path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            self.owns(db, conversation_id, owner_id)
+            active = db.execute(
+                "SELECT 1 FROM runs r JOIN tasks t ON t.id=r.task_id WHERE t.conversation_id=? "
+                "AND r.status IN ('queued','running','waiting_confirmation','cancelling') LIMIT 1",
+                (conversation_id,),
+            ).fetchone()
+            if active is not None:
+                raise ValueError("conversation_active_run")
+            blob_keys = [row["storage_key"] for row in db.execute("SELECT storage_key FROM files WHERE conversation_id=?", (conversation_id,))]
+            blob_keys += [row["storage_key"] for row in db.execute("SELECT storage_key FROM artifacts WHERE conversation_id=? AND storage_key IS NOT NULL", (conversation_id,))]
+            runs_of = "SELECT r.id FROM runs r JOIN tasks t ON t.id=r.task_id WHERE t.conversation_id=?"
+            db.execute(
+                "DELETE FROM idempotency_receipts WHERE operation_scope IN (?,?,?,?)",
+                ("message:" + conversation_id, "upload:" + conversation_id,
+                 "field-mapping:" + conversation_id, "operation:" + conversation_id),
+            )
+            db.execute(
+                "DELETE FROM idempotency_receipts WHERE operation_scope IN ("
+                "SELECT 'retry:'||r.id FROM runs r JOIN tasks t ON t.id=r.task_id WHERE t.conversation_id=? "
+                "UNION SELECT 'confirmation:'||r.id FROM runs r JOIN tasks t ON t.id=r.task_id WHERE t.conversation_id=? "
+                "UNION SELECT 'field-selection:'||r.id FROM runs r JOIN tasks t ON t.id=r.task_id WHERE t.conversation_id=? "
+                "UNION SELECT 'field-cancel:'||r.id FROM runs r JOIN tasks t ON t.id=r.task_id WHERE t.conversation_id=? "
+                "UNION SELECT 'field-apply:'||r.id FROM runs r JOIN tasks t ON t.id=r.task_id WHERE t.conversation_id=? "
+                "UNION SELECT 'field-confirmation:'||t.id FROM tasks t WHERE t.conversation_id=? "
+                "UNION SELECT 'mapping-replacement:'||d.id FROM drafts d WHERE d.conversation_id=? "
+                "UNION SELECT 'mapping-apply:'||d.id FROM drafts d WHERE d.conversation_id=? "
+                "UNION SELECT 'field-undo:'||a.id FROM artifacts a WHERE a.conversation_id=?)",
+                (conversation_id,) * 9,
+            )
+            db.execute(
+                "DELETE FROM audit_events WHERE "
+                "(target_type='conversation' AND target_id=?) OR "
+                "(target_type IN ('message','file','task','run','draft') AND target_id IN ("
+                "SELECT id FROM messages WHERE conversation_id=? "
+                "UNION SELECT id FROM files WHERE conversation_id=? "
+                "UNION SELECT id FROM tasks WHERE conversation_id=? "
+                "UNION " + runs_of + " "
+                "UNION SELECT id FROM drafts WHERE conversation_id=?)) OR "
+                "(target_type='artifact' AND target_id IN (SELECT id FROM artifacts WHERE conversation_id=?))",
+                (conversation_id,) * 7,
+            )
+            db.execute("DELETE FROM confirmations WHERE run_id IN (" + runs_of + ") OR task_id IN (SELECT id FROM tasks WHERE conversation_id=?)", (conversation_id, conversation_id))
+            db.execute("DELETE FROM execution_checkpoints WHERE run_id IN (" + runs_of + ")", (conversation_id,))
+            db.execute("DELETE FROM model_calls WHERE run_id IN (" + runs_of + ")", (conversation_id,))
+            db.execute("DELETE FROM run_logs WHERE run_id IN (" + runs_of + ")", (conversation_id,))
+            db.execute("DELETE FROM run_events WHERE run_id IN (" + runs_of + ")", (conversation_id,))
+            db.execute("DELETE FROM field_change_previews WHERE run_id IN (" + runs_of + ")", (conversation_id,))
+            db.execute("DELETE FROM runs WHERE task_id IN (SELECT id FROM tasks WHERE conversation_id=?)", (conversation_id,))
+            db.execute("DELETE FROM draft_operations WHERE draft_id IN (SELECT id FROM drafts WHERE conversation_id=?)", (conversation_id,))
+            db.execute("DELETE FROM drafts WHERE conversation_id=?", (conversation_id,))
+            db.execute("DELETE FROM artifact_edges WHERE source_artifact_id IN (SELECT id FROM artifacts WHERE conversation_id=?) OR derived_artifact_id IN (SELECT id FROM artifacts WHERE conversation_id=?)", (conversation_id, conversation_id))
+            db.execute("DELETE FROM artifacts WHERE conversation_id=?", (conversation_id,))
+            db.execute("DELETE FROM messages WHERE conversation_id=?", (conversation_id,))
+            db.execute("DELETE FROM files WHERE conversation_id=?", (conversation_id,))
+            db.execute("DELETE FROM tasks WHERE conversation_id=?", (conversation_id,))
+            db.execute("DELETE FROM conversation_events WHERE conversation_id=?", (conversation_id,))
+            db.execute("DELETE FROM conversations WHERE id=?", (conversation_id,))
+            db.commit()
+        for key in dict.fromkeys(blob_keys):
+            if key.startswith("uploads/"):
+                lookup = "SELECT 1 FROM files WHERE storage_key=? LIMIT 1"
+            else:
+                lookup = "SELECT 1 FROM artifacts WHERE storage_key=? LIMIT 1"
+            with connect(self.path) as db:
+                referenced = db.execute(lookup, (key,)).fetchone()
+            if referenced is None:
+                try:
+                    (self.root / key).unlink()
+                except FileNotFoundError:
+                    pass
+        return {"id": conversation_id, "deleted": True}
+
     def get_conversation(self, owner_id, conversation_id):
         with connect(self.path) as db:
             row = self.owns(db, conversation_id, owner_id)
