@@ -47,6 +47,7 @@ tmp/venv/Scripts/python.exe -m toolwithagent_v2.runtime.worker
 
 - `GET /health/live`、`GET /api/v2/me`
 - `GET/POST /api/v2/conversations`、`GET /api/v2/conversations/{id}`
+- `DELETE /api/v2/conversations/{id}`（硬删会话及全部从属行与无引用 Blob；存在活跃 Run 返回 409 `conversation_active_run`；非本人或重复删除返回 404，Developer/Admin 写操作 403）
 - `POST /api/v2/conversations/{id}/messages`（创建自然语言业务 Task/Run；保留消息字段并增加 `task/run`）
 - `POST /api/v2/conversations/{id}/log-parse`（显式文件与可选分类字段）
 - `POST /api/v2/artifacts/{id}/submit-log-knowledge`（当前合格分类的显式申请）

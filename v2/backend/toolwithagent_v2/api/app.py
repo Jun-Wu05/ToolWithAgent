@@ -194,7 +194,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         code = str(exc)
         status = 413 if code == "file_too_large" else (409 if code in {
             "field_revision_conflict", "field_preview_not_editable", "field_undo_stale", "field_preview_resolution_required",
-            "idempotency_key_reused", "run_not_retryable", "task_has_active_run",
+            "idempotency_key_reused", "run_not_retryable", "task_has_active_run", "conversation_active_run",
             "run_not_cancellable", "run_not_stoppable", "run_not_queued", "run_not_waiting",
             "log_knowledge_not_pending", "log_knowledge_not_rejected", "log_knowledge_review_failed",
             "log_knowledge_replacement_reason_required",
@@ -301,6 +301,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.patch("/api/v2/conversations/{conversation_id}")
     def rename_conversation(request: Request, conversation_id: str, payload: ConversationRenameInput):
         return store.rename_conversation(principal(request)["id"], conversation_id, payload.title)
+
+    @app.delete("/api/v2/conversations/{conversation_id}")
+    def delete_conversation(request: Request, conversation_id: str):
+        return store.delete_conversation(user_writer(request)["id"], conversation_id)
 
     @app.post("/api/v2/conversations/{conversation_id}/messages", status_code=201)
     def create_message(request: Request, conversation_id: str, payload: MessageInput, idempotency_key: str | None = Header(None)):
