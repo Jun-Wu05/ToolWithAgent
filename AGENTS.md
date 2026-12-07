@@ -21,3 +21,7 @@ GitHub Issues（`Jun-Wu05/ToolWithAgent`，用 `gh` CLI）。见 `docs/agents/is
 ### Domain 领域文档
 
 根目录 `CONTEXT.md` + `docs/adr/`。见 `docs/agents/domain.md`。
+
+### 上下文总结双份保存（本项目）
+
+在本仓库任一 worktree 生成上下文总结时，先按所用 skill 保存到当前 worktree 的 `context_summary/`，再将同名、同内容文件复制到主目录 `D:\Agent\agent_design\toolswithagent\context_summary\`。目标文件已存在时先比较 SHA-256：内容相同视为已同步，内容不同则停止并报告，不能覆盖。复制后再次校验 SHA-256，一致才报告完成。此规则仅适用于本项目；总结正文仍使用相对路径，不写本机绝对路径。
