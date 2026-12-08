@@ -47,6 +47,8 @@ tmp/venv/Scripts/python.exe -m toolwithagent_v2.runtime.worker
 
 提交前端改动前执行 `cd v2/frontend && npx tsc -b && npx eslint . && npx vitest run && npm run build`；涉及上传链路时追加 `npm run e2e`——真浏览器冒烟，需先 `python v2/dev.py` 启动栈，本机需装有 Chrome 或 Edge；输出出现 `SKIPPED` 即为未真正执行，需排查依赖或浏览器。
 
+开发/验收身份辅助（#504）：侧栏「开发身份切换」仅对开发者形态可见——vite dev server（DEV）恒可见；生产构建里 user 角色默认不渲染、也不请求 `/dev/identities`，临时验收可在 user 视图给页面加 `?dev=1` 参数显式开启，或以 developer/admin 身份登录（Admin/Developer 控制台不受影响）。
+
 ## 当前 API
 
 - `GET /health/live`、`GET /api/v2/me`

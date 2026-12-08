@@ -50,6 +50,12 @@ export const RUNNING_STATUS = new Set(['queued', 'pending', 'running', 'cancelli
 export const readTheme = (): 'light' | 'dark' =>
   localStorage.getItem('twa-v2-theme') === 'dark' ? 'dark' : 'light'
 
+// #504 O3：开发/验收专用控件（开发身份切换等）只对开发者形态可见。
+// DEV 构建或 vite dev server 恒为真（验收需要）；生产构建里 user 角色默认隐藏，
+// 临时验收可加 ?dev=1 显式开启；identity 未加载时按 user 处理（保守隐藏）。
+export const isDevMode = (identity: { role: string } | null | undefined): boolean =>
+  import.meta.env.DEV || (identity?.role ?? 'user') !== 'user' || new URLSearchParams(window.location.search).has('dev')
+
 export const readableTime = (value?: string): string =>
   value ? new Date(value).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 

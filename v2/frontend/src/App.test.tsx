@@ -485,6 +485,35 @@ describe('V2 workbench', () => {
     await act(async () => resolveOld({ classification: { status: 'SUCCESS', log_format: 'KV', feature_field: 'kind', classification_details: [{ logtype: '旧身份类型', sample: 'kind=old' }], analysis: {}, coverage: {} } }))
     expect(screen.queryByRole('button', { name: '旧身份类型' })).not.toBeInTheDocument()
   })
+  it('hides developer identity controls and branding for end users outside dev mode (#504)', async () => {
+    vi.stubEnv('DEV', false)
+    vi.mocked(api.identities).mockResolvedValue({ items: [{ id: 'u2', display_name: '另一用户', role: 'user' }] })
+    try {
+      renderApp()
+      await screen.findByRole('heading', { name: '日志任务' })
+      // 生产构建（DEV=false）+ user 角色 + 无 ?dev=1：不渲染身份下拉、不发 /dev/identities、无内部副标与角色小字。
+      expect(screen.queryByLabelText('开发身份切换')).not.toBeInTheDocument()
+      expect(api.identities).not.toHaveBeenCalled()
+      expect(screen.queryByText('V2 工作台')).not.toBeInTheDocument()
+      expect(screen.queryByText('user', { selector: 'small' })).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+  it('keeps the identity switcher available with the dev override parameter (#504)', async () => {
+    vi.stubEnv('DEV', false)
+    window.history.replaceState(null, '', '/?dev=1')
+    vi.mocked(api.identities).mockResolvedValue({ items: [{ id: 'u2', display_name: '另一用户', role: 'user' }] })
+    try {
+      renderApp()
+      await screen.findByRole('heading', { name: '日志任务' })
+      expect(screen.getByLabelText('开发身份切换')).toBeInTheDocument()
+      expect(api.identities).toHaveBeenCalled()
+    } finally {
+      window.history.replaceState(null, '', '/')
+      vi.unstubAllEnvs()
+    }
+  })
   it('hides submission for an ineligible result and confirms stop before cancelling', async () => {
     vi.mocked(api.conversation).mockResolvedValue({
       ...detail, runs: [{ id: 'r2', status: 'running', kind: 'log_parse' }],

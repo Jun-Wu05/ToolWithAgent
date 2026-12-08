@@ -3,7 +3,7 @@ import type { ConversationSummary, Identity } from '../api'
 import { BrandMark, Icon, StatusText } from '../VisualPrimitives'
 import { ConfirmDialog } from '../ConfirmDialog'
 import type { WorkspaceTab } from '../WorkspaceViews'
-import { readableTime } from './types'
+import { isDevMode, readableTime } from './types'
 
 type DeleteOutcome = 'deleted' | 'active_run' | 'failed'
 
@@ -55,7 +55,7 @@ export function WorkbenchSidebar({
       <aside className={'sidebar ' + (navOpen ? 'sidebar-open' : '')}>
         <div className="brand">
           <BrandMark />
-          <span>ToolWithAgent <small>V2 工作台</small></span>
+          <span>ToolWithAgent</span>
         </div>
         <button className="new-conversation" aria-label="新建会话" onClick={onCreateConversation} disabled={busy}>
           <Icon name="plus" size={14} /> 新会话
@@ -111,12 +111,10 @@ export function WorkbenchSidebar({
         <div className="identity">
           <div className="identity-head">
             <span className="avatar">{identity?.display_name?.slice(0, 1) || '用'}</span>
-            <span className="identity-name">
-              {identity?.display_name || '加载中'}
-              <small>{identity?.role || 'user'}</small>
-            </span>
+            <span className="identity-name">{identity?.display_name || '加载中'}</span>
           </div>
-          {identities.length > 0 && (
+          {/* #504 O3：开发身份切换仅对开发者形态可见（isDevMode）；user 生产视图不渲染、不请求。 */}
+          {isDevMode(identity) && identities.length > 0 && (
             <select
               aria-label="开发身份切换"
               value={identity?.id || ''}
