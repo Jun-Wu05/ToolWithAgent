@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type FieldChangeSummary, type FieldChangePreview, type FieldDeleteConfirmation } from './api'
 import { MappingDialog } from './MappingDialog'
 import { businessName } from './BusinessWorkspace'
@@ -27,12 +27,15 @@ export function FieldChangesWorkspace({ summary, editable, onBack, onRefresh, on
     try { const result = await api.fieldPreview(summary.run_id); if (live.current && version === request.current) setPreview(result) }
     catch (caught) { if (live.current && version === request.current) setError(caught instanceof Error ? caught.message : '变更加载失败，请重新加载。') }
   }
+  // #503 O13：作废在途响应的清理逻辑抽成稳定函数——语义与原清理函数逐字一致（live 置否 + 递增共用请求序号），
+  // 清理函数不再直接读取 ref 值，消除 react-hooks/exhaustive-deps 对「清理时 ref 可能已变化」的警告。
+  const invalidate = useCallback(() => { live.current = false; ++request.current }, [])
   useEffect(() => {
     live.current = true
     const version = ++request.current
     void api.fieldPreview(summary.run_id).then(result => { if (live.current && version === request.current) setPreview(result) }).catch(caught => { if (live.current && version === request.current) setError(caught.message) })
-    return () => { live.current = false; ++request.current }
-  }, [summary.run_id, summary.revision, summary.status, summary.undo_run_id])
+    return invalidate
+  }, [summary.run_id, summary.revision, summary.status, summary.undo_run_id, invalidate])
   const waitFor = async (id: string) => {
     while (live.current) {
       const result = await api.run(id)
