@@ -109,13 +109,17 @@ def primary_session(path, snapshot, *, log_limit: int | None = None):
 
 
 def attach_enum(session, path, staging_dir):
-    """复用完整工作簿解析与 Sheet 原子替换，临时 XLSX 不进入会话引用。"""
+    """复用完整工作簿解析与 Sheet 原子替换，临时 XLSX 不进入会话引用。
+
+    返回本次附件的真实 sheet 字段（目标字段名，按工作簿顺序），供完成消息的建议目录锚定（#496 A3）。
+    """
     from agent.tools import read_enum_mappings_from_excel
     with tempfile.TemporaryDirectory(dir=staging_dir, prefix="enum-") as folder:
         source = Path(folder) / "attachment.xlsx"
         source.write_bytes(path.read_bytes())
         sheets = read_enum_mappings_from_excel(str(source))
     commit_enum_mapping_attachment(session, "enum-mapping-attachment", sheets)
+    return list(sheets)
 
 
 def configuration_root(payload):

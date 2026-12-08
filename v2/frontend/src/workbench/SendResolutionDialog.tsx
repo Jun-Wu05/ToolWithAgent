@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { Identity } from '../api'
 import { BusinessConfirmation } from '../BusinessWorkspace'
 import { MappingDialog } from '../MappingDialog'
@@ -32,6 +33,10 @@ export function SendResolutionDialog({
   onReloadResolution,
   onConfirmationResolved,
 }: SendResolutionDialogProps) {
+  // #496 D2：确认在途期间 Esc/关闭一律无效——轮询中断会让确认结果与消息悬挂。
+  const [confirmBusy, setConfirmBusy] = useState(false)
+  const confirmationRunId = sendResolution?.kind === 'confirmation' ? sendResolution.run.id : null
+  useEffect(() => { setConfirmBusy(false) }, [confirmationRunId])
   if (!sendResolution) return null
 
   return (
@@ -45,7 +50,7 @@ export function SendResolutionDialog({
       }
       onClose={() => {
         if (sendResolution.kind === 'draft') onReturnToEditing()
-        else onCloseConfirmation()
+        else if (!confirmBusy) onCloseConfirmation()
       }}
     >
       {sendResolution.kind === 'confirmation' ? (
@@ -55,6 +60,7 @@ export function SendResolutionDialog({
           beforeSend={sendResolution.beforeSend}
           inDialog
           onBack={onCloseConfirmation}
+          onBusyChange={setConfirmBusy}
           onResolved={() => onConfirmationResolved(sendResolution)}
         />
       ) : (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Artifact, ClassificationArtifact, FieldMappingArtifact, Message } from './api'
+import type { Artifact, ClassificationArtifact, Conversation, FieldMappingArtifact, Message } from './api'
 import { AdminConsole } from './AdminConsole'
 import { BusinessOperations, businessName } from './BusinessWorkspace'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -53,12 +53,20 @@ export function App() {
     currentTab.current = workspaceTab
   }, [workspaceTab])
 
-  const resetCallbacksRef = useRef({
+  const resetCallbacksRef = useRef<{
+    resetStream: () => void
+    resetResource: () => void
+    resetSend: () => void
+    resetActions: () => void
+    clearFieldChangeBlock: () => void
+    replayPendingRunPatches: (detail: Conversation) => void
+  }>({
     resetStream: () => {},
     resetResource: () => {},
     resetSend: () => {},
     resetActions: () => {},
     clearFieldChangeBlock: () => {},
+    replayPendingRunPatches: () => {},
   })
 
   const session = useConversationSession({
@@ -82,6 +90,7 @@ export function App() {
       if (!detail.field_changes?.some(item => ['ready', 'applying'].includes(item.status))) {
         resetCallbacksRef.current.clearFieldChangeBlock()
       }
+      resetCallbacksRef.current.replayPendingRunPatches(detail)
     },
   })
 
@@ -93,6 +102,7 @@ export function App() {
     viewToken: session.viewToken,
     refreshActive: session.refreshActive,
     setConversation: session.setConversation,
+    setConversations: session.setConversations,
   })
 
   const editingGuard = useEditingGuard()
@@ -186,6 +196,7 @@ export function App() {
     resetSend: sendDomain.resetSendState,
     resetActions: actions.resetActionState,
     clearFieldChangeBlock: () => sendDomain.setFieldChangeBlock(''),
+    replayPendingRunPatches: stream.replayPendingRunPatches,
   }
 
   useEffect(() => {
@@ -662,6 +673,8 @@ export function App() {
               onSend={() => void sendDomain.send()}
               fileInput={upload.fileInput}
               onStageFiles={upload.stageFiles}
+              enumFileInput={upload.enumFileInput}
+              onStageEnumFiles={upload.stageEnumFiles}
               busy={session.busy}
               uploading={upload.uploading}
               clearBusy={clearBusy}

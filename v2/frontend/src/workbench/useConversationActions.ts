@@ -31,6 +31,9 @@ export function useConversationActions({
   const [confirmClear, setConfirmClear] = useState(false)
   const [confirmStop, setConfirmStop] = useState<string | null>(null)
   const clearReceipt = useRef<{ id: string; key: string } | null>(null)
+  // #496 E2：clearBusy 的 ref 镜像——异步载入过程中复查，state 闭包读不到最新值。
+  const clearBusyRef = useRef(clearBusy)
+  clearBusyRef.current = clearBusy
 
   const [actionBusy, setActionBusy] = useState<string | null>(null)
   const [featureFields, setFeatureFields] = useState<Record<string, string>>({})
@@ -251,22 +254,25 @@ export function useConversationActions({
     } else if (suggestion.id === 'open_trace') {
       if (message.run_id) void openRun(message.run_id)
     } else if (suggestion.id === 'upload_enum_attachment') {
-      // #476 J4 填充双通路：本地上传走既有选择器（xlsx 经 auto 嗅探归附件，#471）。
-      upload.fileInput.current?.click()
+      // #496 E1：专用附件选择器——选择即钉 enum_mapping，非映射 xlsx 由后端校验拒绝而非误归主数据。
+      upload.enumFileInput.current?.click()
     } else if (suggestion.id === 'load_sample_enum') {
       // #476 J4 填充双通路：载入内置示例映射附件；#477 W5 方案 A——改 composer 上方就近轻提示（可填入/关闭）。
+      // #496 E2：loadSampleAsset 内部 ref 锁去重双击；载入前后复查 clearBusy，清空竞态不落提示。
       const version = session.viewToken.current
       void (async () => {
-        if (session.busy || upload.uploading || clearBusy || session.loading || upload.templateBusy) return
+        if (session.busy || upload.uploading || clearBusyRef.current || session.loading || upload.templateBusy) return
         try {
-          if (await upload.loadSampleAsset('enum', version)) {
+          const loaded = await upload.loadSampleAsset('enum', version)
+          if (clearBusyRef.current || !session.isCurrent(version)) return
+          if (loaded) {
             sendDomain.setComposerNotice({
               text: '示例字典已载入，发送「提取 threat_type 的枚举值」即可试跑。',
               prompt: '提取 threat_type 的枚举值',
             })
           }
         } catch (caught) {
-          if (session.isCurrent(version)) session.setError(caught instanceof Error ? caught.message : '示例字典载入失败，请重试。')
+          if (!clearBusyRef.current && session.isCurrent(version)) session.setError(caught instanceof Error ? caught.message : '示例字典载入失败，请重试。')
         }
       })()
     }

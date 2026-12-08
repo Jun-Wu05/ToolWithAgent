@@ -4,7 +4,7 @@ import { businessName, phaseName, pipelineStageName, pipelineErrorName } from '.
 import { Icon, ResultCard, StatusText } from './VisualPrimitives'
 
 const statusName: Record<string, string> = {
-  queued: '排队中', pending: '排队中', running: '运行中', succeeded: '已完成',
+  queued: '排队中', pending: '排队中', running: '运行中', cancelling: '取消中', succeeded: '已完成',
   waiting_confirmation: '待确认', completed: '已完成', failed: '失败', cancelled: '已取消'
 }
 const readableTime = (value?: string) => value ? new Date(value).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
@@ -142,21 +142,23 @@ export function FileRow({ file, actions }: { file: FileRecord; actions: Timeline
 
 /** 操作记录卡：还原用户真实提交的业务动作与参数，不以用户口吻伪造文本；身份与时间由轮次头统一提供（#472）。
  *  活跃 Run 就地展开执行步骤（#474）：运行中的映射/解析在对话流内可见当前步骤与批次进度，不切视图；
- *  完成后此处不再渲染，摘要披露由完成回复行承担。 */
-function OperationCard({ message, runs, liveEvents, actions }: { message: Message; runs: Run[]; liveEvents?: Record<string, LiveRunEvent[]>; actions: TimelineActions }) {
+ *  #496 B2/B7：failed 终态且无回复行披露时就地渲染披露保住失败原因；waiting_confirmation 归回复行承担。 */
+function OperationCard({ message, runs, liveEvents, actions, coveredRunIds }: { message: Message; runs: Run[]; liveEvents?: Record<string, LiveRunEvent[]>; actions: TimelineActions; coveredRunIds: Set<string> }) {
   const payload = message.payload || {}
   const action = String(payload.action || '')
-  const current = runs.find(run => ['queued', 'pending', 'running', 'waiting_confirmation'].includes(run.status)) || runs.at(-1)
-  const active = !!current && ['queued', 'pending', 'running', 'waiting_confirmation'].includes(current.status)
+  const current = runs.find(run => ACTIVE_RUN_STATUSES.includes(run.status)) || runs.at(-1)
+  const disclose = !!current && (ACTIVE_RUN_STATUSES.includes(current.status) || current.status === 'failed') && !coveredRunIds.has(current.id)
   const params = operationParamText(payload)
-  return <article className="message from-user operation-record" aria-label={'操作记录：' + businessName(action)}><p><span className="operation-badge">操作</span>{businessName(action)}</p>{params && <p className="operation-params">{params}</p>}{current && <div className="operation-status"><StatusText status={current.status} />{runs.length > 1 && <small>共 {runs.length} 次尝试</small>}<button className="button-text" onClick={() => actions.onOpenRun(current.id)}>查看执行详情</button></div>}{active && current && <RunDisclosure run={current} liveEvents={liveEvents?.[current.id]} />}</article>
+  return <article className="message from-user operation-record" aria-label={'操作记录：' + businessName(action)}><p><span className="operation-badge">操作</span>{businessName(action)}</p>{params && <p className="operation-params">{params}</p>}{current && <div className="operation-status"><StatusText status={current.status} />{runs.length > 1 && <small>共 {runs.length} 次尝试</small>}<button className="button-text" onClick={() => actions.onOpenRun(current.id)}>查看执行详情</button></div>}{disclose && current && <RunDisclosure key={current.id} run={current} liveEvents={liveEvents?.[current.id]} />}</article>
 }
 
-function FileMessageCard({ message, conversation, actions }: { message: Message; conversation: Conversation; actions: TimelineActions }) {
+function FileMessageCard({ message, conversation, liveEvents, actions }: { message: Message; conversation: Conversation; liveEvents?: Record<string, LiveRunEvent[]>; actions: TimelineActions }) {
   const fileId = String(message.payload?.file_id || '')
   const live = conversation.files.find(file => file.id === fileId)
   const file: FileRecord = live || { id: fileId, name: String(message.payload?.name || '附件'), size: typeof message.payload?.size === 'number' ? message.payload.size : undefined, role: message.payload?.role as FileRecord['role'], parse_status: 'queued' }
-  return <article className="message from-user file-message" aria-label={'输入附件：' + file.name}><FileRow file={file} actions={actions} /></article>
+  // #496 B4：附件卡的活跃 Run 披露按 file_id 关联，上传校验进度在对话流内可见。
+  const activeRun = conversation.runs.find(run => run.file_id === fileId && ACTIVE_RUN_STATUSES.includes(run.status))
+  return <article className="message from-user file-message" aria-label={'输入附件：' + file.name}><FileRow file={file} actions={actions} />{activeRun && <RunDisclosure key={activeRun.id} run={activeRun} liveEvents={liveEvents?.[activeRun.id]} />}</article>
 }
 
 /** 上传枚举附件的只读摘要卡（#473 W4）：完整规则表迁入结果工作区「枚举附件」视图（EnumAttachmentView），
@@ -221,41 +223,76 @@ export function dedupeStepLines(events: RunEvent[], run: Run): StepLine[] {
 export type LiveRunEvent = { runId: string; sequence: number; scopeId: string; summary: ProgressSummary }
 
 const terminalStatuses = ['succeeded', 'completed', 'failed', 'cancelled']
-const activeRunStatuses = ['queued', 'pending', 'running', 'waiting_confirmation']
+// #496 B3/B7：取消中也是活跃态；waiting_confirmation 不在此列——待确认披露由回复行承担。
+const ACTIVE_RUN_STATUSES = ['queued', 'pending', 'running', 'cancelling']
 
-/** 执行步骤披露（#474 蓝图 P4 / #475 W7）：挂载即取执行明细（会话载荷不带 events，仅 /runs/:id 提供），
- *  运行中默认展开；SSE 进度经 liveEvents 数组无损并入（sequence 去重、只并入晚于 detail 的部分），
- *  批次期间不再逐事件重取 /runs/:id；完成后折叠为一行摘要，展开可见分步明细与失败原因。
- *  排队/待认领的 Run 没有步骤事件，不取数不渲染；用户手动折叠在运行期间保持尊重，仅状态切换驱动展开/收起。 */
+/** 执行步骤披露（#474 蓝图 P4 / #475 W7）：运行/取消/待确认自动取执行明细（会话载荷不带 events，仅 /runs/:id 提供），
+ *  运行中默认展开；SSE 进度经 liveEvents 数组无损并入；批次期间不再逐事件重取 /runs/:id；
+ *  完成后折叠为一行摘要，展开可见分步明细与失败原因。
+ *  #496 B5：终态折叠态懒取数——挂载不再全量拉 /runs/:id，首次展开才取，壳行先给出可展开入口。
+ *  #496 B1：明细取数失败自动重试 ≤2 次；展开动作触发重取，失败原因不再永久丢失。
+ *  #496 B8：SSE sequence 是会话级、明细 events 是 Run 级，尺度不可比；改按到达时间合并——
+ *  快照落地前到达的直播事件已含于快照，忽略之，防覆盖事件穿透合并致进度回退。 */
 function RunDisclosure({ run, liveEvents }: { run: Run; liveEvents?: LiveRunEvent[] }) {
-  const running = run.status === 'running'
-  const [open, setOpen] = useState(running)
+  const inProgress = run.status === 'running' || run.status === 'cancelling'
+  const [open, setOpen] = useState(run.status === 'running')
   const [detail, setDetail] = useState<Run | null>(null)
+  const [retryTick, setRetryTick] = useState(0)
   const sequence = useRef(0)
+  const failures = useRef(0)
+  const liveArrivals = useRef(new Map<number, number>())
+  const snapshotAt = useRef(0)
   useEffect(() => {
     if (run.status === 'running') setOpen(true)
     else if (terminalStatuses.includes(run.status)) setOpen(false)
   }, [run.status])
-  const fetchable = !['queued', 'pending'].includes(run.status)
+  const fetchable = open || inProgress || run.status === 'waiting_confirmation'
   useEffect(() => {
-    if (!fetchable) return
+    if (!fetchable) return undefined
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
     const request = ++sequence.current
-    api.run(run.id).then(value => { if (request === sequence.current) setDetail(value) }).catch(() => { /* 单次重取失败保留旧明细，终态校准或重开会重试 */ })
-  }, [fetchable, run.id, run.status])
+    api.run(run.id).then(value => {
+      if (cancelled || request !== sequence.current) return
+      failures.current = 0
+      snapshotAt.current = Date.now()
+      setDetail(value)
+    }).catch(() => {
+      // 取数失败自动重试 ≤2 次；仍失败保留旧明细，展开动作可再触发重取。
+      if (cancelled || request !== sequence.current || failures.current >= 2) return
+      failures.current += 1
+      timer = setTimeout(() => { if (!cancelled) setRetryTick(tick => tick + 1) }, 800)
+    })
+    return () => { cancelled = true; if (timer) clearTimeout(timer) }
+  }, [fetchable, run.id, run.status, retryTick])
+  // 直播事件到达时间渲染期幂等登记：只有晚于明细快照的直播事件参与合并。
+  for (const item of liveEvents || []) {
+    if (!liveArrivals.current.has(item.sequence)) liveArrivals.current.set(item.sequence, Date.now())
+  }
   const detailEvents = detail?.events || run.events || []
-  const detailMax = detailEvents.length ? detailEvents[detailEvents.length - 1].sequence : 0
-  const liveItems = (liveEvents || []).filter(item => item.sequence > detailMax)
+  const liveItems = (liveEvents || []).filter(item => (liveArrivals.current.get(item.sequence) ?? 0) > snapshotAt.current)
   const mergedLive = [...new Map(liveItems.map(item => [item.sequence, item])).values()].map(item => ({
     sequence: item.sequence, scope_type: 'step', scope_id: item.scopeId, event_type: 'run_progress', status: 'running', summary: item.summary,
   }))
   const lines = dedupeStepLines([...detailEvents, ...mergedLive], detail || run)
-  if (!lines.length && !running) return null
+  const unfetched = detail === null
+  // 排队/待认领且无步骤内容的 Run 不渲染；终态未取数的 Run 保留壳行供展开取数。
+  const shellable = unfetched && (terminalStatuses.includes(run.status) || run.status === 'waiting_confirmation')
+  if (!lines.length && !inProgress && !open && !shellable) return null
   const seconds = run.started_at && run.finished_at
     ? Math.max(1, Math.round((new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000))
     : null
+  const toggle = () => {
+    const next = !open
+    setOpen(next)
+    if (next) { failures.current = 0; setRetryTick(tick => tick + 1) }
+  }
+  const label = inProgress ? `执行中${lines.length ? ` · 已 ${lines.length} 步` : ''}`
+    : unfetched && !lines.length ? '查看执行明细'
+    : `执行了 ${lines.length} 步${seconds ? ` · ${seconds} 秒` : ''}`
   return <div className="run-disclosure">
-    <button className="run-disclosure-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>{running ? `执行中${lines.length ? ` · 已 ${lines.length} 步` : ''}` : `执行了 ${lines.length} 步${seconds ? ` · ${seconds} 秒` : ''}`} <Icon name={open ? 'chevron-down' : 'chevron-right'} size={12} /></button>
-    {open && <ol className="run-step-list">{lines.map((line, index) => <li key={index} className={'run-step' + (line.failed ? ' run-step-failed' : '') + (line.running ? ' run-step-running' : '')}><div><strong>{line.label}</strong>{line.detail && <span> · {line.detail}</span>}</div></li>)}</ol>}
+    <button className="run-disclosure-toggle" onClick={toggle} aria-expanded={open}>{label} <Icon name={open ? 'chevron-down' : 'chevron-right'} size={12} /></button>
+    {open && lines.length > 0 && <ol className="run-step-list">{lines.map((line, index) => <li key={index} className={'run-step' + (line.failed ? ' run-step-failed' : '') + (line.running ? ' run-step-running' : '')}><div><strong>{line.label}</strong>{line.detail && <span> · {line.detail}</span>}</div></li>)}</ol>}
   </div>
 }
 
@@ -282,6 +319,12 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
     {conversation.messages.length === 0 && conversation.files.length === 0 && <div className="empty-state compact"><h2>这段会话还没有内容</h2><p>发送消息或上传文件，工作台会在这里显示进展。</p></div>}
     {rounds.map(({ head, members }) => {
       const headIsUser = head.actor === 'user'
+      // #496 B2：回复行已披露的 Run 由回复行承担摘要，操作卡不重复渲染披露。
+      const coveredRunIds = new Set(members.flatMap(({ message, runs }) => {
+        if (message.actor === 'user') return []
+        const turnRun = (message.run_id ? runs.find(run => run.id === message.run_id) || conversation.runs.find(run => run.id === message.run_id) : undefined) || runs.at(-1)
+        return turnRun ? [turnRun.id] : []
+      }))
       return <div className="chat-round" key={head.id}>
         {/* 轮次头每轮只出现一次（#472）：沿用批准对话外观，仅保留可访问文字，不做视觉身份列。 */}
         <div className="message-head round-head"><strong>{headIsUser ? '你' : 'ToolWithAgent'}</strong><time>{readableTime(head.created_at)}</time></div>
@@ -291,10 +334,10 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
           const isUser = message.actor === 'user'
           return <div className={'chat-row' + (isUser ? ' chat-row-user' : '')} key={message.id} id={'message-' + message.id}>
             {message.kind === 'file'
-              ? <FileMessageCard message={message} conversation={conversation} actions={actions} />
+              ? <FileMessageCard message={message} conversation={conversation} liveEvents={liveEvents} actions={actions} />
               : message.kind === 'operation'
-                ? <OperationCard message={message} runs={runs} liveEvents={liveEvents} actions={actions} />
-                : <div className={'chat-body'}><article className={'message ' + (isUser ? 'from-user' : '')}><p>{message.content}</p>{!isUser && turnRun?.kind === 'file_ingest' && turnRun.status === 'succeeded' && conversation.files.some(file => file.id === turnRun.file_id && file.role === 'enum_mapping') && <EnumPreviewCard key={turnRun.file_id} fileId={turnRun.file_id!} actions={actions} />}{!isUser && !artifacts.some(artifact => artifact.kind === 'log_classification') && <SuggestionChips message={message} actions={actions} />}{artifacts.map(artifact => <div className="timeline-attached" key={artifact.id}>{renderArtifact(artifact)}</div>)}{fieldChanges.map(change => <div className="timeline-attached" key={change.run_id}><FieldChangeCard change={change} actions={actions} /></div>)}{turnRun && (!isUser || activeRunStatuses.includes(turnRun.status)) && <div className="chat-run-row"><RunDisclosure run={turnRun} liveEvents={liveEvents?.[turnRun.id]} /><button className="button-text" onClick={() => actions.onOpenRun(turnRun.id)}>查看本次执行</button></div>}</article>{!isUser && renderers.paramsForm?.(message, turnRun)}</div>}
+                ? <OperationCard message={message} runs={runs} liveEvents={liveEvents} actions={actions} coveredRunIds={coveredRunIds} />
+                : <div className={'chat-body'}><article className={'message ' + (isUser ? 'from-user' : '')}><p>{message.content}</p>{!isUser && turnRun?.kind === 'file_ingest' && turnRun.status === 'succeeded' && conversation.files.some(file => file.id === turnRun.file_id && file.role === 'enum_mapping') && <EnumPreviewCard key={turnRun.file_id} fileId={turnRun.file_id!} actions={actions} />}{!isUser && !artifacts.some(artifact => artifact.kind === 'log_classification') && <SuggestionChips message={message} actions={actions} />}{artifacts.map(artifact => <div className="timeline-attached" key={artifact.id}>{renderArtifact(artifact)}</div>)}{fieldChanges.map(change => <div className="timeline-attached" key={change.run_id}><FieldChangeCard change={change} actions={actions} /></div>)}{turnRun && (!isUser || ACTIVE_RUN_STATUSES.includes(turnRun.status)) && <div className="chat-run-row"><RunDisclosure key={turnRun.id} run={turnRun} liveEvents={liveEvents?.[turnRun.id]} /><button className="button-text" onClick={() => actions.onOpenRun(turnRun.id)}>查看本次执行</button></div>}</article>{!isUser && renderers.paramsForm?.(message, turnRun)}</div>}
           </div>
         })}
       </div>

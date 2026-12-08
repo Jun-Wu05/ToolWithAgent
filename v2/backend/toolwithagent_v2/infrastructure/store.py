@@ -329,11 +329,27 @@ class Store:
             return False
         return False
 
-    def has_active_enum_attachment(self, conversation_id):
-        """#476：会话是否有生效枚举映射附件——无附件时建议 chips 给填充双通路。"""
+    def active_enum_attachment_fields(self, conversation_id):
+        """#496 A1：生效枚举附件的真实 sheet 字段（目标字段），建议目录按它锚定提取话术。
+
+        多附件按最新优先合并（同名 sheet 后传替换），保证话术永不引用不存在的字段。
+        """
         with connect(self.path) as db:
-            row = db.execute("SELECT 1 FROM files WHERE conversation_id=? AND role='enum_mapping' AND is_active=1 AND parse_status='succeeded' LIMIT 1", (conversation_id,)).fetchone()
-            return row is not None
+            rows = db.execute("SELECT storage_key,sha256 FROM files WHERE conversation_id=? AND role='enum_mapping' AND is_active=1 AND parse_status='succeeded' ORDER BY created_at DESC,rowid DESC", (conversation_id,)).fetchall()
+        if not rows:
+            return []
+        from tempfile import TemporaryDirectory
+        from agent.tools import read_enum_mappings_from_excel
+        fields: list = []
+        for row in rows:
+            content = self._read_blob(row, "uploads")
+            with TemporaryDirectory(dir=self.root / "staging", prefix="enum-fields-") as folder:
+                source = Path(folder) / "attachment.xlsx"
+                source.write_bytes(content)
+                for name in read_enum_mappings_from_excel(str(source)):
+                    if name not in fields:
+                        fields.append(name)
+        return fields
 
     def _enqueue_task(self, db, owner_id, conversation_id, kind, snapshot):
         timestamp = now()

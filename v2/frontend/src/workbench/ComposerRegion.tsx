@@ -28,6 +28,8 @@ type ComposerRegionProps = {
   onSend: () => void
   fileInput: RefObject<HTMLInputElement>
   onStageFiles: (files: FileList | null) => void
+  enumFileInput: RefObject<HTMLInputElement>
+  onStageEnumFiles: (files: FileList | null) => void
   busy: boolean
   uploading: boolean
   clearBusy: boolean
@@ -60,6 +62,8 @@ export function ComposerRegion({
   onSend,
   fileInput,
   onStageFiles,
+  enumFileInput,
+  onStageEnumFiles,
   busy,
   uploading,
   clearBusy,
@@ -67,6 +71,7 @@ export function ComposerRegion({
   editingPending,
   hasSendResolution,
 }: ComposerRegionProps) {
+  const canSend = identity?.role === 'user'
   const hintDescription =
     latestProgress && hintedRun && latestProgress.runId === hintedRun.id
       ? hintedRun.status === 'running' && latestProgress.summary.phase === 'completed'
@@ -76,6 +81,12 @@ export function ComposerRegion({
 
   return (
     <div className="composer-region" hidden={hidden}>
+      {/* #496 D3：非用户身份为只读观察——禁用发送入口并就近说明，不再让发送静默失败。 */}
+      {identity && !canSend && (
+        <div className="inline-notice inline-notice-info composer-inline-notice" role="status" data-readonly-notice="true">
+          <span>{identity.role === 'developer' ? '开发者身份为只读观察，发送与上传仅对用户身份开放。' : '管理员身份为只读观察，发送与上传仅对用户身份开放。'}</span>
+        </div>
+      )}
       <TaskHintBar
         state={hintState}
         status={hintedRun?.status}
@@ -206,10 +217,19 @@ export function ComposerRegion({
               aria-label="选择文件"
               onChange={event => onStageFiles(event.target.files)}
             />
+            {/* #496 E1：映射附件专用选择器，选择即钉 enum_mapping。 */}
+            <input
+              ref={enumFileInput}
+              type="file"
+              multiple
+              hidden
+              aria-label="选择映射附件"
+              onChange={event => onStageEnumFiles(event.target.files)}
+            />
             <button
               className="attach-button"
               onClick={() => fileInput.current?.click()}
-              disabled={busy || uploading || clearBusy || loading}
+              disabled={!canSend || busy || uploading || clearBusy || loading}
             >
               <Icon name="plus" size={13} /> 添加文件
             </button>
@@ -218,7 +238,7 @@ export function ComposerRegion({
           <button
             className="button-primary send-button"
             onClick={onSend}
-            disabled={!draft.trim() || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
+            disabled={!draft.trim() || !canSend || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
           >
             {busy ? '处理中…' : uploading ? '上传校验中…' : '发送'}
           </button>
