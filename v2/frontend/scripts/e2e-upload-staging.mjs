@@ -2,10 +2,14 @@
 // 必须在真实 Chromium 中验证。需先 python v2/dev.py 启动栈，再运行：
 //   npm run e2e                      （默认连 http://127.0.0.1:5173）
 //   E2E_BASE_URL=... npm run e2e     （连其他实例）
-// playwright 不可用或无浏览器时打印 SKIPPED 并以 0 退出——不进 CI 门禁。
-import { writeFileSync, mkdtempSync, rmSync } from 'node:fs'
+// 退出语义（#502）：playwright 依赖未装 → SKIPPED 退出 0（不阻塞无浏览器环境）；
+// 依赖已装但 dev 栈未运行 → FAIL 退出 1（门禁不允许静默通过）。
+// 启动通道：优先 spawn 本机 Chrome/Edge 开 CDP 端口后 connectOverCDP——部分环境的
+// --remote-debugging-pipe 启动会让 Chrome 进程级崩溃（0xC0000374）；CDP 不可用再回退 launch()。
+import { writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { spawn } from 'node:child_process'
 
 const base = process.env.E2E_BASE_URL || 'http://127.0.0.1:5173'
 
@@ -13,22 +17,57 @@ let chromium = null
 for (const mod of ['playwright', 'playwright-core']) {
   try { ({ chromium } = await import(mod)); break } catch { /* 未安装则继续 */ }
 }
-if (!chromium) { console.log('[e2e] SKIPPED: 未安装 playwright（npm i -D playwright && npx playwright install chromium 后可用）'); process.exit(0) }
+if (!chromium) { console.log('[e2e] SKIPPED: 未安装 playwright（@playwright/test 已在 devDependencies，重跑 npm install 即可）'); process.exit(0) }
+
+async function stackUp() {
+  try { const r = await fetch(base, { signal: AbortSignal.timeout(2000) }); return r.ok } catch { return false }
+}
+if (!(await stackUp())) {
+  console.error('[e2e] FAIL: dev 栈未运行——先执行 python v2/dev.py，再运行 npm run e2e。')
+  process.exit(1)
+}
+
+function spawnChromiumCDP(executablePath) {
+  return new Promise((resolveP, rejectP) => {
+    const profile = mkdtempSync(join(tmpdir(), 'v2-e2e-cdp-'))
+    const proc = spawn(executablePath, [
+      '--headless=new', '--disable-gpu', '--no-first-run',
+      '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank',
+    ], { stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = ''
+    const timer = setTimeout(() => rejectP(new Error('CDP endpoint timeout')), 15000)
+    proc.stderr.on('data', data => {
+      stderr += data
+      const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/)
+      if (match) { clearTimeout(timer); resolveP({ proc, ws: match[1] }) }
+    })
+    proc.on('exit', code => { clearTimeout(timer); rejectP(new Error('chromium exited ' + code)) })
+  })
+}
+
+const CHROMIUM_CANDIDATES = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+]
 
 async function launchBrowser() {
-  try { return await chromium.launch({ headless: true }) } catch { /* 回退本机浏览器 */ }
-  const candidates = [
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  ]
-  for (const executablePath of candidates) {
-    try { return await chromium.launch({ headless: true, executablePath }) } catch { /* 试下一个 */ }
+  for (const executablePath of CHROMIUM_CANDIDATES.filter(existsSync)) {
+    try {
+      const { proc, ws } = await spawnChromiumCDP(executablePath)
+      const browser = await chromium.connectOverCDP(ws)
+      return { browser, cleanup: async () => { await browser.close().catch(() => {}); try { proc.kill() } catch { /* 已退出 */ } } }
+    } catch { /* 试下一个候选 */ }
   }
+  try {
+    const browser = await chromium.launch({ headless: true })
+    return { browser, cleanup: () => browser.close() }
+  } catch { /* 无可用 Chromium */ }
   return null
 }
-const browser = await launchBrowser()
-if (!browser) { console.log('[e2e] SKIPPED: 无可用 Chromium（npx playwright install chromium 后重试）'); process.exit(0) }
+const launched = await launchBrowser()
+if (!launched) { console.log('[e2e] SKIPPED: 无可用 Chromium（本机需安装 Chrome 或 Edge）'); process.exit(0) }
+const { browser, cleanup } = launched
 
 // 假 xlsx 只测「暂存清单即时渲染」（纯前端行为，选完不上传）；发送链用必然校验通过的 txt。
 const dir = mkdtempSync(join(tmpdir(), 'v2-e2e-'))
@@ -47,8 +86,8 @@ const fail = msg => { console.error('[e2e] FAIL:', msg); failed = true }
 
 try {
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 15000 })
-  await page.getByRole('button', { name: '＋ 新会话' }).click({ timeout: 10000 })
-  await page.getByRole('button', { name: '＋ 添加文件' }).waitFor({ timeout: 10000 })
+  await page.getByRole('button', { name: '新建会话' }).click({ timeout: 10000 })
+  await page.getByRole('button', { name: '添加文件' }).waitFor({ timeout: 10000 })
 
   // 1) #459 回归位：选择后暂存清单必须立即渲染（含假 xlsx 行）
   await page.setInputFiles('input[aria-label="选择文件"]', [fakeXlsx, txtLog])
@@ -77,6 +116,6 @@ try {
 }
 
 rmSync(dir, { recursive: true, force: true })
-await browser.close()
+await cleanup()
 if (failed) process.exit(1)
 console.log('[e2e] ALL PASS')

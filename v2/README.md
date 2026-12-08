@@ -43,6 +43,10 @@ tmp/venv/Scripts/python.exe -m toolwithagent_v2.runtime.worker
 
 首次启动 API/Worker 自动执行 Alembic migration。开发模式默认 `dev-user`，可通过 `GET /api/v2/dev/identities` 和 `POST /api/v2/dev/session` 切换测试身份。生产模式不注册这些开发路由，也不会自动选择模拟身份；生产身份接入属于后续切片。
 
+### 前端门禁
+
+提交前端改动前执行 `cd v2/frontend && npx tsc -b && npx eslint . && npx vitest run && npm run build`；涉及上传链路时追加 `npm run e2e`——真浏览器冒烟，需先 `python v2/dev.py` 启动栈，本机需装有 Chrome 或 Edge；输出出现 `SKIPPED` 即为未真正执行，需排查依赖或浏览器。
+
 ## 当前 API
 
 - `GET /health/live`、`GET /api/v2/me`
