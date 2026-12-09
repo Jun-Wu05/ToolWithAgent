@@ -128,15 +128,27 @@ export function SuggestionChips({ message, actions }: { message: Message; action
   </div>
 }
 
-export function FileRow({ file, actions }: { file: FileRecord; actions: TimelineActions }) {
+// #510 O1：文件卡随状态收敛——已有分类/映射产物，或该文件仍有活跃执行时收成一行；
+// 后续动作只由分类结果卡承担（#472 J2：同一动作不重复出现）。
+export function fileHasResult(file: { id: string }, conversation: Conversation): boolean {
+  const hasArtifact = (conversation.artifacts || []).some(item => (item.kind === 'log_classification' || item.kind === 'field_mapping') && item.file_id === file.id)
+  const hasActiveRun = conversation.runs.some(run => run.file_id === file.id && ACTIVE_RUN_STATUSES.includes(run.status))
+  return hasArtifact || hasActiveRun
+}
+
+export function FileRow({ file, actions, compact = false }: { file: FileRecord; actions: TimelineActions; compact?: boolean }) {
   const suffix = file.name.split('.').pop()?.toLowerCase() || ''
-  const parseEligible = actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.parse_status === 'succeeded' && ['txt', 'log', 'json', 'jsonl', 'csv', 'xlsx'].includes(suffix)
-  const mappingEligible = actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.mapping_eligible
+  const parseEligible = !compact && actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.parse_status === 'succeeded' && ['txt', 'log', 'json', 'jsonl', 'csv', 'xlsx'].includes(suffix)
+  const mappingEligible = !compact && actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.mapping_eligible
   const source = { id: file.id, kind: 'file' as const, label: file.name }
   return <ResultCard className="file-row" title={file.name}
     meta={<><span className="file-icon" aria-hidden="true"><Icon name="file" size={16} /></span><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
     actions={<>{parseEligible && <button className="button-primary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button>}{mappingEligible && <button className={parseEligible ? 'button-secondary mapping-entry' : 'button-primary mapping-entry'} onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>}</>}>
-    {parseEligible && <div className="file-actions"><label>分类特征字段（可选）<input aria-label={file.name + ' 分类特征字段'} placeholder="自动识别" value={actions.featureFields[file.id] || ''} onChange={event => actions.onFeatureField(file.id, event.target.value)} disabled={!!actions.actionBusy} /></label></div>}
+    {/* #510 O1：分类特征字段属低频输入，收进「高级选项」折叠区；契约（onFeatureField）不变。 */}
+    {parseEligible && <details className="file-advanced">
+      <summary>高级选项</summary>
+      <div className="file-actions"><label>分类特征字段（可选）<input aria-label={file.name + ' 分类特征字段'} placeholder="自动识别" value={actions.featureFields[file.id] || ''} onChange={event => actions.onFeatureField(file.id, event.target.value)} disabled={!!actions.actionBusy} /></label></div>
+    </details>}
   </ResultCard>
 }
 
@@ -158,7 +170,9 @@ function FileMessageCard({ message, conversation, liveEvents, actions }: { messa
   const file: FileRecord = live || { id: fileId, name: String(message.payload?.name || '附件'), size: typeof message.payload?.size === 'number' ? message.payload.size : undefined, role: message.payload?.role as FileRecord['role'], parse_status: 'queued' }
   // #496 B4：附件卡的活跃 Run 披露按 file_id 关联，上传校验进度在对话流内可见。
   const activeRun = conversation.runs.find(run => run.file_id === fileId && ACTIVE_RUN_STATUSES.includes(run.status))
-  return <article className="message from-user file-message" aria-label={'输入附件：' + file.name}><FileRow file={file} actions={actions} />{activeRun && <RunDisclosure key={activeRun.id} run={activeRun} liveEvents={liveEvents?.[activeRun.id]} />}</article>
+  // #510 O1：已有产物或活跃执行时文件卡收成一行（无按钮无输入框），动作由结果卡承担。
+  const compact = fileHasResult(file, conversation)
+  return <article className="message from-user file-message" aria-label={'输入附件：' + file.name}><FileRow file={file} actions={actions} compact={compact} />{activeRun && <RunDisclosure key={activeRun.id} run={activeRun} liveEvents={liveEvents?.[activeRun.id]} />}</article>
 }
 
 /** 上传枚举附件的只读摘要卡（#473 W4）：完整规则表迁入结果工作区「枚举附件」视图（EnumAttachmentView），

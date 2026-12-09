@@ -296,10 +296,44 @@ it('keeps history attachments read-only with the rules entry as primary action',
 
 it('keeps the file card free of inline forms and routes mapping to the workspace (#473)', () => {
   render(<ConversationTimeline conversation={linkedConversation} actions={noopActions} renderers={renderers} />)
-  // f1 mapping_eligible：卡上保留入口按钮，但不再内嵌映射参数表单——表单迁入结果工作区承接位。
+  // #473：不再内嵌映射参数表单——表单迁入结果工作区承接位。
   expect(screen.queryByRole('form', { name: '标准字段映射参数' })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: '标准字段映射' }))
-  expect(noopActions.onMappingSource).toHaveBeenCalledWith({ id: 'f1', kind: 'file', label: 'demo.log' })
+  // #510 O1：f1 已有分类产物——文件卡收成一行，操作按钮不再出现，动作由分类结果卡承担。
+  expect(screen.queryByRole('button', { name: '标准字段映射' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '提取日志类型' })).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('demo.log 分类特征字段')).not.toBeInTheDocument()
+})
+
+it('collapses the file card by state: artifact, active run, fresh file and history (#510)', () => {
+  const baseFile = { id: 'f1', name: 'demo.log', size: 2048, role: 'primary' as const, parse_status: 'succeeded', mapping_eligible: true }
+  const renderFileCard = (conversation: Conversation) =>
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  const expectCompact = () => {
+    expect(screen.queryByRole('button', { name: '提取日志类型' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '标准字段映射' })).not.toBeInTheDocument()
+  }
+  const expectOperable = () => {
+    expect(screen.getByRole('button', { name: '提取日志类型' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '标准字段映射' })).toBeInTheDocument()
+    // 高级选项默认折叠（<details> 关闭时内容仍在 DOM，折叠态以 open 属性断言）。
+    expect(screen.getByText('高级选项').closest('details')).not.toHaveAttribute('open')
+  }
+  // ① 已有分类产物 → 收成一行
+  renderFileCard({ ...linkedConversation, runs: [] })
+  expectCompact(); cleanup()
+  // ② 活跃执行 → 收成一行
+  renderFileCard({ ...linkedConversation, artifacts: [], runs: [{ id: 'run-live', status: 'running', kind: 'log_parse', file_id: 'f1', message_id: 'm-file' }] })
+  expectCompact(); cleanup()
+  // ③ 新上传、无产物无活跃执行 → 操作态：主按钮 + 高级选项折叠区，展开后可输入
+  renderFileCard({ ...linkedConversation, artifacts: [], runs: [] })
+  expectOperable()
+  fireEvent.click(screen.getByText('高级选项'))
+  expect(screen.getByLabelText('demo.log 分类特征字段')).toHaveValue('')
+  cleanup()
+  // ④ 历史输入（active=false）→ 无任何操作
+  renderFileCard({ ...linkedConversation, artifacts: [], runs: [], files: [{ ...baseFile, active: false }] })
+  expect(screen.queryByRole('button', { name: '提取日志类型' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '标准字段映射' })).not.toBeInTheDocument()
 })
 
 it('shows a retry path when the preview read fails', async () => {
