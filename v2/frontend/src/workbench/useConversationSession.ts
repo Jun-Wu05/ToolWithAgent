@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type ApiError, type Conversation, type ConversationSummary, type Identity, type MappingDraft } from '../api'
-import { readTheme } from './types'
+import { readTheme, isDevMode } from './types'
 
 type SessionResetHandlers = {
   onResetSession: () => void
@@ -74,9 +74,12 @@ export function useConversationSession(handlers: SessionResetHandlers) {
       if (version !== viewToken.current) return
       setIdentity(me)
       setConversations(list.items)
-      api.identities()
-        .then(result => { if (version === viewToken.current) setIdentities(result.items) })
-        .catch(() => { if (version === viewToken.current) setIdentities([]) })
+      // #504 O3：user 生产视图不请求 /dev/identities（开发路由本就不该被打）；isDevMode 才拉取。
+      if (isDevMode(me)) {
+        api.identities()
+          .then(result => { if (version === viewToken.current) setIdentities(result.items) })
+          .catch(() => { if (version === viewToken.current) setIdentities([]) })
+      }
       const saved = sessionStorage.getItem('twa-v2-active')
       const chosen = list.items.find(item => item.id === saved)?.id || list.items[0]?.id || null
       activeViewId.current = chosen
