@@ -55,7 +55,8 @@ def test_scope_context_and_whitelisted_extras_survive_masking():
             )
         text = capture.text()
         assert "SECRET-MESSAGE SECRET-ARGS" in text
-        assert "run_id=run-abc12345" in text and "step=log_parse" in text
+        # #509 O16：展示前缀的 run_id 缩为 8 位短 ID（完整 UUID 仍由 recorder 的独立 run_id 字段入库）。
+        assert "run_id=run-abc1" in text and "step=log_parse" in text
         assert "error_category=model_rate_limited" in text and "attempt=2" in text
         assert "SECRET-EXTRA" not in text
 
@@ -91,7 +92,7 @@ def test_nested_scope_merges_context():
             with private_business_logging(step="field_mapping"):
                 capture.logger.error("SECRET")
         text = capture.text()
-        assert "run_id=run-outer" in text and "step=field_mapping" in text
+        assert "run_id=run-oute" in text and "step=field_mapping" in text
         assert "SECRET" in text
 
 
