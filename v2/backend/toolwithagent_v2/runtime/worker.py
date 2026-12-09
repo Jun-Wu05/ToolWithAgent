@@ -176,7 +176,7 @@ class Worker:
             if claim["input"].get("business_inputs"):
                 with private_business_logging(run_id=claim["id"], step=claim["task_type"]):
                     initial_session, _ = self.store.read_business_session(claim)
-            _DIAGNOSTICS.info("映射阶段 输入校验与会话恢复完成 run_id=%s duration_ms=%d", claim["id"], round((time.monotonic() - stage_start) * 1000))
+            _DIAGNOSTICS.debug("映射阶段 输入校验与会话恢复完成 run_id=%s duration_ms=%d", claim["id"], round((time.monotonic() - stage_start) * 1000))
             snapshot = {**claim["input"], "initial_session": initial_session, "_progress_sink": RunProgressSink(self.store, self.worker_id, claim)}
             with private_business_logging(run_id=claim["id"], step=claim["task_type"]):
                 outcome = asyncio.run(self.business_application.field_mapping(
@@ -187,7 +187,7 @@ class Worker:
                                          suggestions=suggestion_catalog.failed())
             stage_start = time.monotonic()
             summary = mapping_summary(outcome)
-            _DIAGNOSTICS.info("映射阶段 摘要计算完成 run_id=%s duration_ms=%d fields=%d", claim["id"], round((time.monotonic() - stage_start) * 1000), summary["field_count"])
+            _DIAGNOSTICS.debug("映射阶段 摘要计算完成 run_id=%s duration_ms=%d fields=%d", claim["id"], round((time.monotonic() - stage_start) * 1000), summary["field_count"])
             message = (f"字段映射完成：{summary['rule_count']} 条子规则，{summary['field_count']} 个字段；"
                        f"映射成功 {summary['matched_count']}，未匹配 {summary['unmatched_count']}，解析异常 {summary['parse_error_count']}")
             if summary["uncertain_annotation_count"]:
@@ -341,10 +341,12 @@ class Worker:
         stop = threading.Event()
         def record_call(event):
             self.store.record_model_call(self.worker_id, claim, event)
-            _DIAGNOSTICS.info("模型调用 run_id=%s operation=%s provider=%s model=%s duration_ms=%s\n请求:\n%s\n响应:\n%s",
-                              claim["id"], event.get("operation") or claim["task_type"], event.get("provider"),
-                              event.get("model"), event.get("duration_ms"), event.get("request") or "未采集",
-                              event.get("response") or "未采集")
+            # #509 O16：整段请求/响应只入 run_logs（「完整诊断」可查），终端降为 DEBUG 不再刷屏；
+            # 终端可见性由 model_call_failed 失败行（#433）与「完整诊断」页承担。
+            _DIAGNOSTICS.debug("模型调用 run_id=%s operation=%s provider=%s model=%s duration_ms=%s\n请求:\n%s\n响应:\n%s",
+                               claim["id"], event.get("operation") or claim["task_type"], event.get("provider"),
+                               event.get("model"), event.get("duration_ms"), event.get("request") or "未采集",
+                               event.get("response") or "未采集")
             self._log_model_call_failure(claim, event)
 
         diagnostic_token = bind_recorder(record_call)

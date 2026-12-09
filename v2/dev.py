@@ -248,8 +248,10 @@ def main() -> int:
 
     processes: list[tuple[str, subprocess.Popen]] = []
     try:
+        # #509 O16：关闭 uvicorn 访问日志——前端轮询（上传校验 500ms、SSE 校准）每次一行会淹没终端；
+        # 健康就绪由启动器打印，错误仍以 JSON 响应与应用层日志呈现。
         processes.append(("api", spawn("api", [str(python), "-m", "uvicorn", "toolwithagent_v2.main:app",
-                                              "--host", HOST, "--port", str(API_PORT)], cwd=repo, env=env)))
+                                              "--host", HOST, "--port", str(API_PORT), "--no-access-log"], cwd=repo, env=env)))
         if not wait_for_health(HOST, API_PORT, HEALTH_TIMEOUT_SECONDS):
             print(f"[dev] API 在 {HEALTH_TIMEOUT_SECONDS:.0f}s 内未就绪（/health/live），已停止全部进程，请查看上方 [api] 日志。", flush=True)
             return 1

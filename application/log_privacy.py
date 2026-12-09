@@ -47,7 +47,11 @@ def _private_record(self, *args, **kwargs):
                 record.__dict__[key] = value
                 fields[key] = value
         record.__dict__.update(context)
-        prefix = " ".join(f"{key}={value}" for key, value in fields.items())
+        # #509 O16：展示前缀里的 run_id 只留 8 位短 ID（完整 UUID 仍随 recorder 的独立字段入 run_logs）。
+        prefix = " ".join(
+            (f"{key}={value[:8]}" if key == "run_id" and isinstance(value, str) and len(value) > 8 else f"{key}={value}")
+            for key, value in fields.items()
+        )
         message = (f"[{prefix}] " if prefix else "") + (redact_text(record.getMessage()) or "")
         record.msg = message
         record.args = ()

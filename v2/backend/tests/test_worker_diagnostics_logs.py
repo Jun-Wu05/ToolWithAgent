@@ -52,7 +52,8 @@ def test_worker_keeps_readable_content_run_context_and_category(tmp_path):
         run_id = queued.json()["run"]["id"]
         assert worker.once()
         text = capture.text()
-        assert f"run_id={run_id}" in text and "step=log_parse" in text
+        # #509 O16：展示前缀的 run_id 缩为 8 位短 ID（完整 UUID 仍在 run_logs 的 run_id 列）。
+        assert f"run_id={run_id[:8]}" in text and "step=log_parse" in text
         assert "error_category=model_rate_limited" in text
         assert "SECRET-PIPELINE-DETAIL SECRET-ARG" in text
     assert client.get(f"/api/v2/runs/{run_id}").json()["status"] == "failed"

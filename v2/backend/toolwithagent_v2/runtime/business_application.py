@@ -183,7 +183,7 @@ class BusinessApplication:
         started = perf_counter()
 
         lines = raw_log_lines(path, snapshot["media_type"])
-        logger.info("映射阶段 文件读取完成 duration_ms=%d rows=%d", round((perf_counter() - started) * 1000), len(lines))
+        logger.debug("映射阶段 文件读取完成 duration_ms=%d rows=%d", round((perf_counter() - started) * 1000), len(lines))
         session = copy.copy(snapshot.get("initial_session") or BusinessSession())
         session.raw_log_lines = lines
         session.original_log = lines
@@ -201,7 +201,7 @@ class BusinessApplication:
         started = perf_counter()
         report = await run_deterministic_plan(session=session, team=team, plan=plan,
             progress_sink=snapshot.get("_progress_sink") or NullProgressSink(), adapters=adapters)
-        logger.info("映射阶段 业务步骤完成 duration_ms=%d rows=%d", round((perf_counter() - started) * 1000), len(lines))
+        logger.debug("映射阶段 业务步骤完成 duration_ms=%d rows=%d", round((perf_counter() - started) * 1000), len(lines))
         mapped = next((result.artifact for result in report.results
             if result.operation_type == "field_mapping" and result.status == StepStatus.SUCCESS
             and result.artifact is not None), None)
@@ -217,10 +217,10 @@ class BusinessApplication:
         published["field_mapping"] = {}
         started = perf_counter()
         samples = collect_samples(config, lines, session.log_classification)
-        logger.info("映射阶段 结果样例收集完成 duration_ms=%d rows=%d fields=%d", round((perf_counter() - started) * 1000), len(lines), sum(map(len, samples.values())))
+        logger.debug("映射阶段 结果样例收集完成 duration_ms=%d rows=%d fields=%d", round((perf_counter() - started) * 1000), len(lines), sum(map(len, samples.values())))
         started = perf_counter()
         frozen = freeze_session(session)
-        logger.info("映射阶段 会话冻结完成 duration_ms=%d rows=%d", round((perf_counter() - started) * 1000), len(lines))
+        logger.debug("映射阶段 会话冻结完成 duration_ms=%d rows=%d", round((perf_counter() - started) * 1000), len(lines))
         return {"artifact_sources": artifact_sources(report, plan, published),
             "config": config, "mapping_rows": [row.model_dump(by_alias=True) for row in mapped.mappings],
             "event_annotations": [row.model_dump() for row in mapped.event_annotations],
