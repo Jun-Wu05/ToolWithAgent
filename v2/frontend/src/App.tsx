@@ -553,7 +553,7 @@ export function App() {
                 ) : (!conversation || (conversation.messages.length === 0 && conversation.files.length === 0 && conversation.runs.length === 0 && !conversation.session_facts_error && liveDrafts.length === 0)) ? (
                   <div className="empty-state">
                     <h2>从一句话或一个文件开始</h2>
-                    <p>上传日志文件或直接输入问题；不清楚从哪开始时，点击下方卡片即可发送。</p>
+                    <p>上传日志文件，或直接描述你要做的事。</p>
                     <button className="button-primary" onClick={() => upload.fileInput.current?.click()}>上传文件</button>
                     <div className="empty-templates">
                       {SCENE_TEMPLATES.map(template => (
