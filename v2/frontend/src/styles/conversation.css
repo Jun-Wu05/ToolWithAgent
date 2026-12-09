@@ -170,6 +170,16 @@
   padding: 8px 10px;
   font-size: 12px;
 }
+/* #510 O1：分类特征字段收进「高级选项」折叠区——低频输入不占首屏；折叠色用既有 token。 */
+.file-advanced { display: grid; gap: 6px; }
+.file-advanced summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  list-style-position: inside;
+}
+.file-advanced summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file-advanced[open] summary { margin-bottom: 2px; }
 .run-row {
   display: flex;
   align-items: center;

@@ -324,6 +324,8 @@ describe('V2 workbench', () => {
     })
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
+    // #510 O1：特征字段收进「高级选项」折叠区，展开后可输入，onFeatureField 契约不变。
+    fireEvent.click(screen.getByText('高级选项'))
     fireEvent.change(screen.getByRole('textbox', { name: 'events.log 分类特征字段' }), { target: { value: 'kind' } })
     fireEvent.click(screen.getByRole('button', { name: '提取日志类型' }))
     await waitFor(() => expect(api.logParse).toHaveBeenCalledWith('conv-1', 'f1', 'kind'))
