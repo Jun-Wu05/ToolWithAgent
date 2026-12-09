@@ -1,6 +1,7 @@
 import type { Conversation, Identity, MappingDraftSummary, Run } from '../api'
-import { Icon, StatusText } from '../VisualPrimitives'
+import { Icon, OverflowMenu, StatusText } from '../VisualPrimitives'
 import type { WorkspaceTab } from '../WorkspaceViews'
+import { readableTime } from './types'
 
 type WorkspaceHeaderProps = {
   workspaceTab: WorkspaceTab
@@ -51,12 +52,17 @@ export function WorkspaceHeader({
   statusRun,
   liveDrafts,
 }: WorkspaceHeaderProps) {
+  // #505 O4：空会话（无消息/文件/执行）没有可重命名或可清空的业务形态，隐藏重命名与更多菜单。
+  const isEmptyConversation = !!conversation && conversation.messages.length === 0 && conversation.files.length === 0 && conversation.runs.length === 0
+  const subtitle = conversation
+    ? conversation.messages.length ? `${conversation.messages.length} 条消息 · 最近更新 ${readableTime(conversation.updated_at)}` : ''
+    : '从一条消息或一个文件开始'
   return (
     <>
       <header className="workspace-header">
         <div className="workspace-title">
           <h1>{workspaceTab === 'tasks' ? '我的任务' : workspaceTab === 'runs' ? '我的执行' : conversation?.title || '工作台'}</h1>
-          {conversation && !renaming && (
+          {conversation && !renaming && !isEmptyConversation && (
             <button
               className="button-text rename-trigger"
               aria-label="重命名会话"
@@ -82,16 +88,24 @@ export function WorkspaceHeader({
               <button className="button-text" onClick={onCancelRename}>取消</button>
             </>
           )}
-          <p>{conversation ? '会话与执行状态' : '从一条消息或一个文件开始'}</p>
+          {subtitle && <p>{subtitle}</p>}
         </div>
         <div className="header-actions">
           {conversation && (
             <button className="button-text" onClick={onOpenResults}>结果与产物</button>
           )}
-          {identity?.role === 'user' && activeId && (
-            <button className="button-text" onClick={onRequestClearBusiness} disabled={clearBusy || busy || loading}>
-              {clearBusy ? '清空排队中…' : '清空业务数据（保留历史）'}
-            </button>
+          {/* #505 O4：破坏性清空收进「···」更多菜单（负责人决定：移入菜单不改名，确认弹窗与回执文案不变）。
+              可访问名用「会话操作」与结果卡上的「更多操作」区分，避免同名菜单查询歧义。 */}
+          {identity?.role === 'user' && activeId && !isEmptyConversation && (
+            <OverflowMenu
+              label="会话操作"
+              items={[{
+                key: 'clear-business',
+                label: clearBusy ? '清空排队中…' : '清空业务数据（保留历史）',
+                disabled: clearBusy || busy || loading,
+                onSelect: onRequestClearBusiness,
+              }]}
+            />
           )}
           {showReopenResource && (
             <button className="button-secondary" onClick={onReopenResource}>打开工作区</button>
@@ -103,7 +117,6 @@ export function WorkspaceHeader({
             onClick={onToggleTheme}
           >
             <Icon name={theme === 'light' ? 'moon' : 'sun'} size={14} />
-            <span>{theme === 'light' ? '深色主题' : '浅色主题'}</span>
           </button>
         </div>
       </header>
