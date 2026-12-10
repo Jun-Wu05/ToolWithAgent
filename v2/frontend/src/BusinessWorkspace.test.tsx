@@ -36,8 +36,10 @@ it('uploads a staged file with the auto sniffing role and reports natural-langua
   render(<App />); await screen.findByRole('heading', {name: '后处理任务'})
   expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('选择文件'), {target: {files: [new File(['x'], 'enum.xlsx')]}})
-  expect((screen.getByLabelText('enum.xlsx 用途') as HTMLSelectElement).value).toBe('auto')
-  fireEvent.click(screen.getByRole('button', {name: '上传 1 份'}))
+  // #511 O2：默认用途 auto 以 chip 小标签呈现，上传走发送按钮的「上传」态。
+  expect(screen.getByRole('button', {name: 'enum.xlsx 用途'})).toBeInTheDocument()
+  expect(screen.getByText('自动识别')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', {name: '上传'}))
   await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('c1', expect.objectContaining({name: 'enum.xlsx'}), 'auto'))
   await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
   await waitFor(() => expect(screen.getByLabelText('消息内容')).not.toBeDisabled())

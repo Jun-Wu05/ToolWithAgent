@@ -59,10 +59,16 @@ export const isDevMode = (identity: { role: string } | null | undefined): boolea
 export const readableTime = (value?: string): string =>
   value ? new Date(value).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 
-// #471：xlsx 用途默认交给后端嗅探（role=auto），显式纠正走暂存行下拉。
+// #471：xlsx 用途默认交给后端嗅探（role=auto），显式纠正走 chip 用途菜单（#511 O2）。
 export const uploadRoleFor = (): 'auto' => 'auto'
 
 export type UploadFileRole = 'auto' | 'primary' | 'enum_mapping'
+// #511 O2：chip 用途小标签用短文案，完整三值文案在用途菜单项里。
+export const uploadRoleLabels: Record<UploadFileRole, string> = {
+  auto: '自动识别',
+  primary: '主数据',
+  enum_mapping: '枚举映射',
+}
 export type PendingUploadFile = { file: File; role: UploadFileRole }
 
 export type MappingSource = { id: string; kind: 'file' | 'classification'; label: string }

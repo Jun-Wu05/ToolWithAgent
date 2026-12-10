@@ -54,10 +54,6 @@ export function useUploadStaging({
     setPendingFiles(current => current.filter((_, position) => position !== index))
   }
 
-  const clearPendingFiles = () => {
-    setPendingFiles([])
-  }
-
   // #457：发送即携带——上传暂存并等待全部文件校验完成（_freeze_business 在消息创建时冻结附件，
   // 未等到 succeeded 就发送会丢附件），返回最新会话；失败/超时返回 null 且不回滚已成功文件。
   // #476：items 可显式传入（空状态示例资产直载），缺省仍取暂存清单；显式清单不属于暂存，不回写 UI。
@@ -136,7 +132,6 @@ export function useUploadStaging({
     stageEnumFiles,
     updatePendingRole,
     removePendingFile,
-    clearPendingFiles,
     uploadStaged,
     uploadPending,
     loadSampleAsset,
