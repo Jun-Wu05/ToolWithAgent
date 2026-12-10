@@ -75,15 +75,19 @@
 .timeline-attached { max-width: 100%; }
 
 /* Inline run disclosure */
+/* #512 O6：执行摘要与「查看本次执行」合并为一行 muted 文本（「·」分隔）；margin 归一 8/12/16 刻度。 */
 .chat-run-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 6px;
+  margin-top: 12px;
   flex-wrap: wrap;
   color: var(--muted-foreground);
 }
 .chat-run-row > .button-text { font-size: 12px; color: var(--muted-foreground); }
+.chat-run-row-sep { font-size: 12px; color: var(--muted-foreground); }
+/* RunDisclosure 免渲染（如排队且无步骤内容）时分隔点为首子节点，隐藏避免「· 查看本次执行」悬挂。 */
+.chat-run-row > .chat-run-row-sep:first-child { display: none; }
 .run-disclosure { font-size: 12px; }
 .run-disclosure-toggle {
   display: inline-flex;
@@ -99,7 +103,7 @@
 .run-disclosure-toggle:hover { color: var(--foreground); }
 .run-step-list {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   padding: 8px 12px;
   border-left: 2px solid var(--border-subtle);
   display: grid;
@@ -149,11 +153,15 @@
 .operation-params { font-size: 12px; color: var(--muted-foreground); margin-top: 4px; }
 .operation-status { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 
-.file-message {
-  max-width: 100%;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface-card);
+/* #512 O6：文件消息单层化——消息层只保留布局（右对齐、最大宽 78%），虚线壳与
+ * .message.from-user 继承的气泡底/padding 一并解除，视觉由 .file-row 卡壳承担。 */
+.chat-row .message.file-message {
+  margin-left: auto;
+  max-width: 78%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .file-message .file-row { margin: 0; }
 /* #472 file-row 收编进统一卡片外壳：标题/元信息/操作走 result-card 结构，仅保留紧凑内边距差异。 */
@@ -199,6 +207,9 @@
 .ledger-row { padding: 8px 12px; border-left: 3px solid var(--border-subtle); background: var(--surface-card); }
 .ledger-row p { margin: 2px 0; font-size: 12px; color: var(--muted-foreground); }
 .ledger-row .mapping-actions { margin-top: 6px; }
+/* #512 O6：时间线内台账行的 3px 左强调线改外绘 box-shadow，不再挤占排版位——
+ * 卡边盒与内容均与正文左缘对齐（实测改前内容 +3px），右侧工作区台账形态不变。 */
+.message .result-card.ledger-row { border-left-width: 0; box-shadow: -3px 0 0 0 var(--border-subtle); }
 
 /* Suggestion chips */
 .suggestion-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }

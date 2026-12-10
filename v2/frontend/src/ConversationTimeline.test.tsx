@@ -614,3 +614,22 @@ it('keeps one summary home: finished runs disclose on the reply row only (#474)'
   // #496 B5：折叠终态挂载零 GET。
   expect(vi.mocked(api.run).mock.calls).toHaveLength(0)
 })
+
+it('merges run summary and view-run entry into one muted row (#512 O6)', () => {
+  const conversation: Conversation = {
+    ...base,
+    messages: [
+      { id: 'm-ask', actor: 'user', kind: 'text', content: '请做标准字段映射。' },
+      { id: 'm-reply', actor: 'assistant', kind: 'text', content: '映射完成。', run_id: 'run-live' },
+    ],
+    files: [], runs: [liveRun('succeeded')], artifacts: [], field_changes: [],
+  }
+  const view = render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  const row = view.container.querySelector('.chat-run-row')!
+  // 一行合并：披露与「查看本次执行」之间以 aria-hidden 的「·」分隔，不产生额外可访问节点。
+  const sep = row.querySelector(':scope > .chat-run-row-sep')
+  expect(sep).not.toBeNull()
+  expect(sep).toHaveAttribute('aria-hidden', 'true')
+  expect(sep!.previousElementSibling!.className).toContain('run-disclosure')
+  expect(row.querySelector(':scope > .button-text')).toHaveTextContent('查看本次执行')
+})
