@@ -252,7 +252,7 @@
 .timeline-system-reconnecting .timeline-system-dot { animation: timeline-pulse 1.4s ease-in-out infinite; }
 @keyframes timeline-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
-/* Composer & upload staging */
+/* Composer & upload staging chips */
 .composer-region {
   flex: none;
   background: var(--surface-card);
@@ -262,26 +262,54 @@
   overflow: auto;
 }
 .composer-region[hidden] { display: none; }
-.composer-region > * { width: 100%; max-width: 1000px; margin-inline: auto; }
-.composer-region > .composer,
-.composer-region > .task-hint-bar { max-width: 960px; }
+/* #511 O2：composer 行宽统一 960，chip 行并入 composer 容器后与输入框天然同宽。 */
+.composer-region > * { width: 100%; max-width: 960px; margin-inline: auto; }
 .composer-region > .result-card { max-width: 800px; margin: 12px auto; max-height: 200px; overflow: auto; }
-.composer-inline-notice { max-width: 960px; margin: 8px auto; }
+.composer-inline-notice { margin: 8px auto; }
 
-.upload-staging {
-  margin-bottom: 8px;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  background: var(--surface-card);
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* 待上传 chip 行（textarea 上方）：文件名 + 用途小标签 + 用途菜单（OverflowMenu）+ 移除 × */
+.composer-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px 0; }
+.composer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 6px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-inset);
+  font-size: 12px;
 }
-.upload-staging-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
-.upload-staging-row label { font-size: 12px; display: flex; align-items: center; gap: 6px; }
-.upload-staging-name { min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.upload-staging-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.composer-chip:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent);
+  outline: none;
+}
+.composer-chip-name { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.composer-chip-role { flex: none; color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
+.composer-chip .overflow-menu { margin-left: 0; }
+.composer-chip .overflow-toggle { min-width: 0; min-height: 0; padding: 2px; }
+.composer-chip .overflow-list { bottom: auto; top: calc(100% + 6px); }
+.composer-chip-remove {
+  border: 0;
+  background: transparent;
+  padding: 1px 4px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1;
+}
+.composer-chip-remove:hover:not(:disabled) { color: var(--foreground); background: var(--border); }
+.composer-chip-more {
+  padding: 3px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.composer-chip-more:hover { color: var(--foreground); border-color: var(--primary); }
 
 .composer {
   width: 100%;

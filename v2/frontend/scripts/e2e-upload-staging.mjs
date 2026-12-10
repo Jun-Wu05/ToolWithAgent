@@ -69,10 +69,11 @@ const launched = await launchBrowser()
 if (!launched) { console.log('[e2e] SKIPPED: 无可用 Chromium（本机需安装 Chrome 或 Edge）'); process.exit(0) }
 const { browser, cleanup } = launched
 
-// 假 xlsx 只测「暂存清单即时渲染」（纯前端行为，选完不上传）；发送链用必然校验通过的 txt。
+// 假 xlsx 只测「待上传 chip 即时渲染」（纯前端行为，选完不上传）；发送链用必然校验通过的 txt。
 const dir = mkdtempSync(join(tmpdir(), 'v2-e2e-'))
 const fakeXlsx = join(dir, '枚举映射.xlsx'); writeFileSync(fakeXlsx, 'not-a-real-workbook')
 const txtLog = join(dir, 'parser-sample.txt'); writeFileSync(txtLog, '2026-11-24 10:00:00 login ok src=1.2.3.4')
+const txtLog2 = join(dir, 'parser-sample-2.txt'); writeFileSync(txtLog2, '2026-11-24 10:00:00 login ok src=1.2.3.4')
 
 const page = await browser.newPage()
 const timeline = []
@@ -89,19 +90,34 @@ try {
   await page.getByRole('button', { name: '新建会话' }).click({ timeout: 10000 })
   await page.getByRole('button', { name: '添加文件' }).waitFor({ timeout: 10000 })
 
-  // 1) #459 回归位：选择后暂存清单必须立即渲染（含假 xlsx 行）
+  // 1) #459 回归位：选择后 chip 行必须立即渲染（含假 xlsx chip）
   await page.setInputFiles('input[aria-label="选择文件"]', [fakeXlsx, txtLog])
-  let stagingVisible = true
-  await page.locator('div.upload-staging').waitFor({ timeout: 3000 }).catch(() => { stagingVisible = false })
-  if (!stagingVisible) fail('暂存清单未即时渲染（#459 回归）')
-  else console.log('[e2e] PASS: 暂存清单即时渲染（含 xlsx 默认用途行）')
+  let chipsVisible = true
+  await page.locator('div.composer-chips').waitFor({ timeout: 3000 }).catch(() => { chipsVisible = false })
+  if (!chipsVisible) fail('待上传 chip 行未即时渲染（#459 回归）')
+  else console.log('[e2e] PASS: 待上传 chip 行即时渲染（含 xlsx 默认用途 chip）')
+
+  // 1b) #511 O2：仅附件无文本——发送按钮变「上传」。
+  const uploadOnlyVisible = await page.getByRole('button', { name: '上传', exact: true }).isVisible().catch(() => false)
+  if (!uploadOnlyVisible) fail('仅附件无文本时发送按钮未变「上传」（O2）')
+  else console.log('[e2e] PASS: 仅附件态发送按钮变「上传」')
 
   // 移除假 xlsx（其内容非法，上传会被校验拒绝而阻断发送链），仅携带 txt 走全链。
   await page.getByRole('button', { name: '移除 枚举映射.xlsx' }).click()
 
-  // 2) 发送即携带（#457）：文本 + 剩余 1 份，一次发送 → 上传与校验完成后才发消息。
+  // 2) #511 O2：仅附件点「上传」→ 只执行上传，不发消息。
+  await page.getByRole('button', { name: '上传', exact: true }).click({ timeout: 5000 })
+  const uploadDeadline = Date.now() + 20000
+  while (Date.now() < uploadDeadline && !timeline.includes('upload')) await page.waitForTimeout(500)
+  if (!timeline.includes('upload')) fail('仅附件「上传」请求未发出')
+  await page.locator('div.composer-chips').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {})
+  if (timeline.includes('message')) fail('仅附件「上传」误发了消息（O2）')
+  else if (timeline.includes('upload')) console.log('[e2e] PASS: 仅附件「上传」只上传不发消息')
+
+  // 3) 发送即携带（#457）：文本 + 新暂存 1 份，一次发送 → 上传与校验完成后才发消息。
+  await page.setInputFiles('input[aria-label="选择文件"]', [txtLog2])
   await page.getByLabel('消息内容').fill('请解析这份日志')
-  await page.getByRole('button', { name: '发送' }).click({ timeout: 5000 })
+  await page.getByRole('button', { name: '发送', exact: true }).click({ timeout: 5000 })
   const deadline = Date.now() + 40000
   while (Date.now() < deadline) {
     if (timeline.includes('upload') && timeline.includes('message')) break

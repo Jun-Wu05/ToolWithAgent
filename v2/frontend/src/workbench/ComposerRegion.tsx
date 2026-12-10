@@ -1,8 +1,17 @@
-import type { RefObject } from 'react'
+import { useState, type KeyboardEvent, type RefObject } from 'react'
 import type { Identity, ProgressSummary, Run } from '../api'
 import { businessName, progressLabel } from '../BusinessWorkspace'
-import { Icon, TaskHintBar } from '../VisualPrimitives'
-import type { ComposerNotice, ComposerSendBlock, PendingUploadFile, UploadFileRole } from './types'
+import { Icon, OverflowMenu, TaskHintBar, type OverflowItem } from '../VisualPrimitives'
+import { uploadRoleLabels, type ComposerNotice, type ComposerSendBlock, type PendingUploadFile, type UploadFileRole } from './types'
+
+// #511 O2：待上传 chip 直接纳入 composer 容器，超 5 份折叠为「+N」，点开即全量展开。
+const COMPOSER_CHIP_LIMIT = 5
+// 用途菜单项保持三值契约文案不变（auto/primary/enum_mapping）；chip 上的小标签用短文案。
+const UPLOAD_ROLE_MENU_LABELS: Record<UploadFileRole, string> = {
+  auto: '自动识别',
+  primary: '日志或规则主数据',
+  enum_mapping: '枚举映射附件',
+}
 
 type ComposerRegionProps = {
   hidden: boolean
@@ -22,7 +31,6 @@ type ComposerRegionProps = {
   onUpdatePendingRole: (index: number, role: UploadFileRole) => void
   onRemovePendingFile: (index: number) => void
   onUploadPending: () => void
-  onClearPendingFiles: () => void
   draft: string
   onDraftChange: (value: string) => void
   onSend: () => void
@@ -56,7 +64,6 @@ export function ComposerRegion({
   onUpdatePendingRole,
   onRemovePendingFile,
   onUploadPending,
-  onClearPendingFiles,
   draft,
   onDraftChange,
   onSend,
@@ -72,12 +79,30 @@ export function ComposerRegion({
   hasSendResolution,
 }: ComposerRegionProps) {
   const canSend = identity?.role === 'user'
+  const [chipsExpanded, setChipsExpanded] = useState(false)
+  const roleLocked = busy || uploading || clearBusy || loading
+  // #511 O2：仅附件无文本时发送按钮变「上传」，只执行上传（#457 发送链不加拦截分支）。
+  const attachmentsOnly = pendingFiles.length > 0 && !draft.trim()
+  const visibleChips = chipsExpanded ? pendingFiles : pendingFiles.slice(0, COMPOSER_CHIP_LIMIT)
+  const hiddenChipCount = pendingFiles.length - visibleChips.length
   const hintDescription =
     latestProgress && hintedRun && latestProgress.runId === hintedRun.id
       ? hintedRun.status === 'running' && latestProgress.summary.phase === 'completed'
         ? '正在整理并发布结果'
         : progressLabel(latestProgress.summary)
       : undefined
+
+  const chipKeyDown = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
+    // 焦点在 chip 内层按钮上时放行原生行为，只在焦点正落 chip 本体时接管。
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      event.currentTarget.querySelector<HTMLButtonElement>('.overflow-toggle')?.click()
+    } else if (event.key === 'Delete') {
+      event.preventDefault()
+      onRemovePendingFile(index)
+    }
+  }
 
   return (
     <div className="composer-region" hidden={hidden}>
@@ -143,56 +168,53 @@ export function ComposerRegion({
         </div>
       )}
 
-      {pendingFiles.length > 0 && (
-        <div className="upload-staging" aria-label="待上传文件">
-          {pendingFiles.map((item, index) => (
-            <div className="upload-staging-row" key={item.file.name + ':' + index}>
-              <strong className="upload-staging-name">{item.file.name}</strong>
-              <label>
-                用途
-                <select
-                  aria-label={item.file.name + ' 用途'}
-                  value={item.role}
-                  onChange={event => onUpdatePendingRole(index, event.target.value as UploadFileRole)}
-                  disabled={busy || uploading || clearBusy || loading}
+      <div className="composer">
+        {pendingFiles.length > 0 && (
+          <div className="composer-chips" aria-label="待上传文件">
+            {visibleChips.map((item, index) => {
+              const roleItems: OverflowItem[] = (['auto', 'primary', 'enum_mapping'] as const).map(role => ({
+                key: role,
+                label: UPLOAD_ROLE_MENU_LABELS[role],
+                onSelect: () => onUpdatePendingRole(index, role),
+                disabled: roleLocked,
+              }))
+              return (
+                <div
+                  className="composer-chip"
+                  key={item.file.name + ':' + index}
+                  role="group"
+                  tabIndex={0}
+                  aria-label={'待上传 ' + item.file.name}
+                  title={item.file.name}
+                  onKeyDown={event => chipKeyDown(event, index)}
                 >
-                  <option value="auto">自动识别</option>
-                  <option value="primary">日志或规则主数据</option>
-                  <option value="enum_mapping">枚举映射附件</option>
-                </select>
-              </label>
+                  <span className="composer-chip-name">{item.file.name}</span>
+                  <span className="composer-chip-role">{uploadRoleLabels[item.role]}</span>
+                  <OverflowMenu label={item.file.name + ' 用途'} items={roleItems} />
+                  <button
+                    type="button"
+                    className="composer-chip-remove"
+                    aria-label={'移除 ' + item.file.name}
+                    onClick={() => onRemovePendingFile(index)}
+                    disabled={busy || uploading || clearBusy}
+                  >
+                    ×
+                  </button>
+                </div>
+              )
+            })}
+            {hiddenChipCount > 0 && (
               <button
                 type="button"
-                className="button-text"
-                aria-label={'移除 ' + item.file.name}
-                onClick={() => onRemovePendingFile(index)}
-                disabled={busy || uploading || clearBusy}
+                className="composer-chip-more"
+                aria-label={'展开其余 ' + hiddenChipCount + ' 份待传文件'}
+                onClick={() => setChipsExpanded(true)}
               >
-                移除
+                +{hiddenChipCount}
               </button>
-            </div>
-          ))}
-          <div className="upload-staging-actions">
-            <button
-              className="button-secondary"
-              onClick={onUploadPending}
-              disabled={busy || uploading || clearBusy || loading}
-            >
-              {busy || uploading ? '上传中…' : '上传 ' + pendingFiles.length + ' 份'}
-            </button>
-            <button
-              className="button-text"
-              onClick={onClearPendingFiles}
-              disabled={busy || uploading || clearBusy || loading}
-            >
-              清空待传
-            </button>
-            <span className="composer-hint">用途自动识别（映射表归附件，其余归主数据），可逐份调整</span>
+            )}
           </div>
-        </div>
-      )}
-
-      <div className="composer">
+        )}
         <textarea
           aria-label="消息内容"
           placeholder="描述要处理的日志、字段或规则…"
@@ -237,10 +259,10 @@ export function ComposerRegion({
           </div>
           <button
             className="button-primary send-button"
-            onClick={onSend}
-            disabled={!draft.trim() || !canSend || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
+            onClick={attachmentsOnly ? onUploadPending : onSend}
+            disabled={!(draft.trim() || pendingFiles.length > 0) || !canSend || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
           >
-            {busy ? '处理中…' : uploading ? '上传校验中…' : '发送'}
+            {busy ? '处理中…' : uploading ? '上传校验中…' : attachmentsOnly ? '上传' : '发送'}
           </button>
         </div>
       </div>

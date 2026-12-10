@@ -667,7 +667,6 @@ export function App() {
               onUpdatePendingRole={upload.updatePendingRole}
               onRemovePendingFile={upload.removePendingFile}
               onUploadPending={() => void upload.uploadPending()}
-              onClearPendingFiles={upload.clearPendingFiles}
               draft={sendDomain.draft}
               onDraftChange={sendDomain.updateDraft}
               onSend={() => void sendDomain.send()}
