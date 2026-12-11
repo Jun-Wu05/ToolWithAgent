@@ -3,7 +3,6 @@ import type { Artifact, ClassificationArtifact, Conversation, FieldMappingArtifa
 import { AdminConsole } from './AdminConsole'
 import { BusinessOperations } from './BusinessWorkspace'
 import { ConfirmDialog } from './ConfirmDialog'
-import { MappingSummaryCard } from './ConversationMappingSummary'
 import { ConversationTimeline, type TimelineActions } from './ConversationTimeline'
 import { DeveloperConsole } from './DeveloperConsole'
 import { LogClassificationCard } from './LogClassificationResult'
@@ -18,6 +17,7 @@ import { ResourceWorkspacePanel } from './workbench/ResourceWorkspacePanel'
 import { SendResolutionDialog } from './workbench/SendResolutionDialog'
 import { WorkbenchSidebar } from './workbench/WorkbenchSidebar'
 import { businessCard as renderBusinessCard } from './workbench/renderers/businessCard'
+import { mappingSummary as renderMappingSummary } from './workbench/renderers/mappingSummary'
 import { WorkspaceHeader } from './workbench/WorkspaceHeader'
 import { RUNNING_STATUS, SCENE_TEMPLATES, STATUS_NAME, unresolvedDrafts, type MappingSource } from './workbench/types'
 import { useConversationActions } from './workbench/useConversationActions'
@@ -258,30 +258,8 @@ export function App() {
 
   const businessCard = (artifact: Artifact) => renderBusinessCard({ identity, activeId, resource }, artifact)
 
-  const mappingSummary = (artifact: FieldMappingArtifact) => {
-    const draft = conversation?.drafts?.find(item => item.base_artifact_id === artifact.id && ['active', 'applying'].includes(item.status))
-    return (
-      <MappingSummaryCard
-        key={identity?.id + ':' + activeId + ':' + artifact.id}
-        artifact={artifact}
-        editable={identity?.role === 'user'}
-        draftId={draft?.id}
-        draftSummary={draft}
-        onDraftChange={session.draftChanged}
-        onPendingChange={editingGuard.pendingChanged}
-        onOpenFull={() => {
-          if (resource.setMappingId(artifact.id)) {
-            resource.setMappingDraftId(undefined)
-            resource.resourceTrigger.current = document.getElementById('mapping-' + artifact.id)?.querySelector('button') || null
-          }
-        }}
-        onOpenDrawer={() => void resource.openArtifact(artifact)}
-        onDownload={() => void resource.downloadMapping(artifact.id)}
-        downloading={resource.downloadId === artifact.id}
-        downloadError={resource.downloadError?.id === artifact.id ? resource.downloadError.message : ''}
-      />
-    )
-  }
+  const mappingSummary = (artifact: FieldMappingArtifact) =>
+    renderMappingSummary({ conversation, identity, activeId, draftChanged: session.draftChanged, pendingChanged: editingGuard.pendingChanged, resource }, artifact)
 
   const classificationCard = (artifact: ClassificationArtifact) => {
     const identityKey = identity?.id + ':' + activeId + ':' + artifact.id
