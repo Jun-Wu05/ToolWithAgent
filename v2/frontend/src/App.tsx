@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Artifact, ClassificationArtifact, Conversation, FieldMappingArtifact, Message } from './api'
 import { AdminConsole } from './AdminConsole'
-import { BusinessOperations, businessName } from './BusinessWorkspace'
 import { ConfirmDialog } from './ConfirmDialog'
-import { MappingSummaryCard } from './ConversationMappingSummary'
 import { ConversationTimeline, type TimelineActions } from './ConversationTimeline'
 import { DeveloperConsole } from './DeveloperConsole'
-import { EnumResultCard } from './EnumResultTable'
-import { LogClassificationCard } from './LogClassificationResult'
 import { RunDiagnostics } from './RunDiagnostics'
 import { TrajectoryLedger } from './TrajectoryLedger'
 import { UserHistory } from './UserHistory'
-import { OverflowMenu, ResultCard, type OverflowItem } from './VisualPrimitives'
 import { type WorkspaceTab } from './WorkspaceViews'
 import { ComposerRegion } from './workbench/ComposerRegion'
-import { MappingForm } from './workbench/MappingForm'
 import { ResourceWorkspacePanel } from './workbench/ResourceWorkspacePanel'
 import { SendResolutionDialog } from './workbench/SendResolutionDialog'
 import { WorkbenchSidebar } from './workbench/WorkbenchSidebar'
+import { classificationCard as renderClassificationCard } from './workbench/renderers/classificationCard'
+import { businessCard as renderBusinessCard } from './workbench/renderers/businessCard'
+import { fillFormNode as renderFillFormNode } from './workbench/renderers/fillFormNode'
+import { mappingForm as renderMappingForm } from './workbench/renderers/mappingForm'
+import { mappingSummary as renderMappingSummary } from './workbench/renderers/mappingSummary'
+import { paramsForm as renderParamsForm } from './workbench/renderers/paramsForm'
 import { WorkspaceHeader } from './workbench/WorkspaceHeader'
-import { RUNNING_STATUS, SCENE_TEMPLATES, STATUS_NAME, unresolvedDrafts, type MappingSource } from './workbench/types'
+import { RUNNING_STATUS, SCENE_TEMPLATES, unresolvedDrafts, type MappingSource } from './workbench/types'
 import { useConversationActions } from './workbench/useConversationActions'
 import { useConversationSession } from './workbench/useConversationSession'
 import { useConversationStream } from './workbench/useConversationStream'
@@ -250,135 +250,22 @@ export function App() {
           ? 'running'
           : null
 
-  const mappingForm = (source: MappingSource) =>
-    resource.mappingSource?.id === source.id &&
-    resource.mappingSource.kind === source.kind && (
-      <MappingForm key={source.id} source={source} submitting={!!actions.actionBusy} onSubmit={actions.startMapping} onCancel={() => resource.setMappingSource(null)} />
-    )
+  const mappingForm = (source: MappingSource) => renderMappingForm({ actions, resource }, source)
 
-  const businessCard = (artifact: Artifact) =>
-    artifact.kind === 'enum_values' || artifact.kind === 'threat_mapping' ? (
-      <EnumResultCard
-        key={identity?.id + ':' + activeId + ':' + artifact.id}
-        artifact={artifact}
-        identityKey={identity?.id + ':' + activeId}
-        onOpen={() => void resource.openArtifact(artifact)}
-        onDownload={() => void resource.downloadMapping(artifact.id)}
-        downloading={!!resource.downloadId}
-        error={resource.downloadError?.id === artifact.id ? resource.downloadError.message : undefined}
-      />
-    ) : (
-      <ResultCard
-        className="ledger-row"
-        key={artifact.id}
-        label={businessName(artifact.kind) + '结果'}
-        title={businessName(artifact.kind) + '结果'}
-        actions={
-          <>
-            <button className="button-primary" onClick={() => void resource.openArtifact(artifact)}>查看产物</button>
-            <button className="button-secondary" onClick={() => void resource.downloadMapping(artifact.id)} disabled={!!resource.downloadId}>下载产物</button>
-          </>
-        }
-      >
-        {artifact.kind === 'config_export' && (
-          <p>{artifact.item_count ?? (typeof artifact.summary?.item_count === 'number' ? artifact.summary.item_count : 0)} 项</p>
-        )}
-        {'current' in artifact && !artifact.current && <p className="mapping-warning">历史结果，可查看和下载。</p>}
-        {resource.downloadError?.id === artifact.id && <p className="mapping-error" role="alert">{resource.downloadError.message}</p>}
-      </ResultCard>
-    )
+  const businessCard = (artifact: Artifact) => renderBusinessCard({ identity, activeId, resource }, artifact)
 
-  const mappingSummary = (artifact: FieldMappingArtifact) => {
-    const draft = conversation?.drafts?.find(item => item.base_artifact_id === artifact.id && ['active', 'applying'].includes(item.status))
-    return (
-      <MappingSummaryCard
-        key={identity?.id + ':' + activeId + ':' + artifact.id}
-        artifact={artifact}
-        editable={identity?.role === 'user'}
-        draftId={draft?.id}
-        draftSummary={draft}
-        onDraftChange={session.draftChanged}
-        onPendingChange={editingGuard.pendingChanged}
-        onOpenFull={() => {
-          if (resource.setMappingId(artifact.id)) {
-            resource.setMappingDraftId(undefined)
-            resource.resourceTrigger.current = document.getElementById('mapping-' + artifact.id)?.querySelector('button') || null
-          }
-        }}
-        onOpenDrawer={() => void resource.openArtifact(artifact)}
-        onDownload={() => void resource.downloadMapping(artifact.id)}
-        downloading={resource.downloadId === artifact.id}
-        downloadError={resource.downloadError?.id === artifact.id ? resource.downloadError.message : ''}
-      />
-    )
-  }
+  const mappingSummary = (artifact: FieldMappingArtifact) =>
+    renderMappingSummary({ conversation, identity, activeId, draftChanged: session.draftChanged, pendingChanged: editingGuard.pendingChanged, resource }, artifact)
 
-  const classificationCard = (artifact: ClassificationArtifact) => {
-    const identityKey = identity?.id + ':' + activeId + ':' + artifact.id
-    // #472 J3：分类卡收敛为恰一个主操作（默认下一步=标准字段映射），其余低频动作进「···」次级区；
-    // chips 与卡片按钮不重复同一动作的不变式由 ConversationTimeline 的分类轮次抑制保持。
-    const canMap = identity?.role === 'user' && artifact.mapping_eligible
-    const canExport = identity?.role === 'user' && artifact.mapping_eligible
-    const canSubmit = identity?.role === 'user' && artifact.submission_eligible && (!artifact.submission_status || artifact.submission_status === 'error')
-    const overflow: OverflowItem[] = [
-      ...(canMap ? [{ key: 'open', label: '查看产物', onSelect: () => void resource.openArtifact(artifact) }] : []),
-      { key: 'download', label: '下载产物', disabled: !!resource.downloadId, onSelect: () => void resource.downloadMapping(artifact.id) },
-      ...(canExport ? [{ key: 'export', label: actions.actionBusy === 'export:' + artifact.id ? '导出中…' : '导出入口规则', disabled: !!actions.actionBusy, onSelect: () => void actions.exportEntryRules(artifact) }] : []),
-      ...(canSubmit ? [{ key: 'submit', label: actions.actionBusy === artifact.id ? '提交中…' : '申请加入知识库', disabled: !!actions.actionBusy, onSelect: () => void actions.submitKnowledge(artifact) }] : []),
-      { key: 'enum', label: '提取字段枚举值', onSelect: () => sendDomain.updateDraft('提取 threat_type 的枚举值') },
-    ]
-    return (
-      <LogClassificationCard
-        key={identityKey}
-        artifact={artifact}
-        identityKey={identityKey}
-        actions={
-          <>
-            {canMap ? (
-              <button className="button-primary" onClick={() => resource.setMappingSource({ id: artifact.id, kind: 'classification', label: '日志分类结果' })} disabled={!!actions.actionBusy}>
-                标准字段映射
-              </button>
-            ) : (
-              <button className="button-primary" onClick={() => void resource.openArtifact(artifact)}>查看产物</button>
-            )}
-            <OverflowMenu label="更多操作" items={overflow} />
-          </>
-        }
-        footnotes={
-          <>
-            {resource.downloadError?.id === artifact.id && <p className="mapping-error" role="alert">{resource.downloadError.message}</p>}
-            {resource.exportError?.id === artifact.id && <p className="mapping-error" role="alert">{resource.exportError.message}</p>}
-            {artifact.submission_status && (
-              <p role="status">
-                申请状态：
-                {{ created: '待审核', pending_duplicate: '已有待审核申请', already_approved: '已批准', stale: '结果已过期', error: '提交失败' }[artifact.submission_status] ||
-                  STATUS_NAME[artifact.submission_status] ||
-                  artifact.submission_status}
-                {artifact.application_id ? '（申请编号 ' + artifact.application_id + '）' : ''}
-              </p>
-            )}
-            {identity?.role === 'user' && artifact.mapping_eligible && mappingForm({ id: artifact.id, kind: 'classification', label: '日志分类结果' })}
-          </>
-        }
-      />
-    )
-  }
+  const classificationCard = (artifact: ClassificationArtifact) =>
+    renderClassificationCard({ identity, activeId, actions, resource, updateDraft: sendDomain.updateDraft }, artifact)
 
-  const fillFormNode =
-    conversation && resource.fillFrom ? (
-      <div className="params-form-card" role="group" aria-label="填充值映射参数">
-        <span className="params-form-tag">选择目标配置与字段后开始填充</span>
-        <BusinessOperations
-          conversation={conversation}
-          preset="fill"
-          onDone={async () => {
-            resource.setFillFrom(null)
-            if (activeId) await session.selectConversation(activeId)
-          }}
-          onCancel={() => resource.setFillFrom(null)}
-        />
-      </div>
-    ) : null
+  const fillFormNode = renderFillFormNode({
+    conversation,
+    activeId,
+    selectConversation: session.selectConversation,
+    resource: { fillFrom: resource.fillFrom, setFillFrom: resource.setFillFrom },
+  })
 
   const fileMappingForm = resource.mappingSource?.kind === 'file' ? mappingForm(resource.mappingSource) : null
   const enumGeneration =
@@ -420,20 +307,7 @@ export function App() {
     mappingSummary,
     businessCard,
     classificationCard,
-    paramsForm: (message: Message) => {
-      if (!paramPrompt || paramPrompt.message.id !== message.id) return null
-      return (
-        <div className="params-form-card" role="group" aria-label="补充标准字段映射参数">
-          <span className="params-form-tag">需要你补充</span>
-          <MappingForm
-            source={paramPrompt.source}
-            submitting={actions.actionBusy === paramPrompt.source.id}
-            onSubmit={fields => actions.submitInlineMapping(paramPrompt.source, fields)}
-            onCancel={() => actions.setDismissedParamRuns(current => [...current, paramPrompt.run.id])}
-          />
-        </div>
-      )
-    },
+    paramsForm: (message: Message) => renderParamsForm({ paramPrompt, actions }, message),
   }
 
   const editGuardInResource = !!editingGuard.editGuard && resource.resourceOpen && resource.activeResource === 'mapping'
