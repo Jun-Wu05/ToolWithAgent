@@ -1,6 +1,5 @@
 import type { useConversationSession } from '../useConversationSession'
 import type { useResourceWorkspace } from '../useResourceWorkspace'
-import type { useSendResolution } from '../useSendResolution'
 import type { useEditingGuard } from '../useSendResolution'
 import type { Conversation, FieldMappingArtifact } from '../../api'
 import { MappingSummaryCard } from '../../ConversationMappingSummary'
