@@ -48,7 +48,7 @@ const renderApp = () => {
 const openFirstTrace = () => {
   fireEvent.click(screen.getByRole('tab', { name: '轨迹' }))
   const trace = screen.getByRole('region', { name: '执行轨迹' })
-  fireEvent.click(within(trace).getAllByRole('button', { name: '执行详情' })[0])
+  fireEvent.click(within(trace).getAllByRole('button', { name: /查看执行/ })[0])
   return trace
 }
 beforeEach(() => {
@@ -1118,7 +1118,7 @@ it('closes Run diagnostics when switching to another conversation', async () => 
   await screen.findByRole('heading', { name: other.title })
   fireEvent.click(screen.getByRole('tab', { name: '轨迹' }))
   const secondTrace = await screen.findByRole('region', { name: '执行轨迹' })
-  fireEvent.click(within(secondTrace).getByRole('button', { name: '执行详情' }))
+  fireEvent.click(within(secondTrace).getByRole('button', { name: /查看执行/ }))
   expect(await within(secondTrace).findByText('run-b')).toBeInTheDocument()
   expect(screen.queryByText('run-a')).not.toBeInTheDocument()
 })
@@ -1151,7 +1151,7 @@ it('shows an artifact opened after a field change preview', async () => {
   await screen.findByRole('region', {name: '字段变更预览'})
   fireEvent.click(screen.getByRole('tab', {name: '轨迹'}))
   const trace = await screen.findByRole('region', {name: '执行轨迹'})
-  fireEvent.click(within(trace).getByRole('button', {name: '执行详情'}))
+  fireEvent.click(within(trace).getByRole('button', {name: /查看执行/}))
   fireEvent.click(within(trace).getByRole('button', {name: /标准字段映射 · map-1/}))
   expect(screen.queryByRole('region', {name: '字段变更预览'})).not.toBeInTheDocument()
   expect(screen.getByRole('region', {name: '结果与产物'})).toHaveTextContent('版本')
