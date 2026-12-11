@@ -46,7 +46,7 @@ export function WorkbenchSidebar({
   const [pendingDelete, setPendingDelete] = useState<ConversationSummary | null>(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteNotice, setDeleteNotice] = useState<{ id: string; text: string } | null>(null)
-  const deleteTargetTitle = pendingDelete?.title || '未命名会话'
+  const deleteTargetTitle = pendingDelete?.title || '新会话'
   return (
     <>
       <button className="mobile-nav-toggle" onClick={onToggleNav} aria-label="切换导航">
@@ -61,17 +61,19 @@ export function WorkbenchSidebar({
           <Icon name="plus" size={14} /> 新会话
         </button>
         <nav aria-label="会话导航">
+          {/* #513：「当前会话」项与最近会话高亮同源重复，删除；返回会话走顶栏「对话」tab 与最近会话列表。 */}
           <button
-            className={'nav-item ' + (workspaceTab === 'conversation' || workspaceTab === 'trace' ? 'selected' : '')}
-            onClick={() => onChangeWorkspaceTab('conversation')}
+            className={'nav-item ' + (workspaceTab === 'tasks' ? 'selected' : '')}
+            onClick={() => onChangeWorkspaceTab('tasks')}
           >
-            当前会话
+            <Icon name="tasks" size={14} /> 我的任务
           </button>
-          <details className="history-nav">
-            <summary>历史记录</summary>
-            <button className="nav-item" onClick={() => onChangeWorkspaceTab('tasks')}>我的任务</button>
-            <button className="nav-item" onClick={() => onChangeWorkspaceTab('runs')}>我的执行</button>
-          </details>
+          <button
+            className={'nav-item ' + (workspaceTab === 'runs' ? 'selected' : '')}
+            onClick={() => onChangeWorkspaceTab('runs')}
+          >
+            <Icon name="runs" size={14} /> 我的执行
+          </button>
           {identity?.role === 'developer' && (
             <button className="nav-item" onClick={onOpenDeveloperDiagnostics}>Run 诊断</button>
           )}
@@ -84,7 +86,7 @@ export function WorkbenchSidebar({
                 {/* #498 行级悬停单删：容器 div 拆主选钮与删除钮（button 内不能嵌 button）。 */}
                 <div className={'recent-item ' + (item.id === activeId ? 'active' : '')}>
                   <button className="recent-main" onClick={() => onSelectConversation(item.id)}>
-                    <span className="recent-name">{item.title || '未命名会话'}</span>
+                    <span className="recent-name">{item.title || '新会话'}</span>
                     <span className="recent-meta">
                       <span className="recent-time">{readableTime(item.updated_at)}</span>
                       {item.latest_run_status && <StatusText status={item.latest_run_status} />}
@@ -92,7 +94,7 @@ export function WorkbenchSidebar({
                   </button>
                   <button
                     className="recent-delete"
-                    aria-label={'删除会话 ' + (item.title || '未命名会话')}
+                    aria-label={'删除会话 ' + (item.title || '新会话')}
                     onClick={() => {
                       setDeleteNotice(null)
                       setPendingDelete(item)

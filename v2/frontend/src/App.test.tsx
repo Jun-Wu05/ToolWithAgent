@@ -7,7 +7,7 @@ vi.mock('./api', () => ({
   saveDownload: vi.fn(),
   api: {
     me: vi.fn(), identities: vi.fn(), selectIdentity: vi.fn(), conversations: vi.fn(), createConversation: vi.fn(), userTasks: vi.fn(), userRuns: vi.fn(),
-    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), confirmationToken: vi.fn(), confirmRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), deleteConversation: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn(), enumPreview: vi.fn()
+    conversation: vi.fn(), sendMessage: vi.fn(), uploadFile: vi.fn(), logParse: vi.fn(), submitLogKnowledge: vi.fn(), retryRun: vi.fn(), cancelToken: vi.fn(), cancelRun: vi.fn(), confirmationToken: vi.fn(), confirmRun: vi.fn(), run: vi.fn(), eventsUrl: vi.fn(), fieldMapping: vi.fn(), mappingView: vi.fn(), mappingDownload: vi.fn(), artifactContent: vi.fn(), operation: vi.fn(), createMappingDraft: vi.fn(), mappingDraft: vi.fn(), standardFields: vi.fn(), saveMapping: vi.fn(), confirmMapping: vi.fn(), mappingCandidates: vi.fn(), applyMappingDraft: vi.fn(), discardMappingDraft: vi.fn(), deleteConversation: vi.fn(), renameConversation: vi.fn(), adminOverview: vi.fn(), adminRuns: vi.fn(), adminCancelRun: vi.fn(), adminForceStop: vi.fn(), adminAuditEvents: vi.fn(), fieldPreview: vi.fn(), diagnosticRuns: vi.fn(), diagnosticRun: vi.fn(), diagnosticCall: vi.fn(), diagnosticBundle: vi.fn(), userDiagnosticRun: vi.fn(), enumPreview: vi.fn()
   }
 }))
 class FakeEventSource {
@@ -183,7 +183,6 @@ describe('V2 workbench', () => {
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
     fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '未发送的草稿' } })
-    fireEvent.click(screen.getByText('历史记录'))
     fireEvent.click(within(screen.getByRole('navigation', { name: '会话导航' })).getByRole('button', { name: '我的执行' }))
     fireEvent.click(await screen.findByRole('button', { name: '回到原会话并查看执行' }))
     await waitFor(() => expect(api.conversation).toHaveBeenCalledWith('conv-2'))
@@ -215,6 +214,62 @@ describe('V2 workbench', () => {
     await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
     expect(await screen.findByText('log.txt')).toBeInTheDocument()
     expect(document.querySelector('.feedback.notice')).toBeNull()
+  })
+  describe('#513 侧栏入口收敛与会话自动命名', () => {
+    it('侧栏展平任务/执行入口且不再有「当前会话」项，返回会话走顶栏 tab', async () => {
+      renderApp()
+      const nav = within(await screen.findByRole('navigation', { name: '会话导航' }))
+      expect(nav.queryByRole('button', { name: '当前会话' })).not.toBeInTheDocument()
+      expect(screen.queryByText('历史记录')).not.toBeInTheDocument()
+      // 一击可达：无需展开任何折叠项（页内 UserHistory 的 h2 与 header h1 同名，限定 level 排除歧义）
+      fireEvent.click(nav.getByRole('button', { name: '我的任务' }))
+      await screen.findByRole('heading', { name: '我的任务', level: 1 })
+      fireEvent.click(nav.getByRole('button', { name: '我的执行' }))
+      await screen.findByRole('heading', { name: '我的执行', level: 1 })
+      // 返回会话路径仍可达：顶栏「对话」tab（另一条路径是最近会话列表）
+      fireEvent.click(screen.getByRole('tab', { name: '对话' }))
+      expect(await screen.findByRole('textbox', { name: '消息内容' })).toBeInTheDocument()
+    })
+    it('默认标题「新会话」会话发送首条文字后自动命名并刷新列表与标题', async () => {
+      const NAMED = '帮我把这段日志按照威胁类型分类并且导出报'
+      const fresh = { id: 'conv-1', title: '新会话', created_at: summary.created_at, updated_at: summary.updated_at }
+      vi.mocked(api.conversations)
+        .mockResolvedValueOnce({ items: [fresh] })
+        .mockResolvedValue({ items: [{ ...fresh, title: NAMED }] })
+      vi.mocked(api.conversation)
+        .mockResolvedValueOnce({ ...detail, title: '新会话' })
+        .mockResolvedValue({ ...detail, title: NAMED })
+      vi.mocked(api.renameConversation).mockResolvedValue({ ...fresh, title: NAMED })
+      renderApp()
+      await screen.findByRole('heading', { name: '新会话' })
+      fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '帮我把这段日志按照威胁类型分类并且导出报告' } })
+      fireEvent.click(screen.getByRole('button', { name: '发送' }))
+      await waitFor(() => expect(api.renameConversation).toHaveBeenCalledWith('conv-1', NAMED))
+      expect(await screen.findByText(NAMED, { selector: '.recent-name' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: NAMED })).toBeInTheDocument()
+    })
+    it('手动改过名的会话发送时不覆盖标题', async () => {
+      renderApp()
+      await screen.findByRole('heading', { name: '日志任务' })
+      fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '再来一条指令' } })
+      fireEvent.click(screen.getByRole('button', { name: '发送' }))
+      await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '再来一条指令'))
+      // 等 refreshActive 落地后再断言负向，排除改名回调尚在途的时序
+      await waitFor(() => expect(api.conversation).toHaveBeenCalledTimes(2))
+      expect(api.renameConversation).not.toHaveBeenCalled()
+    })
+    it('纯文件上传不触发自动命名', async () => {
+      const fresh = { ...summary, title: '新会话' }
+      vi.mocked(api.conversations).mockResolvedValue({ items: [fresh] })
+      vi.mocked(api.conversation).mockResolvedValue({ ...detail, title: '新会话', files: [{ id: 'f1', name: 'log.txt', parse_status: 'succeeded' }] })
+      renderApp()
+      await screen.findByRole('heading', { name: '新会话' })
+      fireEvent.change(screen.getByLabelText('选择文件'), { target: { files: [new File(['line'], 'log.txt', { type: 'text/plain' })] } })
+      fireEvent.click(screen.getByRole('button', { name: '上传' }))
+      await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.anything(), 'auto'))
+      expect(api.sendMessage).not.toHaveBeenCalled()
+      expect(api.renameConversation).not.toHaveBeenCalled()
+    })
   })
   it('stages multiple selections defaulting to auto sniffing and uploads them in order (#454, #471)', async () => {
     vi.mocked(api.uploadFile).mockImplementation(async (_id: string, file: File) => ({ file: { id: file.name === '威胁字段映射.xlsx' ? 'f-map' : 'f-rules', name: file.name }, task: { id: 't1', status: 'queued' }, run: { id: 'r1', status: 'queued' } }))
