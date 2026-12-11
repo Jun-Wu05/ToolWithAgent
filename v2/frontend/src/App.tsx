@@ -623,8 +623,10 @@ export function App() {
                       targetToken={traceTarget?.token}
                       onRetry={id => void actions.retryRun(id)}
                       onStop={actions.requestStopRun}
+                      onGoConfirm={() => setWorkspaceTab('conversation')}
                       canOperate={identity?.role === 'user'}
                       busy={!!actions.actionBusy}
+                      liveEvents={stream.liveEvents}
                     />
                   )}
                 </div>

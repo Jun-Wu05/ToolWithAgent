@@ -3,7 +3,8 @@
 .trajectory {
   width: 100%;
   min-width: 0;
-  max-width: 1600px;
+  /* #522 O8：版心与对话页一致（.timeline 960px 内容列），切 tab 不再左右跳动。 */
+  max-width: 960px;
   margin: 0 auto;
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
@@ -89,6 +90,34 @@
 }
 .trajectory-group span { flex: none; color: var(--muted-foreground); }
 .trajectory-group strong { font-weight: 500; overflow-wrap: anywhere; }
+
+/* #522 A+B 混合：分区标签 + 结论行（业务名+步骤数+耗时+状态）+ 行内动作；步骤默认折叠、置顶区默认展开。 */
+.trajectory-section {
+  padding: 8px 18px 5px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-base);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 560;
+  letter-spacing: .02em;
+}
+.trajectory-run-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--border-subtle); }
+.trajectory-run-row .trajectory-entry { flex: 1; min-width: 0; border-bottom: 0; }
+.trajectory-run-extra { display: flex; flex: none; gap: 6px; align-items: center; padding: 0 12px 0 2px; }
+.trajectory-run-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.trajectory-run-toggle:hover,
+.trajectory-run-toggle:focus-visible { background: var(--tint-primary); color: var(--foreground); }
+.trajectory-action { padding: 3px 10px; font-size: 12px; }
 
 .trajectory-entry {
   display: grid;
