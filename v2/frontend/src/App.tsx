@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Artifact, ClassificationArtifact, Conversation, FieldMappingArtifact, Message } from './api'
 import { AdminConsole } from './AdminConsole'
-import { BusinessOperations } from './BusinessWorkspace'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ConversationTimeline, type TimelineActions } from './ConversationTimeline'
 import { DeveloperConsole } from './DeveloperConsole'
@@ -16,6 +15,7 @@ import { SendResolutionDialog } from './workbench/SendResolutionDialog'
 import { WorkbenchSidebar } from './workbench/WorkbenchSidebar'
 import { classificationCard as renderClassificationCard } from './workbench/renderers/classificationCard'
 import { businessCard as renderBusinessCard } from './workbench/renderers/businessCard'
+import { fillFormNode as renderFillFormNode } from './workbench/renderers/fillFormNode'
 import { mappingForm as renderMappingForm } from './workbench/renderers/mappingForm'
 import { mappingSummary as renderMappingSummary } from './workbench/renderers/mappingSummary'
 import { paramsForm as renderParamsForm } from './workbench/renderers/paramsForm'
@@ -261,21 +261,12 @@ export function App() {
   const classificationCard = (artifact: ClassificationArtifact) =>
     renderClassificationCard({ identity, activeId, actions, resource, updateDraft: sendDomain.updateDraft }, artifact)
 
-  const fillFormNode =
-    conversation && resource.fillFrom ? (
-      <div className="params-form-card" role="group" aria-label="填充值映射参数">
-        <span className="params-form-tag">选择目标配置与字段后开始填充</span>
-        <BusinessOperations
-          conversation={conversation}
-          preset="fill"
-          onDone={async () => {
-            resource.setFillFrom(null)
-            if (activeId) await session.selectConversation(activeId)
-          }}
-          onCancel={() => resource.setFillFrom(null)}
-        />
-      </div>
-    ) : null
+  const fillFormNode = renderFillFormNode({
+    conversation,
+    activeId,
+    selectConversation: session.selectConversation,
+    resource: { fillFrom: resource.fillFrom, setFillFrom: resource.setFillFrom },
+  })
 
   const fileMappingForm = resource.mappingSource?.kind === 'file' ? mappingForm(resource.mappingSource) : null
   const enumGeneration =
