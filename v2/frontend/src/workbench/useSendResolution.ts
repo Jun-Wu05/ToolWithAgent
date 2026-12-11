@@ -193,6 +193,20 @@ export function useSendResolution({
     try {
       await api.sendMessage(id, content)
       if (!isCurrent(version, id)) return
+      // #513 自动命名：首条文字消息发送成功且标题仍是后端默认「新会话」时，以前 20 字命名；
+      // 手动改过名（≠默认值）不覆盖；纯文件上传不经 sendContent，天然不触发。
+      // 命名经 setConversation updater 读实时态（发送中 ensureConversation 刚建会话时渲染闭包里的
+      // conversation 还是 null）；失败静默保持默认标题，下一次文字发送重试。
+      const liveTitle = await new Promise<string | null>(resolve => {
+        setConversation(current => { resolve(current?.title ?? null); return current })
+      })
+      if (liveTitle === '新会话') {
+        try {
+          await api.renameConversation(id, content.trim().slice(0, 20))
+        } catch {
+          // 命名失败不阻断发送链路；下方 refreshActive 照常刷新明细与列表。
+        }
+      }
       updateDraft('')
       setSendResolution(null)
       setResolutionError('')

@@ -77,12 +77,13 @@
   background: transparent;
   padding: 9px 10px;
   font-size: 14px;
+  /* #513：任务/执行入口带图标（ui-icon 继承 currentColor），flex 对齐图标与文字。 */
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .nav-item.selected,
 .sidebar .nav-item.selected { background: var(--tint-primary); color: var(--primary); font-weight: 600; }
-.history-nav { padding: 4px 10px; }
-.history-nav > summary { cursor: pointer; color: var(--muted-foreground); font-size: 13px; }
-.history-nav .nav-item { margin-top: 4px; }
 
 .recent-title { font-size: 12px; color: var(--muted-foreground); padding: 24px 10px 8px; font-weight: 600; }
 .recent-list { min-height: 0; overflow: auto; flex: 1; }
