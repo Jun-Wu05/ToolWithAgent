@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Artifact, ClassificationArtifact, Conversation, FieldMappingArtifact, Message } from './api'
 import { AdminConsole } from './AdminConsole'
-import { BusinessOperations, businessName } from './BusinessWorkspace'
+import { BusinessOperations } from './BusinessWorkspace'
 import { ConfirmDialog } from './ConfirmDialog'
 import { MappingSummaryCard } from './ConversationMappingSummary'
 import { ConversationTimeline, type TimelineActions } from './ConversationTimeline'
 import { DeveloperConsole } from './DeveloperConsole'
-import { EnumResultCard } from './EnumResultTable'
 import { LogClassificationCard } from './LogClassificationResult'
 import { RunDiagnostics } from './RunDiagnostics'
 import { TrajectoryLedger } from './TrajectoryLedger'
 import { UserHistory } from './UserHistory'
-import { OverflowMenu, ResultCard, type OverflowItem } from './VisualPrimitives'
+import { OverflowMenu, type OverflowItem } from './VisualPrimitives'
 import { type WorkspaceTab } from './WorkspaceViews'
 import { ComposerRegion } from './workbench/ComposerRegion'
 import { MappingForm } from './workbench/MappingForm'
 import { ResourceWorkspacePanel } from './workbench/ResourceWorkspacePanel'
 import { SendResolutionDialog } from './workbench/SendResolutionDialog'
 import { WorkbenchSidebar } from './workbench/WorkbenchSidebar'
+import { businessCard as renderBusinessCard } from './workbench/renderers/businessCard'
 import { WorkspaceHeader } from './workbench/WorkspaceHeader'
 import { RUNNING_STATUS, SCENE_TEMPLATES, STATUS_NAME, unresolvedDrafts, type MappingSource } from './workbench/types'
 import { useConversationActions } from './workbench/useConversationActions'
@@ -256,37 +256,7 @@ export function App() {
       <MappingForm key={source.id} source={source} submitting={!!actions.actionBusy} onSubmit={actions.startMapping} onCancel={() => resource.setMappingSource(null)} />
     )
 
-  const businessCard = (artifact: Artifact) =>
-    artifact.kind === 'enum_values' || artifact.kind === 'threat_mapping' ? (
-      <EnumResultCard
-        key={identity?.id + ':' + activeId + ':' + artifact.id}
-        artifact={artifact}
-        identityKey={identity?.id + ':' + activeId}
-        onOpen={() => void resource.openArtifact(artifact)}
-        onDownload={() => void resource.downloadMapping(artifact.id)}
-        downloading={!!resource.downloadId}
-        error={resource.downloadError?.id === artifact.id ? resource.downloadError.message : undefined}
-      />
-    ) : (
-      <ResultCard
-        className="ledger-row"
-        key={artifact.id}
-        label={businessName(artifact.kind) + '结果'}
-        title={businessName(artifact.kind) + '结果'}
-        actions={
-          <>
-            <button className="button-primary" onClick={() => void resource.openArtifact(artifact)}>查看产物</button>
-            <button className="button-secondary" onClick={() => void resource.downloadMapping(artifact.id)} disabled={!!resource.downloadId}>下载产物</button>
-          </>
-        }
-      >
-        {artifact.kind === 'config_export' && (
-          <p>{artifact.item_count ?? (typeof artifact.summary?.item_count === 'number' ? artifact.summary.item_count : 0)} 项</p>
-        )}
-        {'current' in artifact && !artifact.current && <p className="mapping-warning">历史结果，可查看和下载。</p>}
-        {resource.downloadError?.id === artifact.id && <p className="mapping-error" role="alert">{resource.downloadError.message}</p>}
-      </ResultCard>
-    )
+  const businessCard = (artifact: Artifact) => renderBusinessCard({ identity, activeId, resource }, artifact)
 
   const mappingSummary = (artifact: FieldMappingArtifact) => {
     const draft = conversation?.drafts?.find(item => item.base_artifact_id === artifact.id && ['active', 'applying'].includes(item.status))
