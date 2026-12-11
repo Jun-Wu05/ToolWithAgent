@@ -18,6 +18,7 @@ import { classificationCard as renderClassificationCard } from './workbench/rend
 import { businessCard as renderBusinessCard } from './workbench/renderers/businessCard'
 import { mappingForm as renderMappingForm } from './workbench/renderers/mappingForm'
 import { mappingSummary as renderMappingSummary } from './workbench/renderers/mappingSummary'
+import { paramsForm as renderParamsForm } from './workbench/renderers/paramsForm'
 import { WorkspaceHeader } from './workbench/WorkspaceHeader'
 import { RUNNING_STATUS, SCENE_TEMPLATES, unresolvedDrafts, type MappingSource } from './workbench/types'
 import { useConversationActions } from './workbench/useConversationActions'
@@ -316,20 +317,7 @@ export function App() {
     mappingSummary,
     businessCard,
     classificationCard,
-    paramsForm: (message: Message) => {
-      if (!paramPrompt || paramPrompt.message.id !== message.id) return null
-      return (
-        <div className="params-form-card" role="group" aria-label="补充标准字段映射参数">
-          <span className="params-form-tag">需要你补充</span>
-          <MappingForm
-            source={paramPrompt.source}
-            submitting={actions.actionBusy === paramPrompt.source.id}
-            onSubmit={fields => actions.submitInlineMapping(paramPrompt.source, fields)}
-            onCancel={() => actions.setDismissedParamRuns(current => [...current, paramPrompt.run.id])}
-          />
-        </div>
-      )
-    },
+    paramsForm: (message: Message) => renderParamsForm({ paramPrompt, actions }, message),
   }
 
   const editGuardInResource = !!editingGuard.editGuard && resource.resourceOpen && resource.activeResource === 'mapping'
