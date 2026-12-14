@@ -1,0 +1,45 @@
+{
+ "id": "c46b44d4-ed40-4dd1-9b82-6699d22779c4",
+ "task_id": "3ba1e367-05a0-4ee2-aa5c-939466ad9519",
+ "kind": "file_ingest",
+ "message_id": "baef8541-a547-4bac-b5dc-ce65c617b59f",
+ "file_id": "9484a397-047b-43e6-982c-74234f8178f2",
+ "status": "succeeded",
+ "attempt": 1,
+ "queued_at": "2026-12-14T01:12:21.750534+00:00",
+ "started_at": "2026-12-14T01:12:21.973249+00:00",
+ "finished_at": "2026-12-14T01:12:22.011092+00:00",
+ "error_code": null,
+ "error_message": null,
+ "created_at": "2026-12-14T01:12:21.750534+00:00",
+ "updated_at": "2026-12-14T01:12:22.011092+00:00",
+ "events": [
+  {
+   "sequence": 1,
+   "scope_type": "run",
+   "scope_id": "c46b44d4-ed40-4dd1-9b82-6699d22779c4",
+   "event_type": "run_queued",
+   "status": "queued",
+   "created_at": "2026-12-14T01:12:21.757528+00:00",
+   "summary": {}
+  },
+  {
+   "sequence": 2,
+   "scope_type": "run",
+   "scope_id": "c46b44d4-ed40-4dd1-9b82-6699d22779c4",
+   "event_type": "run_started",
+   "status": "running",
+   "created_at": "2026-12-14T01:12:21.981101+00:00",
+   "summary": {}
+  },
+  {
+   "sequence": 3,
+   "scope_type": "run",
+   "scope_id": "c46b44d4-ed40-4dd1-9b82-6699d22779c4",
+   "event_type": "run_succeeded",
+   "status": "succeeded",
+   "created_at": "2026-12-14T01:12:22.012088+00:00",
+   "summary": {}
+  }
+ ]
+}

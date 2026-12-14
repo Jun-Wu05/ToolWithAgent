@@ -1,0 +1,19 @@
+{
+ "items": [
+  {
+   "id": "dev-admin",
+   "display_name": "管理员",
+   "role": "admin"
+  },
+  {
+   "id": "dev-other",
+   "display_name": "开发者",
+   "role": "developer"
+  },
+  {
+   "id": "dev-user",
+   "display_name": "演示用户",
+   "role": "user"
+  }
+ ]
+}

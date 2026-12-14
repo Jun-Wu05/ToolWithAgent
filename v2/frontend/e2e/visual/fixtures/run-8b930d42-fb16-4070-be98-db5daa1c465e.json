@@ -1,0 +1,232 @@
+{
+ "id": "8b930d42-fb16-4070-be98-db5daa1c465e",
+ "task_id": "2289a86c-2123-4e88-ac1f-e4a6b6eb73cd",
+ "kind": "log_parse",
+ "message_id": "841bcfa9-3b9e-407c-9e32-4da28fc01aa2",
+ "file_id": "4bd1690e-a615-4b91-8f06-707ade66b685",
+ "status": "succeeded",
+ "attempt": 1,
+ "queued_at": "2026-12-14T01:15:43.975537+00:00",
+ "started_at": "2026-12-14T01:15:44.456143+00:00",
+ "finished_at": "2026-12-14T01:15:48.202085+00:00",
+ "error_code": null,
+ "error_message": null,
+ "created_at": "2026-12-14T01:15:43.975537+00:00",
+ "updated_at": "2026-12-14T01:15:48.202085+00:00",
+ "events": [
+  {
+   "sequence": 1,
+   "scope_type": "run",
+   "scope_id": "8b930d42-fb16-4070-be98-db5daa1c465e",
+   "event_type": "run_queued",
+   "status": "queued",
+   "created_at": "2026-12-14T01:15:43.976536+00:00",
+   "summary": {}
+  },
+  {
+   "sequence": 2,
+   "scope_type": "run",
+   "scope_id": "8b930d42-fb16-4070-be98-db5daa1c465e",
+   "event_type": "run_started",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:44.474931+00:00",
+   "summary": {}
+  },
+  {
+   "sequence": 3,
+   "scope_type": "step",
+   "scope_id": "step-034c9de5bd1938e658fb1935",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:44.597463+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "running",
+    "operation": null,
+    "dependency_scope_ids": [],
+    "planned_steps": [
+     {
+      "scope_id": "step-aa629c5eb48ce03a94a487c8",
+      "operation": "log_parse",
+      "dependency_scope_ids": []
+     }
+    ]
+   }
+  },
+  {
+   "sequence": 4,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:44.637617+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "running",
+    "operation": "log_parse",
+    "dependency_scope_ids": []
+   }
+  },
+  {
+   "sequence": 5,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:44.686967+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "running",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "format_identification"
+   }
+  },
+  {
+   "sequence": 6,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:45.636783+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "success",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "format_identification",
+    "elapsed_seconds": 0.935131200007163
+   }
+  },
+  {
+   "sequence": 7,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:45.652286+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "running",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "classification"
+   }
+  },
+  {
+   "sequence": 8,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:47.235307+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "running",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "kv_feature_identifier"
+   }
+  },
+  {
+   "sequence": 9,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:48.029380+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "success",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "kv_feature_identifier",
+    "elapsed_seconds": 0.7844357999856584
+   }
+  },
+  {
+   "sequence": 10,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:48.069172+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "success",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "classification",
+    "elapsed_seconds": 2.40898849995574
+   }
+  },
+  {
+   "sequence": 11,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:48.086543+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "running",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "sample_fill"
+   }
+  },
+  {
+   "sequence": 12,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:48.109557+00:00",
+   "summary": {
+    "phase": "execution",
+    "progress_status": "success",
+    "operation": "log_parse",
+    "dependency_scope_ids": [],
+    "pipeline_stage": "sample_fill",
+    "elapsed_seconds": 0.014307299978099763
+   }
+  },
+  {
+   "sequence": 13,
+   "scope_type": "step",
+   "scope_id": "step-aa629c5eb48ce03a94a487c8",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:48.122868+00:00",
+   "summary": {
+    "phase": "completed",
+    "progress_status": "success",
+    "operation": "log_parse",
+    "dependency_scope_ids": []
+   }
+  },
+  {
+   "sequence": 14,
+   "scope_type": "step",
+   "scope_id": "step-034c9de5bd1938e658fb1935",
+   "event_type": "run_progress",
+   "status": "running",
+   "created_at": "2026-12-14T01:15:48.148437+00:00",
+   "summary": {
+    "phase": "completed",
+    "progress_status": "success",
+    "operation": null,
+    "dependency_scope_ids": []
+   }
+  },
+  {
+   "sequence": 15,
+   "scope_type": "run",
+   "scope_id": "8b930d42-fb16-4070-be98-db5daa1c465e",
+   "event_type": "run_succeeded",
+   "status": "succeeded",
+   "created_at": "2026-12-14T01:15:48.218446+00:00",
+   "summary": {}
+  }
+ ]
+}

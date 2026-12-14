@@ -1,0 +1,23 @@
+{
+ "id": "c83df05e-3ed5-4e86-97c4-a152ac407e4f",
+ "title": "空会话演示",
+ "created_at": "2026-12-14T01:12:21.540596+00:00",
+ "updated_at": "2026-12-14T01:12:21.540596+00:00",
+ "messages": [],
+ "files": [],
+ "runs": [],
+ "artifacts": [],
+ "drafts": [],
+ "field_changes": [],
+ "session_facts": {
+  "has_logs": false,
+  "has_log_classification": false,
+  "has_decoded_config": false,
+  "available_config_refs": [],
+  "enum_mapping_target_fields": [],
+  "enum_mapping_row_count": 0,
+  "mapped_sub_rule_count": 0,
+  "referenceable_artifacts": []
+ },
+ "session_facts_error": null
+}
