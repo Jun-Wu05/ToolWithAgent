@@ -1,0 +1,375 @@
+{
+ "id": "5566d06f-51aa-4c2a-8af5-750674cc8b4f",
+ "title": "防火墙日志分类演示",
+ "created_at": "2026-12-14T01:12:21.520005+00:00",
+ "updated_at": "2026-12-14T01:15:41.770336+00:00",
+ "messages": [
+  {
+   "id": "baef8541-a547-4bac-b5dc-ce65c617b59f",
+   "actor": "user",
+   "kind": "file",
+   "created_at": "2026-12-14T01:12:21.757528+00:00",
+   "content": "上传了主数据「firewall-traffic.log」",
+   "payload": {
+    "action": "file_upload",
+    "file_id": "9484a397-047b-43e6-982c-74234f8178f2",
+    "name": "firewall-traffic.log",
+    "media_type": "text/plain",
+    "size": 23283,
+    "role": "primary"
+   },
+   "run_id": null
+  },
+  {
+   "id": "bfe04fed-7bfb-442b-813b-b7419ab3296e",
+   "actor": "assistant",
+   "kind": "text",
+   "created_at": "2026-12-14T01:12:22.011092+00:00",
+   "content": "文件校验完成。想做什么？可以直接输入一句话，或从下面的建议开始。",
+   "payload": {
+    "suggestions": [
+     {
+      "type": "action",
+      "id": "upload_enum_attachment",
+      "label": "上传映射附件"
+     },
+     {
+      "type": "action",
+      "id": "load_sample_enum",
+      "label": "载入示例字典"
+     },
+     {
+      "type": "action",
+      "id": "log_parse",
+      "label": "日志类型提取",
+      "file_id": "9484a397-047b-43e6-982c-74234f8178f2"
+     }
+    ]
+   },
+   "run_id": "c46b44d4-ed40-4dd1-9b82-6699d22779c4"
+  },
+  {
+   "id": "0ba5bb08-2106-41a9-8870-c6929a2f2383",
+   "actor": "user",
+   "kind": "operation",
+   "created_at": "2026-12-14T01:12:23.952977+00:00",
+   "content": "提交日志类型提取",
+   "payload": {
+    "action": "log_parse",
+    "file_id": "9484a397-047b-43e6-982c-74234f8178f2",
+    "name": "firewall-traffic.log",
+    "feature_field": null
+   },
+   "run_id": null
+  },
+  {
+   "id": "b2a12426-5dc1-4fc1-8a56-463c19952c04",
+   "actor": "assistant",
+   "kind": "text",
+   "created_at": "2026-12-14T01:12:38.223315+00:00",
+   "content": "日志类型提取完成：web 28、intrusion 22、auth 18、ddos 18、malware 17、data 8；覆盖率 111/111；解析规则：格式 KV；分类字段 event_type；键值分隔符 '='",
+   "payload": {
+    "suggestions": [
+     {
+      "type": "action",
+      "id": "field_mapping",
+      "label": "标准字段映射",
+      "classification_artifact_id": "d7799337-dfa5-4e4f-bb35-c9aa7e91fb08"
+     },
+     {
+      "type": "action",
+      "id": "open_results",
+      "label": "查看解析规则",
+      "artifact_id": "d7799337-dfa5-4e4f-bb35-c9aa7e91fb08"
+     }
+    ]
+   },
+   "run_id": "7367d6fe-6df3-4e71-8454-67fd8f284063"
+  },
+  {
+   "id": "f4d7cdce-aaff-4772-b468-1cf016184bcf",
+   "actor": "user",
+   "kind": "file",
+   "created_at": "2026-12-14T01:15:41.812929+00:00",
+   "content": "上传了主数据「firewall-traffic-week2.log」",
+   "payload": {
+    "action": "file_upload",
+    "file_id": "4bd1690e-a615-4b91-8f06-707ade66b685",
+    "name": "firewall-traffic-week2.log",
+    "media_type": "text/plain",
+    "size": 23283,
+    "role": "primary"
+   },
+   "run_id": null
+  },
+  {
+   "id": "dff87520-385c-490c-8de1-80db6eb452fd",
+   "actor": "assistant",
+   "kind": "text",
+   "created_at": "2026-12-14T01:15:42.360816+00:00",
+   "content": "文件校验完成。想做什么？可以直接输入一句话，或从下面的建议开始。",
+   "payload": {
+    "suggestions": [
+     {
+      "type": "action",
+      "id": "upload_enum_attachment",
+      "label": "上传映射附件"
+     },
+     {
+      "type": "action",
+      "id": "load_sample_enum",
+      "label": "载入示例字典"
+     },
+     {
+      "type": "action",
+      "id": "log_parse",
+      "label": "日志类型提取",
+      "file_id": "4bd1690e-a615-4b91-8f06-707ade66b685"
+     }
+    ]
+   },
+   "run_id": "49c86436-11ab-490f-b856-39940e045a91"
+  },
+  {
+   "id": "841bcfa9-3b9e-407c-9e32-4da28fc01aa2",
+   "actor": "user",
+   "kind": "operation",
+   "created_at": "2026-12-14T01:15:43.975537+00:00",
+   "content": "提交日志类型提取",
+   "payload": {
+    "action": "log_parse",
+    "file_id": "4bd1690e-a615-4b91-8f06-707ade66b685",
+    "name": "firewall-traffic-week2.log",
+    "feature_field": null
+   },
+   "run_id": null
+  },
+  {
+   "id": "8e05c238-e986-4274-b375-5bf95b16ff10",
+   "actor": "assistant",
+   "kind": "text",
+   "created_at": "2026-12-14T01:15:48.202085+00:00",
+   "content": "日志类型提取完成：web 28、intrusion 22、auth 18、ddos 18、malware 17、data 8；覆盖率 111/111；解析规则：格式 KV；分类字段 event_type；键值分隔符 '='",
+   "payload": {
+    "suggestions": [
+     {
+      "type": "action",
+      "id": "field_mapping",
+      "label": "标准字段映射",
+      "classification_artifact_id": "d62f6d91-bb5e-47b6-b48b-ce44c148ca5e"
+     },
+     {
+      "type": "action",
+      "id": "open_results",
+      "label": "查看解析规则",
+      "artifact_id": "d62f6d91-bb5e-47b6-b48b-ce44c148ca5e"
+     }
+    ]
+   },
+   "run_id": "8b930d42-fb16-4070-be98-db5daa1c465e"
+  }
+ ],
+ "files": [
+  {
+   "id": "9484a397-047b-43e6-982c-74234f8178f2",
+   "name": "firewall-traffic.log",
+   "media_type": "text/plain",
+   "size": 23283,
+   "sha256": "92ec519296512d494cc9f41e3ab8d58f4ede528ba11f7da57437f301edc7f5dc",
+   "parse_status": "succeeded",
+   "role": "primary",
+   "active": true,
+   "created_at": "2026-12-14T01:12:21.750534+00:00",
+   "mapping_eligible": false
+  },
+  {
+   "id": "4bd1690e-a615-4b91-8f06-707ade66b685",
+   "name": "firewall-traffic-week2.log",
+   "media_type": "text/plain",
+   "size": 23283,
+   "sha256": "92ec519296512d494cc9f41e3ab8d58f4ede528ba11f7da57437f301edc7f5dc",
+   "parse_status": "succeeded",
+   "role": "primary",
+   "active": true,
+   "created_at": "2026-12-14T01:15:41.770336+00:00",
+   "mapping_eligible": true
+  }
+ ],
+ "runs": [
+  {
+   "id": "c46b44d4-ed40-4dd1-9b82-6699d22779c4",
+   "task_id": "3ba1e367-05a0-4ee2-aa5c-939466ad9519",
+   "kind": "file_ingest",
+   "message_id": "baef8541-a547-4bac-b5dc-ce65c617b59f",
+   "file_id": "9484a397-047b-43e6-982c-74234f8178f2",
+   "status": "succeeded",
+   "attempt": 1,
+   "queued_at": "2026-12-14T01:12:21.750534+00:00",
+   "started_at": "2026-12-14T01:12:21.973249+00:00",
+   "finished_at": "2026-12-14T01:12:22.011092+00:00",
+   "error_code": null,
+   "error_message": null,
+   "created_at": "2026-12-14T01:12:21.750534+00:00",
+   "updated_at": "2026-12-14T01:12:22.011092+00:00"
+  },
+  {
+   "id": "7367d6fe-6df3-4e71-8454-67fd8f284063",
+   "task_id": "0cc94415-87f8-4729-9a7b-f12424d6010b",
+   "kind": "log_parse",
+   "message_id": "0ba5bb08-2106-41a9-8870-c6929a2f2383",
+   "file_id": "9484a397-047b-43e6-982c-74234f8178f2",
+   "status": "succeeded",
+   "attempt": 1,
+   "queued_at": "2026-12-14T01:12:23.952977+00:00",
+   "started_at": "2026-12-14T01:12:24.067468+00:00",
+   "finished_at": "2026-12-14T01:12:38.223315+00:00",
+   "error_code": null,
+   "error_message": null,
+   "created_at": "2026-12-14T01:12:23.952977+00:00",
+   "updated_at": "2026-12-14T01:12:38.223315+00:00"
+  },
+  {
+   "id": "49c86436-11ab-490f-b856-39940e045a91",
+   "task_id": "acc7c8c4-09db-4c43-bb88-b0ebd9239715",
+   "kind": "file_ingest",
+   "message_id": "f4d7cdce-aaff-4772-b468-1cf016184bcf",
+   "file_id": "4bd1690e-a615-4b91-8f06-707ade66b685",
+   "status": "succeeded",
+   "attempt": 1,
+   "queued_at": "2026-12-14T01:15:41.770336+00:00",
+   "started_at": "2026-12-14T01:15:42.289770+00:00",
+   "finished_at": "2026-12-14T01:15:42.361821+00:00",
+   "error_code": null,
+   "error_message": null,
+   "created_at": "2026-12-14T01:15:41.770336+00:00",
+   "updated_at": "2026-12-14T01:15:42.361821+00:00"
+  },
+  {
+   "id": "8b930d42-fb16-4070-be98-db5daa1c465e",
+   "task_id": "2289a86c-2123-4e88-ac1f-e4a6b6eb73cd",
+   "kind": "log_parse",
+   "message_id": "841bcfa9-3b9e-407c-9e32-4da28fc01aa2",
+   "file_id": "4bd1690e-a615-4b91-8f06-707ade66b685",
+   "status": "succeeded",
+   "attempt": 1,
+   "queued_at": "2026-12-14T01:15:43.975537+00:00",
+   "started_at": "2026-12-14T01:15:44.456143+00:00",
+   "finished_at": "2026-12-14T01:15:48.202085+00:00",
+   "error_code": null,
+   "error_message": null,
+   "created_at": "2026-12-14T01:15:43.975537+00:00",
+   "updated_at": "2026-12-14T01:15:48.202085+00:00"
+  }
+ ],
+ "artifacts": [
+  {
+   "id": "d7799337-dfa5-4e4f-bb35-c9aa7e91fb08",
+   "run_id": "7367d6fe-6df3-4e71-8454-67fd8f284063",
+   "file_id": "9484a397-047b-43e6-982c-74234f8178f2",
+   "kind": "log_classification",
+   "status": "published",
+   "summary": {
+    "log_types": [
+     {
+      "name": "web",
+      "count": 28
+     },
+     {
+      "name": "intrusion",
+      "count": 22
+     },
+     {
+      "name": "auth",
+      "count": 18
+     },
+     {
+      "name": "ddos",
+      "count": 18
+     },
+     {
+      "name": "malware",
+      "count": 17
+     },
+     {
+      "name": "data",
+      "count": 8
+     }
+    ],
+    "coverage": {
+     "matched_lines": 111,
+     "total_lines": 111
+    },
+    "rule_summary": "格式 KV；分类字段 event_type；键值分隔符 '='"
+   },
+   "submission_eligible": false,
+   "current": false,
+   "mapping_eligible": false,
+   "submission_status": null,
+   "application_id": null,
+   "created_at": "2026-12-14T01:12:38.223315+00:00",
+   "version": 1,
+   "source_artifact_ids": []
+  },
+  {
+   "id": "d62f6d91-bb5e-47b6-b48b-ce44c148ca5e",
+   "run_id": "8b930d42-fb16-4070-be98-db5daa1c465e",
+   "file_id": "4bd1690e-a615-4b91-8f06-707ade66b685",
+   "kind": "log_classification",
+   "status": "published",
+   "summary": {
+    "log_types": [
+     {
+      "name": "web",
+      "count": 28
+     },
+     {
+      "name": "intrusion",
+      "count": 22
+     },
+     {
+      "name": "auth",
+      "count": 18
+     },
+     {
+      "name": "ddos",
+      "count": 18
+     },
+     {
+      "name": "malware",
+      "count": 17
+     },
+     {
+      "name": "data",
+      "count": 8
+     }
+    ],
+    "coverage": {
+     "matched_lines": 111,
+     "total_lines": 111
+    },
+    "rule_summary": "格式 KV；分类字段 event_type；键值分隔符 '='"
+   },
+   "submission_eligible": true,
+   "current": true,
+   "mapping_eligible": true,
+   "submission_status": null,
+   "application_id": null,
+   "created_at": "2026-12-14T01:15:48.202085+00:00",
+   "version": 1,
+   "source_artifact_ids": []
+  }
+ ],
+ "drafts": [],
+ "field_changes": [],
+ "session_facts": {
+  "has_logs": true,
+  "has_log_classification": true,
+  "has_decoded_config": false,
+  "available_config_refs": [],
+  "enum_mapping_target_fields": [],
+  "enum_mapping_row_count": 0,
+  "mapped_sub_rule_count": 0,
+  "referenceable_artifacts": []
+ },
+ "session_facts_error": null
+}
