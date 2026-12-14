@@ -10,11 +10,12 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,
-  snapshotPathTemplate: '{testDir}/visual/baselines/{testName}{ext}',
+  snapshotPathTemplate: '{testDir}/baselines/{testName}{ext}',
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: 'http://127.0.0.1:5176',
     channel: 'msedge',
     headless: true,
+    timezoneId: 'Asia/Shanghai',
   },
   expect: {
     toHaveScreenshot: {
@@ -25,8 +26,9 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: 'npm run dev -- --strictPort',
-    url: 'http://127.0.0.1:5173',
+    // 专属端口 5176：与常规 dev 服务（5173）隔离，reuseExistingServer 只会命中本套件自己的残留实例。
+    command: 'npm run dev -- --strictPort --port 5176',
+    url: 'http://127.0.0.1:5176',
     reuseExistingServer: true,
     timeout: 60_000,
     cwd: '.',

@@ -26,6 +26,11 @@ const runsById = new Map<string, Record<string, unknown>>()
 for (const run of conversationFirewall.runs as Array<{ id: string }>) {
   runsById.set(run.id, readJson(`run-${run.id}.json`))
 }
+// 分类卡挂载即拉取明细：GET /api/v2/artifacts/{id}/content（两个 log_classification 产物）。
+const artifactContentById = new Map<string, Record<string, unknown>>()
+for (const artifact of conversationFirewall.artifacts as Array<{ id: string; kind: string }>) {
+  if (artifact.kind === 'log_classification') artifactContentById.set(artifact.id, readJson(`artifact-${artifact.id}.json`))
+}
 
 // SSE 回放：不走网络（fulfill 完即断会触发 onerror「正在重连」toast 闪现、截图非确定），
 // 而是 addInitScript 注入假 EventSource——按序列回放真实录制的事件帧后保持打开，永不断开。
@@ -49,6 +54,8 @@ async function mockApi(page: Page, opts: { conversations: 'main' | 'empty' }) {
       return route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': connected\n\nretry: 60000\n\n' })
     const runMatch = path.match(/^\/api\/v2\/runs\/([0-9a-f-]+)$/)
     if (runMatch && runsById.has(runMatch[1])) return json(runsById.get(runMatch[1]))
+    const artifactMatch = path.match(/^\/api\/v2\/artifacts\/([0-9a-f-]+)\/content$/)
+    if (artifactMatch && artifactContentById.has(artifactMatch[1])) return json(artifactContentById.get(artifactMatch[1]))
     // 未覆盖的接口按空对象 404 兜底，避免真实网络外漏。
     return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"code":"not_mocked"}}' })
   })
@@ -107,6 +114,8 @@ for (const size of sizes) {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
         await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        // 防降级基线：夹具覆盖不全时卡片会以 role=alert 错误条渲染，此处必须为零。
+        await expect(page.locator('[role="alert"]')).toHaveCount(0)
         await expect(page).toHaveScreenshot()
       })
 
@@ -114,6 +123,7 @@ for (const size of sizes) {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
         await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.locator('[role="alert"]')).toHaveCount(0)
         await page.getByRole('button', { name: '查看本次执行' }).first().click()
         await expect(page.getByRole('heading', { name: '执行轨迹' })).toBeVisible()
         await expect(page).toHaveScreenshot()
@@ -133,6 +143,7 @@ for (const size of sizes) {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
         await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.locator('[role="alert"]')).toHaveCount(0)
         await page.getByRole('button', { name: '会话操作' }).click()
         await page.getByRole('menuitem', { name: '清空业务数据（保留历史）' }).click()
         await expect(page.getByText('清空当前业务数据将取消活动执行和待确认事项、丢弃未应用草稿。历史文件与结果仍可查看和下载，未发送文本会保留。确认清空？')).toBeVisible()
