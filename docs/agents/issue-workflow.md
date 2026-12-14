@@ -185,3 +185,15 @@ git push github --delete <分支>
 | V2 worktree 独立 venv 跑测试在收集阶段报 `ImportError` | 仅装了单侧依赖；V2 worktree 的 venv 需装齐双套依赖（`pip install -e v2/backend[test]` + 根目录 `pip install -r requirements.txt`） |
 | Playwright MCP 托管 Chrome 进程级崩溃（如 `0xC0000374`），删 profile 仍无法恢复 | 宿主托管浏览器进程级崩损，不要反复清 profile 死磕；改切 Agent 内置浏览器（IAB）通道继续页面查验与截图 |
 | Agent 内置浏览器（IAB）可 `goto`/截图/`evaluate`，但点击/输入全部被吞，无法走通交互验收 | IAB 交互输入链路失效时，改走「API 造数 + 身份切换 + 页面刷新」取证（会话按 `sessionStorage`/列表首项自动打开）；纯点击交互交由 vitest 覆盖，并向用户明确标注真浏览器点击验收欠账 |
+| pytest 根套件跑到 100% 后解释器退出段崩溃，丢 summary 末行 | 退出段崩溃（两次复现）；判绿以 exit code + lastfailed 为准，勿因缺 summary 误判红 |
+| 共享 venv（`V2_VENV_DIR`）editable 映射指向已删的 worktree，import 解析悬空 | worktree 收工即删是常态；新 worktree 第一步用共享 venv `pip install -e v2/backend[test]` 重指向（映射在 site-packages `__editable__*_finder.py` 可查证） |
+| 按 v2/README 的端口（8112/5175）探测服务不通 | `dev.py` 实际用 `API_PORT=8100 / WEB_PORT=5173`（文档端口漂移）；健康路径是 `/health/live` |
+| v2 后端 pytest 从 `v2/backend` 目录跑，收集阶段 28 错（ModuleNotFoundError: agent/contracts/application） | 根包导入靠 CWD 注入 sys.path；必须从仓库根跑 `python -m pytest v2/backend` |
+| worktree 预置 node_modules junction 致 dev.py 跳过 npm install，playwright 缺失致 e2e 假 SKIPPED 且退出码 0 | junction 共享让依赖检查失效；worktree 内独立 npm install，e2e 退出码必须显式核对 |
+| Playwright 无头 Chrome 启动即崩（0xC0000354），Edge 正常 | 本机 Chrome 无头进程级崩损；测试配置改 `channel: 'msedge'`（#526，与 MCP 托管 Chrome 0xC0000374 崩损同族不同码） |
+| vitest 全量偶发红，每次红不同用例，单跑该文件全绿 | 默认并行在本机有负载型偶发；门禁统一 `--no-file-parallelism` 串行口径 |
+| vitest 误把 e2e 目录的 playwright `*.spec.ts` 当单测收集执行 | vitest 默认 include 捡全部 spec；`vite.config` 的 `test.exclude` 必须排除 `e2e/**`（#526） |
+| Playwright route.fulfill 回放 SSE「完即断」，EventSource onerror →「正在重连」toast 闪现，截图基线非确定 | 流式回放不用网络 mock：addInitScript 注入假 EventSource，回放录制帧后保持 OPEN（#526） |
+| 截图基线混入降级态（卡片渲染错误条+重试按钮）但断言仍全绿 | 夹具覆盖不全时组件以 `role="alert"` 错误条渲染；截图前补断言 `[role="alert"]` 计数为 0（#526，Sourcery 发现） |
+| PR 合入 `codex/v2-development` 后 `Closes #NNN` 不自动关 | GitHub 只对默认分支合并触发自动关；非默认分支合并后手动 close + 收口评论（#522/#524/#526 连续三例） |
+| `taskkill /IM chrome.exe` 把机器上所有 Chrome 连用户开着的窗口一起杀掉（此前会话截图清理误操作，当场致歉） | 映像名级全杀波及用户进程；清理浏览器只按 PID `/T /F` 杀自己启动的进程树，Playwright/浏览器实例随 close 自行退出 |
