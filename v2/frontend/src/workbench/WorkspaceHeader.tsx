@@ -95,7 +95,8 @@ export function WorkspaceHeader({
             <button className="button-text" onClick={onOpenResults}>结果与产物</button>
           )}
           {/* #505 O4：破坏性清空收进「···」更多菜单（负责人决定：移入菜单不改名，确认弹窗与回执文案不变）。
-              可访问名用「会话操作」与结果卡上的「更多操作」区分，避免同名菜单查询歧义。 */}
+              可访问名用「会话操作」与结果卡上的「更多操作」区分，避免同名菜单查询歧义。
+              #529：破坏性项用 danger 标记（错误色）；禁用原因悬停可见。 */}
           {identity?.role === 'user' && activeId && !isEmptyConversation && (
             <OverflowMenu
               label="会话操作"
@@ -103,6 +104,8 @@ export function WorkspaceHeader({
                 key: 'clear-business',
                 label: clearBusy ? '清空排队中…' : '清空业务数据（保留历史）',
                 disabled: clearBusy || busy || loading,
+                disabledReason: '执行或加载进行中，稍后再试',
+                danger: true,
                 onSelect: onRequestClearBusiness,
               }]}
             />

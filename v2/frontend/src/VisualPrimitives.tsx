@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 export type IconName =
   | 'menu'
@@ -148,26 +149,59 @@ export function ResultCard({ id, className = '', label, title, meta, actions, ch
   </article>
 }
 
-export type OverflowItem = { key: string; label: string; onSelect: () => void; disabled?: boolean }
+export type OverflowItem = { key: string; label: string; onSelect: () => void; disabled?: boolean; danger?: boolean; disabledReason?: string }
+
+const MENU_MARGIN = 12
+const MENU_GAP = 6
+
+/** #529：菜单固定定位（DSH 借鉴）——默认向下展开；下方放不下且上方更宽裕才翻向上，只翻到放得下的一侧；
+ *  两侧都放不下时留在下方并夹取到边距内（列表 max-height 内部滚动兜底）。水平右缘对齐触发钮、
+ *  夹取到视口边距内。纯函数便于无布局环境单测。 */
+export function overflowMenuPosition(trigger: { top: number; bottom: number; left: number; right: number }, menu: { width: number; height: number }, viewportWidth = window.innerWidth, viewportHeight = window.innerHeight) {
+  const width = Math.max(menu.width, 160)
+  const left = Math.min(Math.max(MENU_MARGIN, trigger.right - width), Math.max(MENU_MARGIN, viewportWidth - width - MENU_MARGIN))
+  if (menu.height > 0) {
+    const roomBelow = viewportHeight - MENU_MARGIN - trigger.bottom
+    const roomAbove = trigger.top - MENU_MARGIN
+    if (roomBelow < menu.height && roomAbove > roomBelow) {
+      return { left, top: Math.max(MENU_MARGIN, trigger.top - MENU_GAP - menu.height), placement: 'up' as const }
+    }
+  }
+  const desired = trigger.bottom + MENU_GAP
+  const top = menu.height > 0 ? Math.min(desired, Math.max(MENU_MARGIN, viewportHeight - MENU_MARGIN - menu.height)) : desired
+  return { left, top: Math.max(MENU_MARGIN, top), placement: 'down' as const }
+}
 
 /** 「···」次级操作区（#472 J3）：低频动作收进溢出菜单，每张结果卡的操作区至多一个主操作。
- *  键盘支持：Esc 关闭并归还焦点到触发钮；菜单内 ↑/↓/Home/End 在可用项间移动焦点。 */
+ *  键盘支持：Esc 关闭并归还焦点到触发钮；菜单内 ↑/↓/Home/End 在可用项间移动焦点。
+ *  #529：菜单 portal 到 body 并固定定位（见 overflowMenuPosition），顶栏等被裁剪容器内不再被吞；
+ *  破坏性项用 danger 标记（错误色），禁用项经 disabledReason 悬停显示原因。 */
 export function OverflowMenu({ items, label = '更多操作' }: { items: OverflowItem[]; label?: string }) {
   const [open, setOpen] = useState(false)
+  const [position, setPosition] = useState<{ left: number; top: number; placement: 'down' | 'up' } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const close = (refocus = false) => { setOpen(false); if (refocus) toggle.current?.focus() }
   useEffect(() => {
     if (!open) return
-    const outside = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) close() }
+    const outside = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node) && !list.current?.contains(event.target as Node)) close() }
     const keyboard = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.stopPropagation(); close(true) } }
     document.addEventListener('mousedown', outside)
     document.addEventListener('keydown', keyboard)
     return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', keyboard) }
   }, [open])
+  // 测量后的真实坐标在绘制前同步落位（useLayoutEffect），首帧不留 visibility:hidden 的闪烁。
+  useLayoutEffect(() => {
+    if (!open) { setPosition(null); return }
+    const triggerRect = toggle.current?.getBoundingClientRect()
+    if (!triggerRect) return
+    const element = list.current
+    setPosition(overflowMenuPosition(triggerRect, element ? { width: element.offsetWidth, height: element.offsetHeight } : { width: 160, height: 0 }))
+  }, [open, items.length])
   if (!items.length) return null
   const moveFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    const enabled = [...(root.current?.querySelectorAll<HTMLButtonElement>('.overflow-item') || [])].filter(item => !item.disabled)
+    const enabled = [...(list.current?.querySelectorAll<HTMLButtonElement>('.overflow-item') || [])].filter(item => !item.disabled)
     if (!enabled.length) return
     const index = enabled.indexOf(document.activeElement as HTMLButtonElement)
     let next: number
@@ -181,9 +215,15 @@ export function OverflowMenu({ items, label = '更多操作' }: { items: Overflo
   }
   return <div className="overflow-menu" ref={root}>
     <button ref={toggle} type="button" className="button-secondary overflow-toggle" aria-haspopup="menu" aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}><Icon name="more" size={16} /></button>
-    {open && <div className="overflow-list" role="menu" aria-label={label} onKeyDown={moveFocus}>
-      {items.map(item => <button key={item.key} type="button" role="menuitem" className="overflow-item" disabled={item.disabled} onClick={() => { close(true); item.onSelect() }}>{item.label}</button>)}
-    </div>}
+    {open && createPortal(
+      <div ref={list} className="overflow-list" role="menu" aria-label={label} data-placement={position?.placement || 'down'} onKeyDown={moveFocus}
+        style={position ? { left: position.left, top: position.top } : { visibility: 'hidden' }}>
+        {items.map(item => <button key={item.key} type="button" role="menuitem" className={'overflow-item' + (item.danger ? ' danger' : '')} disabled={item.disabled}
+          title={item.disabled && item.disabledReason ? item.disabledReason : undefined}
+          onClick={() => { close(true); item.onSelect() }}>{item.label}</button>)}
+      </div>,
+      document.body,
+    )}
   </div>
 }
 

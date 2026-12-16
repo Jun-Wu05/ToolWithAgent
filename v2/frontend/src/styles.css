@@ -271,11 +271,13 @@ select { font-size: 13px; }
 .overflow-menu { position: relative; margin-left: auto; }
 .overflow-toggle { min-width: 40px; padding: 8px 10px; letter-spacing: 2px; line-height: 1; }
 .overflow-list {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 6px);
-  z-index: 6;
+  /* #529：portal 到 body + 固定定位（坐标由 overflowMenuPosition 计算，默认向下、放不下翻向上，
+   * 四周留 12px）；不再依赖触发钮的 relative 容器，顶栏等被裁剪容器内也不会被吞。 */
+  position: fixed;
+  z-index: 50;
   min-width: 160px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
   background: var(--surface-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -295,6 +297,9 @@ select { font-size: 13px; }
 }
 .overflow-item:hover:not(:disabled) { background: var(--surface-inset); }
 .overflow-item:disabled { color: var(--muted-foreground); cursor: default; }
+/* #529：破坏性项用错误色，悬停不弱化为普通底色。 */
+.overflow-item.danger { color: var(--danger); }
+.overflow-item.danger:hover:not(:disabled) { background: var(--tint-danger); }
 
 .empty-state {
   height: 100%;
