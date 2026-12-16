@@ -166,3 +166,24 @@ it('reads call metadata and raw content only after explicit selection', async ()
   fireEvent.keyDown(inspector, { key: 'Escape' })
   expect(screen.queryByRole('complementary', { name: '选中事件详情' })).not.toBeInTheDocument()
 })
+
+it('resizes the inspector column via drag handle and arrow keys (#529)', async () => {
+  vi.mocked(api.run).mockResolvedValue({ ...succeeded, events: [] })
+  render(<TrajectoryLedger conversation={makeConversation([succeeded])} onOpen={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: '查看执行 标准字段映射' }))
+  const handle = screen.getByRole('separator', { name: '调整详情栏宽度' })
+  expect(handle).toHaveAttribute('aria-orientation', 'vertical')
+  expect(handle).not.toHaveAttribute('aria-valuenow')
+  fireEvent.keyDown(handle, { key: 'ArrowRight' })
+  // jsdom 无布局：测量不可用时以 380px 为基，方向键 ±16px 步进，宽度写进列容器 CSS 变量
+  expect(handle).toHaveAttribute('aria-valuenow', '396')
+  const columns = document.querySelector('.trajectory-columns') as HTMLElement
+  expect(columns.style.getPropertyValue('--trajectory-inspector-width')).toBe('396px')
+  fireEvent.keyDown(handle, { key: 'ArrowLeft' })
+  expect(handle).toHaveAttribute('aria-valuenow', '380')
+  fireEvent.pointerDown(handle)
+  fireEvent.pointerMove(window, { clientX: 900 })
+  fireEvent.pointerUp(window)
+  // jsdom getBoundingClientRect 全 0：rect.right - clientX 为负，夹取到 320 下限
+  expect(handle).toHaveAttribute('aria-valuenow', '320')
+})

@@ -12,6 +12,8 @@
   flex-direction: column;
 }
 .conversation-pane { margin-top: 0; }
+/* #529：轨迹页恢复独立留白（#522 随列宽改动一并移除）；对话页保持 38px 44px 的阅读留白。 */
+.conversation-content.trace-view { padding: 20px 27px; }
 
 .timeline {
   width: 100%;

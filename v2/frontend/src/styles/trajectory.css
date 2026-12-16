@@ -3,8 +3,8 @@
 .trajectory {
   width: 100%;
   min-width: 0;
-  /* #522 O8：版心与对话页一致（.timeline 960px 内容列），切 tab 不再左右跳动。 */
-  max-width: 960px;
+  /* #529：轨迹卡占满工作区列宽（回退 #522 O8「与对话页同列宽」的口径）——对话是窄阅读列，
+   * 轨迹是整列全宽的记录表；页面留白由 .conversation-content.trace-view 承担。 */
   margin: 0 auto;
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
@@ -76,8 +76,33 @@
 .trajectory-time-mark:hover,
 .trajectory-time-mark:focus-visible { opacity: 1; z-index: 2; outline-offset: 2px; }
 
-.trajectory-columns { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 260px; }
-.trajectory-columns.has-inspector { grid-template-columns: minmax(0, 1fr) 365px; }
+.trajectory-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 260px;
+  /* #529：详情栏比例宽度（DSH 借鉴），拖拽手柄以 px 覆写该变量；≤760px 上下堆叠时手柄隐藏。 */
+  --trajectory-inspector-width: clamp(320px, 38%, 440px);
+}
+.trajectory-columns.has-inspector { grid-template-columns: minmax(0, 1fr) auto var(--trajectory-inspector-width); }
+.trajectory-inspector-handle {
+  width: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+}
+.trajectory-inspector-handle::before {
+  content: '';
+  position: absolute;
+  inset: 8px 4px;
+  border-radius: 2px;
+  background: transparent;
+}
+.trajectory-inspector-handle:hover::before,
+.trajectory-inspector-handle:focus-visible::before { background: var(--border); }
+.trajectory-inspector-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .trajectory-list { min-width: 0; max-height: calc(100dvh - 245px); min-height: 250px; overflow: auto; overscroll-behavior: contain; }
 .trajectory-group {
   display: flex;
@@ -225,7 +250,6 @@
 }
 
 @media (max-width: 1150px) {
-  .trajectory-columns.has-inspector { grid-template-columns: minmax(0, 1fr) 300px; }
   .trajectory-copy { display: block; }
   .trajectory-copy strong { max-width: none; }
   .trajectory-copy > span { display: block; font-size: 12px; }
@@ -236,6 +260,7 @@
   .trajectory-tools { margin-top: 12px; }
   .trajectory-tools input { width: 100%; }
   .trajectory-columns.has-inspector { display: block; }
+  .trajectory-inspector-handle { display: none; }
   .trajectory-inspector { border-left: 0; border-top: 1px solid var(--border-subtle); max-height: none; }
   .trajectory-entry,
   .trajectory-step-members .trajectory-entry { grid-template-columns: 70px 12px minmax(0, 1fr); padding-inline: 10px; }
