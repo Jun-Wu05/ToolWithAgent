@@ -836,7 +836,7 @@ it('opens message Run details in trace and restores the mapping workspace on ret
   renderApp()
   fireEvent.click(await screen.findByRole('button', { name: '查看完整结果' }))
   fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '未发送的内容' } })
-  fireEvent.click(screen.getAllByRole('button', { name: '查看本次执行' })[0])
+  fireEvent.click(screen.getAllByRole('button', { name: '在轨迹中查看' })[0])
   await waitFor(() => expect(api.run).toHaveBeenCalledWith('rm1'))
   expect(screen.getByRole('tab', { name: '轨迹' })).toHaveAttribute('aria-selected', 'true')
   expect(screen.queryByRole('complementary', { name: '资源工作区' })).not.toBeInTheDocument()

@@ -312,7 +312,8 @@ it('ignores a late artifact response after switching the context to a run', asyn
   const message = screen.getByText('已提取枚举').closest('article')!
   fireEvent.click(within(message).getByRole('button', {name: '查看产物'}))
   expect(screen.getByRole('complementary', {name: '资源工作区'})).toBeInTheDocument()
-  fireEvent.click(within(message).getByRole('button', {name: '查看本次执行'}))
+  // #529：跳转入口移出气泡为行尾图标（在轨迹中查看），不再属于消息卡内部。
+  fireEvent.click(screen.getByRole('button', {name: '在轨迹中查看'}))
   await screen.findByRole('region', {name: '执行轨迹'})
   await act(async () => complete({values: ['迟到的旧产物内容']}))
   expect(screen.queryByRole('complementary', {name: '资源工作区'})).not.toBeInTheDocument()
