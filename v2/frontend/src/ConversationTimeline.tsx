@@ -141,7 +141,7 @@ export function FileRow({ file, actions, compact = false }: { file: FileRecord; 
   const parseEligible = !compact && actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.parse_status === 'succeeded' && ['txt', 'log', 'json', 'jsonl', 'csv', 'xlsx'].includes(suffix)
   const mappingEligible = !compact && actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.mapping_eligible
   const source = { id: file.id, kind: 'file' as const, label: file.name }
-  return <ResultCard className="file-row" title={file.name}
+  return <ResultCard className="file-row" title={file.name} titleText={file.name}
     meta={<><span className="file-icon" aria-hidden="true"><Icon name="file" size={16} /></span><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
     actions={<>{parseEligible && <button className="button-primary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button>}{mappingEligible && <button className={parseEligible ? 'button-secondary mapping-entry' : 'button-primary mapping-entry'} onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>}</>}>
     {/* #510 O1：分类特征字段属低频输入，收进「高级选项」折叠区；契约（onFeatureField）不变。 */}

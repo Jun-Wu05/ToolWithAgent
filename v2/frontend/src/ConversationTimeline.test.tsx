@@ -336,6 +336,13 @@ it('collapses the file card by state: artifact, active run, fresh file and histo
   expect(screen.queryByRole('button', { name: '标准字段映射' })).not.toBeInTheDocument()
 })
 
+it('exposes the full file name on hover when the card title truncates (#529)', () => {
+  const longName = '2024年12月舟山港务集团安全生产周报系统防火墙策略导出日志文件原始记录汇总.txt'
+  render(<ConversationTimeline conversation={{ ...base, messages: [{ id: 'm-f', actor: 'user', kind: 'file', content: '上传了主数据', payload: { action: 'file_upload', file_id: 'f1', name: longName, role: 'primary' } }], files: [{ id: 'f1', name: longName, role: 'primary', parse_status: 'succeeded' }], runs: [], artifacts: [], field_changes: [] }} actions={noopActions} renderers={renderers} />)
+  const title = screen.getByRole('heading', { level: 3, name: longName })
+  expect(title).toHaveAttribute('title', longName)
+})
+
 it('shows a retry path when the preview read fails', async () => {
   vi.mocked(api.enumPreview).mockRejectedValueOnce(new Error('network'))
   render(<ConversationTimeline conversation={previewConversation} actions={noopActions} renderers={renderers} />)

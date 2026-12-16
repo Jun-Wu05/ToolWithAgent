@@ -137,13 +137,14 @@ export function TaskHintBar({ state, status, title, description, children }: {
   </section>
 }
 
-/** 统一结果卡外壳（#472 C2）：标题/摘要/预览/操作区四段一体；标题统一为卡片内唯一 h3，不再混用 strong/h4。 */
-export function ResultCard({ id, className = '', label, title, meta, actions, children }: {
-  id?: string; className?: string; label?: string; title: ReactNode; meta?: ReactNode
+/** 统一结果卡外壳（#472 C2）：标题/摘要/预览/操作区四段一体；标题统一为卡片内唯一 h3，不再混用 strong/h4。
+ *  #529：titleText 提供原生悬停提示（文件卡长文件名截断省略后完整名可见）。 */
+export function ResultCard({ id, className = '', label, title, titleText, meta, actions, children }: {
+  id?: string; className?: string; label?: string; title: ReactNode; titleText?: string; meta?: ReactNode
   actions?: ReactNode; children?: ReactNode
 }) {
   return <article className={'result-card' + (className ? ' ' + className : '')} id={id} aria-label={label}>
-    <div className="result-card-head"><h3 className="result-card-title">{title}</h3>{meta != null && <div className="result-card-meta">{meta}</div>}</div>
+    <div className="result-card-head"><h3 className="result-card-title" title={titleText}>{title}</h3>{meta != null && <div className="result-card-meta">{meta}</div>}</div>
     {children}
     {actions != null && <div className="result-card-actions">{actions}</div>}
   </article>

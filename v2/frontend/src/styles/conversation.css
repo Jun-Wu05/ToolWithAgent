@@ -75,6 +75,9 @@
 .message p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-row .message p { font-size: 15px; line-height: 1.8; margin: 0; overflow-wrap: anywhere; }
 .message .result-card { padding: 12px 0; background: transparent; }
+/* #529：文件卡恢复卡壳内边距与底色——.message .result-card 的透明/零内边距是给正文卡的口径，
+ * 文件卡在气泡内曾因此文字紧贴边框、长文件名溢出。 */
+.message .result-card.file-row { padding: 12px 14px; background: var(--surface-card); }
 .timeline-attached { max-width: 100%; }
 
 /* Inline run disclosure */
@@ -187,6 +190,11 @@
 .file-message .file-row { margin: 0; }
 /* #472 file-row 收编进统一卡片外壳：标题/元信息/操作走 result-card 结构，仅保留紧凑内边距差异。 */
 .file-row { padding: 12px 14px; gap: 9px; font-size: 13px; }
+/* #529：文件卡头部固定两列（文件名 + meta）——文件名列可收缩、尾部省略号，完整名悬停可见；
+ * 任何宽度保持单行，meta 不再掉行、文件名不再溢出卡片。 */
+.file-row .result-card-head { display: grid; grid-template-columns: minmax(0, max-content) auto; align-items: baseline; }
+.file-row .result-card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-row .result-card-meta { justify-content: flex-end; }
 .file-icon { display: inline-flex; align-items: center; font-size: 16px; color: var(--accent); }
 .file-actions { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
 .file-actions label { display: grid; gap: 4px; font-size: 11px; color: var(--muted-foreground); }
