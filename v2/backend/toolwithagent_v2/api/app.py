@@ -312,10 +312,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return store.create_message(user_writer(request)["id"], conversation_id, payload.content, idempotency_key)
 
     @app.post("/api/v2/conversations/{conversation_id}/files", status_code=201)
-    def upload_file(request: Request, conversation_id: str, file: UploadFile = File(...), role: str = Form("primary"), idempotency_key: str | None = Header(None)):
+    def upload_file(request: Request, conversation_id: str, file: UploadFile = File(...), role: str = Form("primary"),
+                    with_text: bool = Form(False), idempotency_key: str | None = Header(None)):
         try:
             store.get_conversation(principal(request)["id"], conversation_id)
-            return store.upload(user_writer(request)["id"], conversation_id, file, idempotency_key, role)
+            return store.upload(user_writer(request)["id"], conversation_id, file, idempotency_key, role, with_text)
         finally:
             file.file.close()
 

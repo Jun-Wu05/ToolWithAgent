@@ -194,3 +194,27 @@ def test_mapping_done_and_failed_suggestions(tmp_path):
                           and m["payload"].get("suggestions"))
     assert {item["id"] for item in failed_message["payload"]["suggestions"]} == {"retry", "open_trace"}
     assert client.get(f"/api/v2/runs/{failed_run}").json()["status"] == "failed"
+
+
+def test_upload_with_text_finishes_silently_without_guidance(tmp_path):
+    """#529：与文本同发（with_text=true）的校验运行完成后不发引导语与建议 chips，文件照常标记已完成。"""
+    client, store, conversation, worker = parse_setup(tmp_path)
+    response = client.post(f"/api/v2/conversations/{conversation}/files",
+                           files={"file": ("log.txt", b"kind=attack SECRET\n")}, data={"with_text": "true"})
+    assert response.status_code == 201, response.text
+    assert worker.once()
+    assert _assistant_messages(client, conversation) == []
+    assert client.get(f"/api/v2/conversations/{conversation}").json()["files"][0]["parse_status"] == "succeeded"
+
+
+def test_upload_without_text_keeps_validation_guidance(tmp_path):
+    """#529：仅发文件保持现状——校验完成后仍有引导语与建议 chips。"""
+    client, store, conversation, worker = parse_setup(tmp_path)
+    response = client.post(f"/api/v2/conversations/{conversation}/files",
+                           files={"file": ("log.txt", b"kind=attack SECRET\n")})
+    assert response.status_code == 201, response.text
+    assert worker.once()
+    guidance = _assistant_messages(client, conversation)
+    assert len(guidance) == 1
+    assert guidance[0]["payload"]["suggestions"]
+    assert client.get(f"/api/v2/conversations/{conversation}").json()["files"][0]["parse_status"] == "succeeded"

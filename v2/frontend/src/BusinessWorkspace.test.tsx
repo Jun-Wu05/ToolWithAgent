@@ -40,7 +40,7 @@ it('uploads a staged file with the auto sniffing role and reports natural-langua
   expect(screen.getByRole('button', {name: 'enum.xlsx 用途'})).toBeInTheDocument()
   expect(screen.getByText('自动识别')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', {name: '上传'}))
-  await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('c1', expect.objectContaining({name: 'enum.xlsx'}), 'auto'))
+  await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('c1', expect.objectContaining({name: 'enum.xlsx'}), 'auto', false))
   await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
   await waitFor(() => expect(screen.getByLabelText('消息内容')).not.toBeDisabled())
   fireEvent.click(screen.getByRole('tab', {name: '轨迹'}))
