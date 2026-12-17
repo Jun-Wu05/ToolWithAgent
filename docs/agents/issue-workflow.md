@@ -197,3 +197,6 @@ git push github --delete <分支>
 | 截图基线混入降级态（卡片渲染错误条+重试按钮）但断言仍全绿 | 夹具覆盖不全时组件以 `role="alert"` 错误条渲染；截图前补断言 `[role="alert"]` 计数为 0（#526，Sourcery 发现） |
 | PR 合入 `codex/v2-development` 后 `Closes #NNN` 不自动关 | GitHub 只对默认分支合并触发自动关；非默认分支合并后手动 close + 收口评论（#522/#524/#526 连续三例） |
 | `taskkill /IM chrome.exe` 把机器上所有 Chrome 连用户开着的窗口一起杀掉（此前会话截图清理误操作，当场致歉） | 映像名级全杀波及用户进程；清理浏览器只按 PID `/T /F` 杀自己启动的进程树，Playwright/浏览器实例随 close 自行退出 |
+| vitest 基线/门禁后台运行期间编辑了 src 或测试文件，部分文件以旧模块执行——结果既非纯基线也非纯新代码（#529 实施两次踩中：新加的拖拽手柄测试在旧组件模块下假红、上传断言 3 参/4 参混跑） | vitest 在每个测试文件执行时才加载模块图，不是启动时统一快照；后台套件运行期间不得编辑 src/与测试文件，误编辑后对涉事文件单独重跑验证，最终以干净重跑为准 |
+| xlsx 技能 `recalc.py` 在 Windows 一跑即崩（`AttributeError: module 'socket' has no attribute 'AF_UNIX'`）；openpyxl 编辑后保存还会丢汇总表公式缓存值（`data_only=True` 读回为 None） | 技能 recalc 仅适配 Linux/macOS；Windows 备援走 pywin32 + Excel COM——`app.CalculateFullRebuild()` 后 `wb.Save()`（本机 Excel COM 12.0 可用），改完以 `data_only=True` 读回校验缓存值与备注文本 |
+| 真栈重放「文件+文本同发」上传后立即 POST 文本，user_request 被版本守卫拒绝，回复变成「输入或配置版本已变化，请重新发起操作」（#529 重放首跑踩中） | 消息创建时冻结的输入快照落后于随后落库的文件校验结果；重放脚本须模仿前端 #457 链路——轮询文件 `parse_status=succeeded` 后再发文本（同发不插引导语由 with_text 承担，与该守卫无关） |
