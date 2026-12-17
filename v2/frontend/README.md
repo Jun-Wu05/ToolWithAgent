@@ -10,6 +10,7 @@ npm run dev       & :: vite 开发服务 http://127.0.0.1:5173（/api/v2 代理�
 npm test          & :: vitest 单测（jsdom，不需要浏览器与后端）
 npm run build     & :: tsc -b + vite build
 npm run lint      & :: eslint
+npm run check     & :: 一键串联全部门禁：tsc -b、eslint、vitest（串行口径）、build、visual；不含需要真栈的 e2e
 ```
 
 ## 视觉回归（O14 #526）
