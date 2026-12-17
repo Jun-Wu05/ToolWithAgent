@@ -1,6 +1,6 @@
 # U1 配色 A/B 对比图（第三轮 UI 美化）
 
-对应 issue [#533](https://github.com/Jun-Wu05/ToolWithAgent/issues/533) 的 PR-1a。负责人在 issue 评论里选定 A 或 B 后，由 PR-1b 把选定方案写进 `v2/frontend/src/styles.css`。
+对应 issue [#533](https://github.com/Jun-Wu05/ToolWithAgent/issues/533) 的 PR-1a。**2026-12-17 负责人已选定方案 B（暖中性底、主色深青）**，由 PR-1b 写进 `v2/frontend/src/styles.css`；定稿取值以 `docs/design/v2-visual-baseline.md` §3.3、§3.4 为准。
 
 ## 怎么生成的
 
