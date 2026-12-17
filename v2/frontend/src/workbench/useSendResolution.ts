@@ -41,7 +41,7 @@ type UseSendResolutionParams = {
   clearBusy: boolean
   uploading: boolean
   pendingFiles: PendingUploadFile[]
-  uploadStaged: (version: number, items?: PendingUploadFile[]) => Promise<{ id: string; detail: Conversation } | null>
+  uploadStaged: (version: number, items?: PendingUploadFile[], withText?: boolean) => Promise<{ id: string; detail: Conversation } | null>
   ensureConversation: (version: number) => Promise<string | null>
   refreshActive: (id: string) => Promise<Conversation | undefined>
   draftChanged: (next: MappingDraft) => void
