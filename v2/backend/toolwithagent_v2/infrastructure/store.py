@@ -236,7 +236,7 @@ class Store:
             db.commit()
         return result
 
-    def upload(self, owner_id, conversation_id, upload, idempotency_key=None, role="primary"):
+    def upload(self, owner_id, conversation_id, upload, idempotency_key=None, role="primary", with_text=False):
         if role not in {"primary", "enum_mapping", "auto"}:
             raise ValueError("invalid_upload_role")
         with connect(self.path) as db:
@@ -292,7 +292,11 @@ class Store:
                 db.execute("INSERT INTO files(id,owner_id,conversation_id,original_name,media_type,size,sha256,storage_key,parse_status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)", (file_id, owner_id, conversation_id, original, media, size, sha, key, "queued", timestamp, timestamp))
                 db.execute("UPDATE files SET role=? WHERE id=?", (role, file_id))
                 db.execute("INSERT INTO tasks(id,conversation_id,owner_id,type,status,current_run_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", (task_id, conversation_id, owner_id, "file_ingest", "queued", run_id, timestamp, timestamp))
-                db.execute("INSERT INTO runs(id,task_id,attempt,status,input_snapshot_json,queued_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", (run_id, task_id, 1, "queued", json.dumps({"file_id": file_id, "sha256": sha, "storage_key": key, "media_type": media, "role": role, "original_name": original, "message_id": message_id}, separators=(",", ":")), timestamp, timestamp, timestamp))
+                # #529：同发文本的上传带 with_text=true 进校验运行快照，Worker 完成时据此跳过引导语；仅发文件缺省 false。
+                snapshot = {"file_id": file_id, "sha256": sha, "storage_key": key, "media_type": media, "role": role, "original_name": original, "message_id": message_id}
+                if with_text:
+                    snapshot["with_text"] = True
+                db.execute("INSERT INTO runs(id,task_id,attempt,status,input_snapshot_json,queued_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)", (run_id, task_id, 1, "queued", json.dumps(snapshot, separators=(",", ":")), timestamp, timestamp, timestamp))
                 db.execute("UPDATE conversations SET updated_at=?,revision=revision+1 WHERE id=?", (timestamp, conversation_id))
                 self._run_event(db, run_id, "run_queued", "queued")
                 self._event(db, conversation_id, "file_uploaded", "file", file_id, {"file_id": file_id, "name": original})

@@ -1,0 +1,44 @@
+{
+  "id": "7bf0a1c2-3d4e-4f50-8a91-2b3c4d5e6f70",
+  "title": "长文件名验收",
+  "created_at": "2026-12-14T02:40:00.000000+00:00",
+  "updated_at": "2026-12-14T02:40:10.000000+00:00",
+  "messages": [
+    {
+      "id": "m-longname-1",
+      "actor": "user",
+      "kind": "file",
+      "created_at": "2026-12-14T02:40:10.000000+00:00",
+      "content": "上传了主数据「2024年12月舟山港务集团安全生产周报系统防火墙策略导出日志文件原始记录汇总.txt」",
+      "payload": {
+        "action": "file_upload",
+        "file_id": "f-longname-1",
+        "name": "2024年12月舟山港务集团安全生产周报系统防火墙策略导出日志文件原始记录汇总.txt",
+        "media_type": "text/plain",
+        "size": 812345,
+        "role": "primary"
+      },
+      "run_id": null
+    }
+  ],
+  "files": [
+    {
+      "id": "f-longname-1",
+      "name": "2024年12月舟山港务集团安全生产周报系统防火墙策略导出日志文件原始记录汇总.txt",
+      "media_type": "text/plain",
+      "size": 812345,
+      "sha256": "92ec519296512d494cc9f41e3ab8d58f4ede528ba11f7da57437f301edc7f5dc00",
+      "parse_status": "succeeded",
+      "role": "primary",
+      "active": true,
+      "created_at": "2026-12-14T02:40:10.000000+00:00",
+      "mapping_eligible": true
+    }
+  ],
+  "runs": [],
+  "artifacts": [],
+  "drafts": [],
+  "field_changes": [],
+  "session_facts": {},
+  "session_facts_error": null
+}

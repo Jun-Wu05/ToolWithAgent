@@ -201,10 +201,12 @@ export const api = {
   deleteConversation: (id: string) => request<{ id: string; deleted: boolean }>('/conversations/' + encodeURIComponent(id), { method: 'DELETE' }),
   conversation: (id: string) => request<Conversation>('/conversations/' + encodeURIComponent(id)),
   sendMessage: (id: string, content: string, key?: string) => request<Message & {task?: {id: string; status: string}; run?: Run}>('/conversations/' + encodeURIComponent(id) + '/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }), ...(key ? {headers: {'Content-Type': 'application/json', 'Idempotency-Key': key}} : {}) }),
-  uploadFile: (id: string, file: File, role?: 'auto' | 'primary' | 'enum_mapping') => {
+  uploadFile: (id: string, file: File, role?: 'auto' | 'primary' | 'enum_mapping', withText?: boolean) => {
     const body = new FormData()
     body.append('file', file)
     body.append('role', role || 'primary')
+    // #529：与文本同发时透传 with_text——校验运行完成后 Worker 据此跳过引导语，一次提交只有一次回复。
+    if (withText) body.append('with_text', 'true')
     return request<{ file: FileRecord; task: { id: string; status: string }; run: Run; message?: { id: string; kind: string } }>('/conversations/' + encodeURIComponent(id) + '/files', { method: 'POST', body })
   },
   logParse: (id: string, file_id: string, feature_field?: string) => request<{ task: { id: string; status: string }; run: Run }>('/conversations/' + encodeURIComponent(id) + '/log-parse', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file_id, ...(feature_field ? { feature_field } : {}) }) }),

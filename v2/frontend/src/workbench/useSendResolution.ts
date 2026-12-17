@@ -259,9 +259,10 @@ export function useSendResolution({
     try {
       // #457：发送即携带——暂存文件自动「上传→等校验完成」再发消息；期间 busy 未置位，输入区保持可编辑，
       // 发送内容取等待后的最新草稿（draftRef），等待期间补打的内容不丢。
+      // #529：走到这里必然有文本随行（草稿已非空），上传带 with_text 让校验完成后不再插播引导语。
       let fresh: Conversation | null = null
       if (pendingFiles.length) {
-        const staged = await uploadStaged(version)
+        const staged = await uploadStaged(version, pendingFiles, true)
         if (!staged) return
         fresh = staged.detail
         if (!input) {

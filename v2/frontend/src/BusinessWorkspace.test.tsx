@@ -40,7 +40,7 @@ it('uploads a staged file with the auto sniffing role and reports natural-langua
   expect(screen.getByRole('button', {name: 'enum.xlsx 用途'})).toBeInTheDocument()
   expect(screen.getByText('自动识别')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', {name: '上传'}))
-  await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('c1', expect.objectContaining({name: 'enum.xlsx'}), 'auto'))
+  await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('c1', expect.objectContaining({name: 'enum.xlsx'}), 'auto', false))
   await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
   await waitFor(() => expect(screen.getByLabelText('消息内容')).not.toBeDisabled())
   fireEvent.click(screen.getByRole('tab', {name: '轨迹'}))
@@ -312,7 +312,8 @@ it('ignores a late artifact response after switching the context to a run', asyn
   const message = screen.getByText('已提取枚举').closest('article')!
   fireEvent.click(within(message).getByRole('button', {name: '查看产物'}))
   expect(screen.getByRole('complementary', {name: '资源工作区'})).toBeInTheDocument()
-  fireEvent.click(within(message).getByRole('button', {name: '查看本次执行'}))
+  // #529：跳转入口移出气泡为行尾图标（在轨迹中查看），不再属于消息卡内部。
+  fireEvent.click(screen.getByRole('button', {name: '在轨迹中查看'}))
   await screen.findByRole('region', {name: '执行轨迹'})
   await act(async () => complete({values: ['迟到的旧产物内容']}))
   expect(screen.queryByRole('complementary', {name: '资源工作区'})).not.toBeInTheDocument()

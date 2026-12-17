@@ -379,6 +379,10 @@ class Worker:
                 error = self._validate(claim["input"])
                 if error:
                     return self.store.finish(self.worker_id, claim, error)
+                # #529：与文本同发的校验运行（with_text）完成时不再发引导语与建议 chips——
+                # 一次提交就是文本加附件，下一步引导由紧随其后的文本请求承担；仅发文件时保持原样。
+                if claim["input"].get("with_text"):
+                    return self.store.finish(self.worker_id, claim, None)
                 # 主数据校验通过后的意图气泡（#435）：下一步由用户按目标选择或直接输入。
                 # #496 A1：chips 按会话事实分支——提取话术锚定真实附件字段；无附件给填充双通路。
                 enum_fields = self.store.active_enum_attachment_fields(claim["conversation_id"])

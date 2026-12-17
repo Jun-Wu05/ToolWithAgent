@@ -152,9 +152,9 @@ describe('V2 workbench', () => {
     fireEvent.change(enumInput, { target: { files: [new File(['bytes'], 'notes.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })] } })
     await screen.findByText('notes.xlsx')
     fireEvent.click(screen.getByRole('button', { name: '上传' }))
-    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping'))
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping', false))
     fireEvent.click(screen.getByRole('button', { name: '载入示例字典' }))
-    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping'))
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.any(File), 'enum_mapping', false))
     const inlineNotice = (await screen.findByText(/示例字典已载入/)).closest('.composer-inline-notice') as HTMLElement
     expect(inlineNotice).toBeInTheDocument()
     expect(document.querySelector('.feedback.notice')).toBeNull()
@@ -210,7 +210,7 @@ describe('V2 workbench', () => {
     const input = screen.getByLabelText('选择文件')
     fireEvent.change(input, { target: { files: [new File(['line'], 'log.txt', { type: 'text/plain' })] } })
     fireEvent.click(screen.getByRole('button', { name: '上传' }))
-    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.objectContaining({ name: 'log.txt' }), 'auto'))
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.objectContaining({ name: 'log.txt' }), 'auto', false))
     await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
     expect(await screen.findByText('log.txt')).toBeInTheDocument()
     expect(document.querySelector('.feedback.notice')).toBeNull()
@@ -266,7 +266,7 @@ describe('V2 workbench', () => {
       await screen.findByRole('heading', { name: '新会话' })
       fireEvent.change(screen.getByLabelText('选择文件'), { target: { files: [new File(['line'], 'log.txt', { type: 'text/plain' })] } })
       fireEvent.click(screen.getByRole('button', { name: '上传' }))
-      await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.anything(), 'auto'))
+      await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.anything(), 'auto', false))
       expect(api.sendMessage).not.toHaveBeenCalled()
       expect(api.renameConversation).not.toHaveBeenCalled()
     })
@@ -289,8 +289,8 @@ describe('V2 workbench', () => {
     expect(screen.getByRole('button', { name: 'parser.txt 用途' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '上传' }))
     await waitFor(() => expect(api.uploadFile).toHaveBeenCalledTimes(2))
-    expect(api.uploadFile).toHaveBeenNthCalledWith(1, 'conv-1', expect.objectContaining({ name: '威胁字段映射.xlsx' }), 'auto')
-    expect(api.uploadFile).toHaveBeenNthCalledWith(2, 'conv-1', expect.objectContaining({ name: 'parser.txt' }), 'auto')
+    expect(api.uploadFile).toHaveBeenNthCalledWith(1, 'conv-1', expect.objectContaining({ name: '威胁字段映射.xlsx' }), 'auto', false)
+    expect(api.uploadFile).toHaveBeenNthCalledWith(2, 'conv-1', expect.objectContaining({ name: 'parser.txt' }), 'auto', false)
     await waitFor(() => expect(screen.queryByLabelText('待上传文件')).not.toBeInTheDocument())
     expect(await screen.findByText('威胁字段映射.xlsx')).toBeInTheDocument()
     expect(document.querySelector('.feedback.notice')).toBeNull()
@@ -307,7 +307,7 @@ describe('V2 workbench', () => {
     fireEvent.click(screen.getByRole('button', { name: '移除 events.log' }))
     fireEvent.click(screen.getByRole('button', { name: '上传' }))
     await waitFor(() => expect(api.uploadFile).toHaveBeenCalledTimes(1))
-    expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.objectContaining({ name: '原始日志.xlsx' }), 'primary')
+    expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.objectContaining({ name: '原始日志.xlsx' }), 'primary', false)
   })
   it('uploads attachments only through the upload-state send button without sending a message (#511)', async () => {
     vi.mocked(api.conversation).mockResolvedValue({ ...detail, files: [{ id: 'f1', name: 'parser.txt', parse_status: 'succeeded' }] })
@@ -316,7 +316,7 @@ describe('V2 workbench', () => {
     fireEvent.change(screen.getByLabelText('选择文件'), { target: { files: [new File(['line'], 'parser.txt', { type: 'text/plain' })] } })
     // #511 O2：仅附件无文本时发送按钮变「上传」，只执行上传，不进入发送链。
     fireEvent.click(screen.getByRole('button', { name: '上传' }))
-    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.anything(), 'auto'))
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.anything(), 'auto', false))
     expect(api.sendMessage).not.toHaveBeenCalled()
     // 上传完成后暂存清空，回到无文本无附件状态：按钮恢复「发送」且禁用。
     const sendButton = await screen.findByRole('button', { name: '发送' })
@@ -347,6 +347,9 @@ describe('V2 workbench', () => {
     fireEvent.click(screen.getByRole('button', { name: '发送' }))
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '枚举值填充'))
     expect(api.uploadFile).toHaveBeenCalledTimes(2)
+    // #529：文本随行的上传带 with_text=true，校验运行完成后不再插播引导语（一次提交一次回复）。
+    expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.objectContaining({ name: '威胁字段映射.xlsx' }), 'auto', true)
+    expect(api.uploadFile).toHaveBeenCalledWith('conv-1', expect.objectContaining({ name: 'parser.txt' }), 'auto', true)
     const uploadOrder = vi.mocked(api.uploadFile).mock.invocationCallOrder[0]
     const sendOrder = vi.mocked(api.sendMessage).mock.invocationCallOrder[0]
     expect(sendOrder).toBeGreaterThan(uploadOrder)
@@ -833,7 +836,7 @@ it('opens message Run details in trace and restores the mapping workspace on ret
   renderApp()
   fireEvent.click(await screen.findByRole('button', { name: '查看完整结果' }))
   fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '未发送的内容' } })
-  fireEvent.click(screen.getAllByRole('button', { name: '查看本次执行' })[0])
+  fireEvent.click(screen.getAllByRole('button', { name: '在轨迹中查看' })[0])
   await waitFor(() => expect(api.run).toHaveBeenCalledWith('rm1'))
   expect(screen.getByRole('tab', { name: '轨迹' })).toHaveAttribute('aria-selected', 'true')
   expect(screen.queryByRole('complementary', { name: '资源工作区' })).not.toBeInTheDocument()

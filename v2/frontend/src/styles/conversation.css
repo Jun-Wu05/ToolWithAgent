@@ -12,6 +12,8 @@
   flex-direction: column;
 }
 .conversation-pane { margin-top: 0; }
+/* #529：轨迹页恢复独立留白（#522 随列宽改动一并移除）；对话页保持 38px 44px 的阅读留白。 */
+.conversation-content.trace-view { padding: 20px 27px; }
 
 .timeline {
   width: 100%;
@@ -39,7 +41,9 @@
 .chat-row-user { justify-content: flex-end; }
 .chat-row .chat-body { min-width: 0; flex: 1; }
 .chat-row-user .chat-body { flex: 0 1 auto; max-width: 78%; }
-.chat-row > .message { min-width: 0; max-width: 78%; }
+/* #529：卡片/气泡与其执行明细行同栈（chat-stack）等宽——披露行与气泡左缘对齐；78% 上限由栈承担。 */
+.chat-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.chat-row > .chat-stack { max-width: 78%; }
 
 .message {
   padding: 0;
@@ -71,23 +75,34 @@
 .message p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-row .message p { font-size: 15px; line-height: 1.8; margin: 0; overflow-wrap: anywhere; }
 .message .result-card { padding: 12px 0; background: transparent; }
+/* #529：文件卡恢复卡壳内边距与底色——.message .result-card 的透明/零内边距是给正文卡的口径，
+ * 文件卡在气泡内曾因此文字紧贴边框、长文件名溢出。 */
+.message .result-card.file-row { padding: 12px 14px; background: var(--surface-card); }
 .timeline-attached { max-width: 100%; }
 
 /* Inline run disclosure */
-/* #512 O6：执行摘要与「查看本次执行」合并为一行 muted 文本（「·」分隔）；margin 归一 8/12/16 刻度。 */
+/* #529：执行明细移出气泡——气泡/卡片（chat-stack）下方的独立弱化行；跳转是行尾独立图标「在轨迹中查看」，
+ * 与行内展开是两个动作；并排文字入口（查看本次执行/查看执行详情）退场。margin 归一 8/12/16 刻度。 */
 .chat-run-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 12px;
-  flex-wrap: wrap;
   color: var(--muted-foreground);
 }
-.chat-run-row > .button-text { font-size: 12px; color: var(--muted-foreground); }
-.chat-run-row-sep { font-size: 12px; color: var(--muted-foreground); }
-/* RunDisclosure 免渲染（如排队且无步骤内容）时分隔点为首子节点，隐藏避免「· 查看本次执行」悬挂。 */
-.chat-run-row > .chat-run-row-sep:first-child { display: none; }
-.run-disclosure { font-size: 12px; }
+.run-jump {
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  font-size: 12px;
+  flex: none;
+  margin-left: auto;
+}
+/* RunDisclosure 免渲染（如排队且无步骤内容）时跳转图标为首子节点，回落到行首不悬挂。 */
+.chat-run-row > .run-jump:first-child { margin-left: 0; }
+.operation-status .run-jump { margin-left: auto; }
+.run-disclosure { font-size: 12px; min-width: 0; }
 .run-disclosure-toggle {
   display: inline-flex;
   align-items: center;
@@ -100,6 +115,19 @@
   font-size: 12px;
 }
 .run-disclosure-toggle:hover { color: var(--foreground); }
+/* #529：运行中折叠行微光——实时说明「正在<步骤> · 第 b/t 批」；动效遵守 prefers-reduced-motion。 */
+.run-disclosure-toggle.running {
+  background: linear-gradient(90deg, var(--muted-foreground), var(--foreground), var(--muted-foreground));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: run-shimmer 2.4s linear infinite;
+}
+@keyframes run-shimmer { 0% { background-position: 0 0; } 100% { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .run-disclosure-toggle.running { animation: none; -webkit-text-fill-color: currentColor; }
+}
 .run-step-list {
   list-style: none;
   margin: 8px 0 0;
@@ -134,7 +162,6 @@
   margin-bottom: 8px;
 }
 .operation-record {
-  max-width: 80%;
   border: 1px dashed var(--border);
   border-radius: var(--radius-xl);
   padding: 12px 16px;
@@ -152,11 +179,9 @@
 .operation-params { font-size: 12px; color: var(--muted-foreground); margin-top: 4px; }
 .operation-status { display: flex; align-items: center; gap: 10px; font-size: 12px; }
 
-/* #512 O6：文件消息单层化——消息层只保留布局（右对齐、最大宽 78%），虚线壳与
- * .message.from-user 继承的气泡底/padding 一并解除，视觉由 .file-row 卡壳承担。 */
+/* #512 O6：文件消息单层化——消息层只保留布局，虚线壳与 .message.from-user 继承的气泡底/padding
+ * 一并解除，视觉由 .file-row 卡壳承担；#529 起 78% 上限由 chat-stack 承担，卡片在栈内等宽展开。 */
 .chat-row .message.file-message {
-  margin-left: auto;
-  max-width: 78%;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -165,6 +190,11 @@
 .file-message .file-row { margin: 0; }
 /* #472 file-row 收编进统一卡片外壳：标题/元信息/操作走 result-card 结构，仅保留紧凑内边距差异。 */
 .file-row { padding: 12px 14px; gap: 9px; font-size: 13px; }
+/* #529：文件卡头部固定两列（文件名 + meta）——文件名列可收缩、尾部省略号，完整名悬停可见；
+ * 任何宽度保持单行，meta 不再掉行、文件名不再溢出卡片。 */
+.file-row .result-card-head { display: grid; grid-template-columns: minmax(0, max-content) auto; align-items: baseline; }
+.file-row .result-card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-row .result-card-meta { justify-content: flex-end; }
 .file-icon { display: inline-flex; align-items: center; font-size: 16px; color: var(--accent); }
 .file-actions { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
 .file-actions label { display: grid; gap: 4px; font-size: 11px; color: var(--muted-foreground); }
@@ -300,7 +330,7 @@
 .composer-chip-role { flex: none; color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
 .composer-chip .overflow-menu { margin-left: 0; }
 .composer-chip .overflow-toggle { min-width: 0; min-height: 0; padding: 2px; }
-.composer-chip .overflow-list { bottom: auto; top: calc(100% + 6px); }
+/* #529：chip 菜单 portal 到 body 后统一由 overflowMenuPosition 定位（默认向下），不再需要本地覆写。 */
 .composer-chip-remove {
   border: 0;
   background: transparent;

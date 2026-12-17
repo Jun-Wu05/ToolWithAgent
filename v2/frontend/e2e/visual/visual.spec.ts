@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path'
 
 // O14 #526：视觉回归。/api/v2/* 全部回放真实接口响应快照（2026-12-14 真实栈录制，
 // 含真实 LLM 日志分类执行的 49 条事件 SSE 回放），无后端可跑。
-// 场景 × 主题 × 视口 = 5 × 2 × 2 = 20 张基线；阈值 0.2%（playwright.visual.config.ts）。
+// 场景 × 主题 × 视口：原 5 × 2 × 2 = 20 张；#529 新增顶栏菜单展开 ×4 与窄屏长文件名 ×2，共 26 张。
+// 阈值 0.2%（playwright.visual.config.ts）。
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIXTURES = join(HERE, 'fixtures')
@@ -17,9 +18,13 @@ const identities = readJson('identities.json')
 const conversationsMain = readJson('conversations-list.json')
 const conversationFirewall = readJson('conversation-firewall.json')
 const conversationEmpty = readJson('conversation-empty.json')
+// #529：窄屏长文件名场景的专用会话——真实验收里的长中文文件名（卡片内单行省略、悬停见全名）。
+const conversationLongname = readJson('conversation-longname.json')
 
 const FIREWALL_ID = conversationFirewall.id as string
 const EMPTY_ID = conversationEmpty.id as string
+const LONGNAME_ID = conversationLongname.id as string
+const LONGNAME_FILE = (conversationLongname.files as Array<{ name: string }>)[0].name
 
 // 轨迹账本终态回填的数据源：4 个 run 的 GET /api/v2/runs/{id} 详情（含内嵌 events，合计 36 条）。
 const runsById = new Map<string, Record<string, unknown>>()
@@ -39,8 +44,10 @@ const ssePayloads = readFileSync(join(FIXTURES, 'conversation-firewall-events.ss
   .filter(line => line.startsWith('data: '))
   .map(line => line.slice('data: '.length))
 
-async function mockApi(page: Page, opts: { conversations: 'main' | 'empty' }) {
-  const conversations = opts.conversations === 'main' ? conversationsMain : { items: [] }
+async function mockApi(page: Page, opts: { conversations: 'main' | 'empty' | 'longname' }) {
+  const conversations = opts.conversations === 'main' ? conversationsMain
+    : opts.conversations === 'longname' ? { items: [conversationLongname] }
+    : { items: [] }
   await page.route('**/api/v2/**', async route => {
     const url = new URL(route.request().url())
     const path = url.pathname
@@ -50,6 +57,7 @@ async function mockApi(page: Page, opts: { conversations: 'main' | 'empty' }) {
     if (path === '/api/v2/conversations' && !path.includes('/events')) return json(conversations)
     if (path === `/api/v2/conversations/${FIREWALL_ID}`) return json(conversationFirewall)
     if (path === `/api/v2/conversations/${EMPTY_ID}`) return json(conversationEmpty)
+    if (path === `/api/v2/conversations/${LONGNAME_ID}`) return json(conversationLongname)
     if (path === `/api/v2/conversations/${FIREWALL_ID}/events`)
       return route.fulfill({ status: 200, contentType: 'text/event-stream', body: ': connected\n\nretry: 60000\n\n' })
     const runMatch = path.match(/^\/api\/v2\/runs\/([0-9a-f-]+)$/)
@@ -98,6 +106,18 @@ const sizes = [
 ]
 const themes = ['light', 'dark'] as const
 
+// #529：点菜单项前先断言菜单项完整在视口内——旧实现只露出 6px 边条也能点中，基线拦不住遮挡回归。
+async function expectFullyInViewport(page: Page, item: ReturnType<Page['getByRole']>) {
+  await expect(item).toBeVisible()
+  const box = await item.boundingBox()
+  expect(box).not.toBeNull()
+  const viewport = page.viewportSize()!
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.y).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width)
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
+}
+
 for (const size of sizes) {
   for (const theme of themes) {
     test.describe(`${size.name} ${theme}`, () => {
@@ -124,7 +144,8 @@ for (const size of sizes) {
         await openWorkspace(page, theme, FIREWALL_ID)
         await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
-        await page.getByRole('button', { name: '查看本次执行' }).first().click()
+        // #529：跳转入口已改行尾图标「在轨迹中查看」。
+        await page.getByRole('button', { name: '在轨迹中查看' }).first().click()
         await expect(page.getByRole('heading', { name: '执行轨迹' })).toBeVisible()
         await expect(page).toHaveScreenshot()
       })
@@ -139,16 +160,43 @@ for (const size of sizes) {
         await expect(page).toHaveScreenshot()
       })
 
+      test('header-menu', async ({ page }) => {
+        await mockApi(page, { conversations: 'main' })
+        await openWorkspace(page, theme, FIREWALL_ID)
+        await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.locator('[role="alert"]')).toHaveCount(0)
+        // #529：顶栏「···」菜单展开态——portal 到 body + 固定定位，必须完整可见（含 danger 项错误色）。
+        await page.getByRole('button', { name: '会话操作' }).click()
+        await expectFullyInViewport(page, page.getByRole('menuitem', { name: '清空业务数据（保留历史）' }))
+        await expect(page).toHaveScreenshot()
+      })
+
       test('clear-confirm-dialog', async ({ page }) => {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
         await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
         await page.getByRole('button', { name: '会话操作' }).click()
+        await expectFullyInViewport(page, page.getByRole('menuitem', { name: '清空业务数据（保留历史）' }))
         await page.getByRole('menuitem', { name: '清空业务数据（保留历史）' }).click()
         await expect(page.getByText('清空当前业务数据将取消活动执行和待确认事项、丢弃未应用草稿。历史文件与结果仍可查看和下载，未发送文本会保留。确认清空？')).toBeVisible()
         await expect(page).toHaveScreenshot()
       })
     })
   }
+}
+
+// #529：窄屏长文件名——文件卡头部两列网格下任何宽度单行省略、不溢出不换行。
+for (const theme of themes) {
+  test.describe(`420x800 long-filename ${theme}`, () => {
+    test.use({ viewport: { width: 420, height: 800 } })
+
+    test('long-filename', async ({ page }) => {
+      await mockApi(page, { conversations: 'longname' })
+      await openWorkspace(page, theme, LONGNAME_ID)
+      await expect(page.getByRole('heading', { level: 3, name: LONGNAME_FILE })).toBeVisible()
+      await expect(page.locator('[role="alert"]')).toHaveCount(0)
+      await expect(page).toHaveScreenshot()
+    })
+  })
 }

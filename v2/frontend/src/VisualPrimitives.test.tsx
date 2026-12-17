@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BrandMark, CopyButton, ContextPanel, ICON_NAMES, Icon, OverflowMenu, ResultCard, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens } from './VisualPrimitives'
+import { BrandMark, CopyButton, ContextPanel, ICON_NAMES, Icon, OverflowMenu, ResultCard, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens, overflowMenuPosition } from './VisualPrimitives'
 
 afterEach(cleanup)
 describe('approved visual primitives', () => {
@@ -115,6 +115,38 @@ describe('approved visual primitives', () => {
     expect(open).toHaveFocus()
     fireEvent.keyDown(menu, { key: 'End' })
     expect(enumItem).toHaveFocus()
+  })
+  it('computes fixed placement: default down, flips up only when below lacks room and above is roomier (#529)', () => {
+    const viewport = [1000, 800] as const
+    // 下方放得下 → 向下
+    expect(overflowMenuPosition({ top: 100, bottom: 140, left: 800, right: 900 }, { width: 160, height: 100 }, ...viewport))
+      .toEqual({ left: 740, top: 146, placement: 'down' })
+    // 下方放不下、上方更宽裕 → 向上翻转
+    expect(overflowMenuPosition({ top: 700, bottom: 740, left: 800, right: 900 }, { width: 160, height: 100 }, ...viewport))
+      .toEqual({ left: 740, top: 594, placement: 'up' })
+    // 两侧都放不下 → 留在下方并夹取到 12px 边距内（内部滚动兜底）
+    expect(overflowMenuPosition({ top: 100, bottom: 500, left: 0, right: 90 }, { width: 160, height: 900 }, ...viewport))
+      .toEqual({ left: 12, top: 12, placement: 'down' })
+  })
+  it('portals the menu to body and fixes its position within viewport margins (#529)', () => {
+    render(<OverflowMenu items={[{ key: 'a', label: '动作甲', onSelect: vi.fn() }]} label="更多操作" />)
+    fireEvent.click(screen.getByRole('button', { name: '更多操作' }))
+    const menu = screen.getByRole('menu', { name: '更多操作' })
+    expect(menu.parentElement).toBe(document.body)
+    // jsdom 无布局：触发钮 rect 全 0、菜单未测量 → 上下左右都夹取到 12px 边距下限
+    expect(menu.style.left).toBe('12px')
+    expect(menu.style.top).toBe('12px')
+    expect(menu.getAttribute('data-placement')).toBe('down')
+  })
+  it('marks destructive items with the danger tone and exposes disabled reasons on hover (#529)', () => {
+    render(<OverflowMenu items={[
+      { key: 'clear', label: '清空业务数据（保留历史）', onSelect: vi.fn(), danger: true },
+      { key: 'rename', label: '重命名会话', onSelect: vi.fn(), disabled: true, disabledReason: '执行进行中' },
+    ]} label="会话操作" />)
+    fireEvent.click(screen.getByRole('button', { name: '会话操作' }))
+    const menu = screen.getByRole('menu', { name: '会话操作' })
+    expect(within(menu).getByRole('menuitem', { name: '清空业务数据（保留历史）' }).className).toContain('danger')
+    expect(within(menu).getByRole('menuitem', { name: '重命名会话' })).toHaveAttribute('title', '执行进行中')
   })
 })
 

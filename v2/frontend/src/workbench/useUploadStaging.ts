@@ -57,9 +57,11 @@ export function useUploadStaging({
   // #457：发送即携带——上传暂存并等待全部文件校验完成（_freeze_business 在消息创建时冻结附件，
   // 未等到 succeeded 就发送会丢附件），返回最新会话；失败/超时返回 null 且不回滚已成功文件。
   // #476：items 可显式传入（空状态示例资产直载），缺省仍取暂存清单；显式清单不属于暂存，不回写 UI。
+  // #529：withText 透传 with_text——文本紧随其后的上传（同发发送/示例模板）由 Worker 跳过引导语，只答一次。
   const uploadStaged = async (
     version: number,
-    items: PendingUploadFile[] = pendingFiles
+    items: PendingUploadFile[] = pendingFiles,
+    withText = false
   ): Promise<{ id: string; detail: Conversation } | null> => {
     setUploading(true)
     setError('')
@@ -68,7 +70,7 @@ export function useUploadStaging({
       if (!id || !isCurrent(version, id)) return null
       const uploadedIds: string[] = []
       for (const item of [...items]) {
-        const result = await api.uploadFile(id, item.file, item.role)
+        const result = await api.uploadFile(id, item.file, item.role, withText)
         uploadedIds.push(result.file.id)
         setPendingFiles(current => current.filter(entry => entry !== item))
         if (!isCurrent(version, id)) return null
@@ -115,7 +117,8 @@ export function useUploadStaging({
       const response = await fetch(asset.url)
       if (!response.ok) throw new Error(`示例资源加载失败（HTTP ${response.status}），请重试。`)
       const file = new File([await response.blob()], asset.name, { type: asset.type })
-      return await uploadStaged(version, [{ file, role: asset.role }])
+      // #529：示例资产载入后 runTemplate 立即发送模板 prompt，属文件+文本同发，校验完成不发引导语。
+      return await uploadStaged(version, [{ file, role: asset.role }], true)
     } finally {
       templateBusyRef.current = false
     }
