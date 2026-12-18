@@ -1,6 +1,7 @@
 // U1 #533：设计令牌核对，只用 Node 标准库。
 // 1) 令牌名：src/styles.css 的 :root 与 html[data-theme="dark"] 里定义的令牌，
-//    与 docs/design/v2-visual-baseline.md §3 各表行首的令牌名双向一一对应。
+//    与 docs/design/v2-visual-baseline.md §3 各表行首的令牌名双向一一对应；
+//    §3.3、§3.4 各行的「代码值」还须与样式表原值一致（§3.3 对 :root，§3.4 对深色块）。
 // 2) 对比度：文字令牌 × 背景令牌在浅、深两套下均 ≥ 4.5:1（WCAG 相对亮度公式）。
 //    欠账清单 CONTRAST_DEBTS 是棘轮：未登记的低值判失败；登记后已达标的也判失败，清单只能变短。
 import { readFileSync } from 'node:fs'
@@ -79,7 +80,12 @@ function parseColor(value, name) {
   const text = value?.trim() ?? ''
   if (/^#[0-9a-f]{6}$/i.test(text)) return [1, 3, 5].map(index => parseInt(text.slice(index, index + 2), 16) / 255)
   const oklch = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/i.exec(text)
-  if (oklch) return oklchToSrgb(Number(oklch[1]), Number(oklch[2]), Number(oklch[3]))
+  if (oklch) {
+    const channels = oklch.slice(1, 4).map(Number)
+    // 分量写错（如单独一个「.」）会得到 NaN，而 NaN 的比较恒为假，必须在换算前拦下。
+    if (channels.some(channel => !Number.isFinite(channel))) throw new Error(`OKLCH 分量无效：${name} = ${text}`)
+    return oklchToSrgb(...channels)
+  }
   throw new Error(`无法解析颜色：${name} = ${text || '(未定义)'}`)
 }
 
@@ -91,7 +97,9 @@ function luminance([red, green, blue]) {
 function contrast(foreground, background) {
   const first = luminance(foreground)
   const second = luminance(background)
-  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+  const ratio = (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
+  if (!Number.isFinite(ratio)) throw new Error('对比度不是有限数')
+  return ratio
 }
 
 const css = readFileSync(CSS_PATH, 'utf8')
@@ -106,6 +114,25 @@ const documented = new Set([...doc.matchAll(/^\|\s*`(--[a-z0-9-]+)`\s*\|/gm)].ma
 const problems = []
 for (const name of defined) if (!documented.has(name)) problems.push(`文档缺少令牌 ${name}`)
 for (const name of documented) if (!defined.has(name)) problems.push(`代码缺少令牌 ${name}`)
+
+// 取值核对：§3.3 各表对应 :root，§3.4 各表对应深色块。文档「代码值」须与样式表原值一致（空白归一）；
+// §3.4 列出的令牌必须真的在深色块里定义，少写一个覆盖不会因为按并集查名字而漏掉。
+const normalize = text => text.trim().replace(/\s+/g, ' ')
+let valueRows = 0
+for (const section of doc.split(/^### /m)) {
+  const number = section.slice(0, 3)
+  if (number !== '3.3' && number !== '3.4') continue
+  const declaredHere = number === '3.3' ? declared.light : declared.dark
+  for (const match of section.matchAll(/^\| `(--[a-z0-9-]+)` \| `([^`]*)` \|/gm)) {
+    valueRows += 1
+    const [, name, documentedValue] = match
+    if (!(name in declaredHere)) {
+      problems.push(`§${number} 列出的 ${name} 未在${number === '3.3' ? ':root' : '深色块'}定义`)
+    } else if (normalize(declaredHere[name]) !== normalize(documentedValue)) {
+      problems.push(`§${number} 的 ${name} 取值不一致：文档 ${documentedValue}，样式表 ${declaredHere[name]}`)
+    }
+  }
+}
 
 const failing = new Set()
 for (const [theme, values] of Object.entries(resolved)) {
@@ -125,7 +152,7 @@ for (const [theme, values] of Object.entries(resolved)) {
 for (const key of failing) if (!CONTRAST_DEBTS.includes(key)) problems.push(`对比度不足且未登记欠账：${key}`)
 for (const key of CONTRAST_DEBTS) if (!failing.has(key)) problems.push(`欠账已还，请从 CONTRAST_DEBTS 移除：${key}`)
 
-console.log(`令牌名：代码 ${defined.size} 个，文档 ${documented.size} 个，${problems.length ? '存在差异' : '一一对应'}`)
+console.log(`令牌名：代码 ${defined.size} 个，文档 ${documented.size} 个，${problems.length ? '存在差异' : '一一对应'}；取值核对 ${valueRows} 行`)
 if (problems.length) {
   for (const problem of problems) console.error(`FAIL ${problem}`)
   process.exit(1)
