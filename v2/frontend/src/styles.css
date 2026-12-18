@@ -46,6 +46,42 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
   --radius-pill: 999px;
+
+  /* Quiet Precision v2（U1 #533）：语义令牌只新增、不替换任何现有引用，存量随各 U 项迁移。
+   * 旧 --radius-sm/md/lg/xl 冻结为 v1 令牌；圆角按控件 / 卡片 / 气泡 / 输入坞四档取用。 */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-bubble: 18px;
+  --radius-dock: 20px;
+
+  /* 字阶与字重：可读内容不用 11px；字重只用 400 / 500 / 600。 */
+  --fs-caption: 12px;
+  --fs-secondary: 13px;
+  --fs-card: 14px;
+  --fs-chat: 15px;
+  --fs-title: 16px;
+  --fs-heading: 20px;
+  --fs-hero: 24px;
+  --lh-chat: 1.75;
+  --lh-card: 1.6;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* 间距阶：4 的倍数。 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* 仅输入坞使用的极轻阴影；深色值见 html[data-theme="dark"]。 */
+  --shadow-dock: 0 2px 12px rgb(15 23 42 / 0.06);
+
+  /* 对话版心：对话列、输入区与输入区上方的提示条同宽（≤1100px 时为 100% − 32px）。 */
+  --chat-column: 760px;
 }
 
 /* Dark tokens: v2-visual-baseline.md section 3.4 */
@@ -75,6 +111,7 @@ html[data-theme="dark"] {
   --shadow-modal: 0 12px 32px rgb(0 0 0 / 0.5);
   --shadow-popover: 0 10px 24px rgb(0 0 0 / 0.42);
   --shadow-toast: 0 4px 12px rgb(0 0 0 / 0.36);
+  --shadow-dock: 0 2px 12px rgb(0 0 0 / 0.32);
   color-scheme: dark;
 }
 
