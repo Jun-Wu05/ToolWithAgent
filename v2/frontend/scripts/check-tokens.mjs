@@ -21,13 +21,9 @@ const BACKGROUND_TOKENS = [
 ]
 // --primary-foreground 是主色底上的文字；--accent 只用于文件图标与焦点框描边，不作文字色，不计入。
 const EXTRA_PAIRS = [['--primary-foreground', '--primary']]
-// 现配色（80a584c8）的不达标组合；应用 U1 选定配色（PR-1b）后清空。
-const CONTRAST_DEBTS = [
-  ...['--surface-inset', '--tint-primary', '--tint-success', '--tint-danger', '--tint-info']
-    .flatMap(background => [`light --muted-foreground on ${background}`, `light --faint on ${background}`]),
-  'dark --danger on --tint-primary',
-  'dark --info on --tint-primary',
-]
+// 欠账清单：U1 #533 的原配色曾有 12 对不达标，应用选定配色（方案 B）后已清零。
+// 此后保持为空——新出现的低值直接判失败；确需登记时写明原因与清理计划。
+const CONTRAST_DEBTS = []
 
 /** 取选择器对应的全部顶层块（:root 可能出现多次），块内去掉注释。 */
 function blocks(css, selector) {
