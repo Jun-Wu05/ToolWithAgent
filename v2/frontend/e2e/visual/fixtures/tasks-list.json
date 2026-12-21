@@ -1,0 +1,46 @@
+{
+ "items": [
+  {
+   "id": "9e232273-3388-4e7e-b258-0529a362b60b",
+   "type": "field_mapping",
+   "status": "succeeded",
+   "current_run_id": "ad4092b9-7c28-474f-a338-40b00bb93b4f",
+   "created_at": "2026-12-21T11:04:33.997119+00:00",
+   "updated_at": "2026-12-21T11:05:48.772793+00:00",
+   "conversation_id": "7227a590-6c1e-452a-9df0-ad00bfcfc15e",
+   "conversation_title": "防火墙日志映射演示",
+   "attempt": 1,
+   "message_id": "7a27353e-f7b3-4860-a2f8-391a5ac8efea",
+   "file_id": "355d2fca-b7ef-45cf-832d-a857fca13947"
+  },
+  {
+   "id": "dc2d5f24-2883-441b-9c8a-e1f5aa7fdcf8",
+   "type": "log_parse",
+   "status": "succeeded",
+   "current_run_id": "b6864d9a-d710-4b62-ae4b-84d8ed3363ff",
+   "created_at": "2026-12-21T11:04:18.483741+00:00",
+   "updated_at": "2026-12-21T11:04:31.903714+00:00",
+   "conversation_id": "7227a590-6c1e-452a-9df0-ad00bfcfc15e",
+   "conversation_title": "防火墙日志映射演示",
+   "attempt": 1,
+   "message_id": "61cf2047-4c66-477d-914c-63ba5630489f",
+   "file_id": "355d2fca-b7ef-45cf-832d-a857fca13947"
+  },
+  {
+   "id": "5fee1ba6-76b6-4d09-9dda-be1fc7a4972f",
+   "type": "file_ingest",
+   "status": "succeeded",
+   "current_run_id": "549d107d-8643-46dd-9e0d-654433c3a3a2",
+   "created_at": "2026-12-21T11:04:17.212930+00:00",
+   "updated_at": "2026-12-21T11:04:17.485145+00:00",
+   "conversation_id": "7227a590-6c1e-452a-9df0-ad00bfcfc15e",
+   "conversation_title": "防火墙日志映射演示",
+   "attempt": 1,
+   "message_id": "5491ba02-3200-4c6c-a767-d6c483062e1c",
+   "file_id": "355d2fca-b7ef-45cf-832d-a857fca13947"
+  }
+ ],
+ "total": 3,
+ "page": 1,
+ "page_size": 50
+}

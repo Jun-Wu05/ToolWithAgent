@@ -1,0 +1,3730 @@
+{
+ "items": [
+  {
+   "name": "AptGUID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "APT组织名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击子技术ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "收件箱",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击战术ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CNNVD编号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "APT组织名列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击技术ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "样本家族",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击战术",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CVE编号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击技战术",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CNVD编号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击子技术",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "WMI类名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "WMI消费者名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "WMI查询语句",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ARP网卡类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ARP操作码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ARP网络地址类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DHCP客户端ip地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DHCP客户端mac地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DHCP分配ip地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DHCP服务器名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DHCP事务标示符",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DHCP操作码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS响应记录",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "dns_zero",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "dns_RA",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS响应地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS响应类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS操作码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS查询类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "dns_AA",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "dns_RD",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS响应类",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS返回码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS终节点响应",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS响应时间间隔",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "dns_TC",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNSQR类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "dns_transaction_id",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "DNS查询类",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "FTP返回码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "FTP命令",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "URL",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP请求内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP响应头",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP响应体",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP内容类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "XFF地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP响应内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP协议版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "XFF内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP响应码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "http_setcookie",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP请求方法",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP请求参数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP请求长度",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP用户代理",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "http_origin",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "代理地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "XFF地址列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP请求路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "原始请求数据",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "XRI地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP请求体",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "http_cookie",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP内容长度",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CDN地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "XFF端口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP主机",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP引用",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "原始响应数据",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HTTP请求头",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ICMP返回类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ICMP请求校验码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ICMP请求类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ICMP返回内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ICMP返回标识",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ICMP返回码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ICMP请求长度",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "JA3指纹hash",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "JA3指纹",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "票据域名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "LDAP协议版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "LDAP显示名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "LDAP操作码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ldap_cn",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "LDAP操作",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ldap_uri",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "NFS过程",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "OSPF请求类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "OSPF响应类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "POP3命令码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "RDP加密算法",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "RDP版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "RPC服务端进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "RPC客户端进程Pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "RPC客户端进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "RPC服务端进程Pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB命令",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB消息id",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB树ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB响应",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB子命令",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB协议版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB状态",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB会话ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SMB状态码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH客户端MAC算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH客户端DH公钥_E",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH客户端秘钥交换算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH服务端压缩算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH服务端MAC算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH客户端压缩算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH客户端指纹",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH客户端秘钥协商信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSh 服务器DH公钥_F",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSh服务端加密算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "SSH客户端加密算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TCP标志",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TELNET命令",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS指纹",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS公钥",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS协议版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS服务名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS证书",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS主题",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS序列号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS颁发者",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "TLS证书链",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "主机MAC地址列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的主机名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "主机IP列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "主机IP",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作系统位数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源主机名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计算机组",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "主机MAC地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "主机GUID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "主机名称",
+   "category": "高级业务属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "主机ID",
+   "category": "业务属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作系统内核版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作系统平台",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作系统补丁",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "工作站点名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作系统版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "原主机IP",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户名称",
+   "category": "业务属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件描述",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作描述",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作名称",
+   "category": "基础属性",
+   "occupied_by": "event_name",
+   "disabled_reason": null
+  },
+  {
+   "name": "事件动作",
+   "category": "基础属性",
+   "occupied_by": "action",
+   "disabled_reason": null
+  },
+  {
+   "name": "事件计数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件标签",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件类型",
+   "category": "基础属性",
+   "occupied_by": "event_type",
+   "disabled_reason": null
+  },
+  {
+   "name": "事件状态",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件来源链接",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "原始信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件摘要",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件引用链接",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件索引",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件原因",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件源",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "事件结果",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "会话持续时间",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "会话ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "会话状态",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "省份",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的国家",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "纬度",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "城市",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源城市",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源国家",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源省份",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "国家编码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "经度",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源国家编码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的城市",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "国家",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的区域",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的国家编码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的省份",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源区域",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "域SID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源安全域",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "域信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "域句柄",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的域",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "堆栈信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ATTCK技术ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁特征",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁检测引擎ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "受害者端口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁检测引擎名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁等级",
+   "category": "基础属性",
+   "occupied_by": "severity",
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁规则ID列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ATTCK技战术名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击结果",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击者组",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁规则ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击工具",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁子类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ATTCK技术名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击载荷",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击者端口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁规则名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁规则内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁分数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "受害者地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁描述",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁检测引擎版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击链阶段",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "告警设备列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "IOC列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击者",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "标记",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "受害者数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ATTCK战术ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "攻击者地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁来源",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁场景",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁特征列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ATTCK战术名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁处置建议",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "受害者组",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "威胁鉴定结果",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "情报恶意家族",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "IOC_MD5值",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "IOC描述",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "远控类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "IOC值",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "IOC类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "容器镜像名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "容器id",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "容器镜像标签",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "容器运行时间",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "容器名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "对象GUID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "对象新名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "对象名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "对象属性",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "对象类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "句柄ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "对象ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "对象服务",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "引擎版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "应用签名信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "软件版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "应用包名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "应用ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "应用版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "应用类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "应用名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库命令",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库表列数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库响应",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库表列名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库表行名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库表列值",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库表行数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库命令类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库表行值",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "数据库表名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件云查等级",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧文件路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件inode节点",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧HOME目录路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件所有者",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件读写属性",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HOME目录路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件权限",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "快捷方式名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源文件名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件大小",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "新文件路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件来源",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件签名状态",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件后缀名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的文件路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "快捷方式路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件签名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件hash列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件SHA256",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "新HOME目录路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "快捷方式命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "新文件名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧文件名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源文件路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件HASH值",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件pdb",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的文件名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件SHA1",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件目录",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件名称列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的服务名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务句柄",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务展示名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务启动类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务操作",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务操作权限",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务可执行文件路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源服务名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源服务启动类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端主机名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端GUID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务器主机秘钥算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端秘钥协商信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端域名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端秘钥交换算法列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端IP",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端cookie",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端软件版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端协议版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务器名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "服务端ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "模块大小",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "模块路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "模块名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "沙箱版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "沙箱名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源nat转换地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "响应流量包数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "入接口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "协议版本",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "请求流量包数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源地址列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源nat转换端口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "出接口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "响应流量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "流量方向",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的nat转换地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的端口列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "请求流量字节数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "流量数据",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源MAC",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "流量ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "请求流量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的地址列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的nat转换端口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "响应流量字节数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "连接数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的MAC",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源端口列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "域名",
+   "category": "业务属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "协议",
+   "category": "业务属性",
+   "occupied_by": "protocol",
+   "disabled_reason": null
+  },
+  {
+   "name": "源地址",
+   "category": "业务属性",
+   "occupied_by": "src_ip",
+   "disabled_reason": null
+  },
+  {
+   "name": "目的端口",
+   "category": "基础属性",
+   "occupied_by": "dst_port",
+   "disabled_reason": null
+  },
+  {
+   "name": "目的地址",
+   "category": "业务属性",
+   "occupied_by": "dst_ip",
+   "disabled_reason": null
+  },
+  {
+   "name": "源端口",
+   "category": "基础属性",
+   "occupied_by": "src_port",
+   "disabled_reason": null
+  },
+  {
+   "name": "漏洞ID列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "漏洞威胁分",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "漏洞名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "漏洞级别",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "漏洞数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "有效用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件系统用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源用户名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的shell路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "实际用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的用户SID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "手机号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户数据",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户邮箱",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源用户SID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户管理员标志",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的用户名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户RID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户SID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧实际用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "身份证",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户部门",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧shell路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户工号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户权限",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧文件系统用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "shell路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "操作账号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "身份证地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧有效用户ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户sid可信度",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户公司",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户密码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "组句柄",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户组名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "文件系统用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "有效用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "组域名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧实际用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧有效用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户组属性",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "设置用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "用户组ID标识",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧设置用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "实际用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧文件系统用户组ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的用户组名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "登录过程",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "登录ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "登录系统",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "登录类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "管道名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源线程ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的线程完整性等级",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的线程ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "线程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源线程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的线程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源线程模块",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "线程ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的线程模块",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源线程完整性等级",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源线程起始地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的线程起始地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "线程起始地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "线程模块",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "线程完整性等级",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "机构名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "组织ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "网站名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "组织名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "脚本内容",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "脚本执行函数类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "脚本上下文",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "脚本类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "脚本执行函数参数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "脚本执行函数名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "脚本名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "蜜罐名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "蜜罐探针ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "蜜标状态",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "蜜标通道",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "蜜罐探针名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "蜜罐ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "补丁ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "补丁地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "补丁名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计划任务名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计划任务登录类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计划任务命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计划任务创建者",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计划任务关联文件",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计划任务参数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "计划任务XML配置文件",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CPU核数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "内存空闲值",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "IO使用率",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CPU状态",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "内存使用率",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CPU名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CPU使用率",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "CPU架构",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "认证消息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "认证标志",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "认证服务",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "认证类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "设备MAC地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "设备描述",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "设备名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "证书显示名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "证书名称_RDN",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "证书类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目标进程命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程文件原始名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程特权",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程完整性等级",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目标进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程树上下文ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程导入表HASH",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程PDB",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源进程sha256",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程sha1",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源进程签名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程导入表HASH",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程产品名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程文件版本号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程PDB",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "监听端口",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "接口GUID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程令牌类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程SHA256",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程build名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "命令行参数数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程sha256",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目标进程名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程缓解策略名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程sha1",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程build名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "hook钩子地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程签名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程SHA1",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "异常代码",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "APC执行地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "hook钩子模块",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源进程sha1",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程树",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "hook钩子函数名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程PDB",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程令牌用户名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程签名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程文件原始名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ppath原始路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程属性变更类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程关联终端",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程文件原始名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程产品名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源进程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "旧进程名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源进程命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程sha1",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程文件版本号",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程PDB",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程导入表HASH",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程完整性等级",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程当前目录",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "API名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程签名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程命令行",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程导入表HASH",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程认证HASH",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目标进程PID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "命令行参数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "ppath假参数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "目的进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "调用权限值",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程sha256",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "源进程pid",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "祖父进程sha1",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程签名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "伪装目标父进程路径",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "父进程sha256",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程MD5",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程SID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "根进程sha256",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "进程签名",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件发件服务器地址",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件收件人IP",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件抄送人数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "异常标签",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "图片OCR信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "HASH检测结果",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件附件检测结果",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件总数",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件主题",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件威胁等级",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "命中威胁情报",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件附件数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件账号密码数字摘要",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件原始发件人IP",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件操作命令",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件客户端",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "检测信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件附件信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件附件名称列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件密送人",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件大小",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件抄送人",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件正文",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件附件MD5列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件附件Magic",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "二维码信息",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件附件magic列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "收件人数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件密送人数量",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "发件人",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "收件人",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "邮件正文URL列表",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "配置类型",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "配置名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "防火墙规则ID",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "防火墙规则",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "病毒名称",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  },
+  {
+   "name": "病毒家族",
+   "category": "基础属性",
+   "occupied_by": null,
+   "disabled_reason": null
+  }
+ ]
+}
