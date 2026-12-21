@@ -1,0 +1,13 @@
+{
+ "id": "28a3446f-9580-4e84-9137-8d2e95e44d3b",
+ "conversation_id": "7227a590-6c1e-452a-9df0-ad00bfcfc15e",
+ "base_artifact_id": "327bf689-e3a7-455b-9660-6ab5ac62f51b",
+ "revision": 1,
+ "status": "active",
+ "changed_count": 0,
+ "apply_run_id": null,
+ "applied_artifact_id": null,
+ "base_current": true,
+ "operations": [],
+ "operation_count": 0
+}

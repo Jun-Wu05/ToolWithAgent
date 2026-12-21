@@ -1,0 +1,416 @@
+{
+ "artifact_id": "327bf689-e3a7-455b-9660-6ab5ac62f51b",
+ "draft": null,
+ "sub_rules": [
+  {
+   "id": "0",
+   "name": "通用_演示防火墙_intrusion_kv_子规则",
+   "field_count": 11
+  },
+  {
+   "id": "1",
+   "name": "通用_演示防火墙_traffic_kv_子规则",
+   "field_count": 11
+  },
+  {
+   "id": "2",
+   "name": "通用_演示防火墙_auth_kv_子规则",
+   "field_count": 11
+  },
+  {
+   "id": "3",
+   "name": "通用_演示防火墙_web_kv_子规则",
+   "field_count": 11
+  }
+ ],
+ "sub_rule_id": "0",
+ "items": [
+  {
+   "source_path": "action",
+   "samples": [
+    "block",
+    "deny"
+   ],
+   "expanded_samples": [
+    {
+     "value": "block",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "deny",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "事件动作",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-a77d1c4af780bc419c3f477c"
+  },
+  {
+   "source_path": "dst_ip",
+   "samples": [
+    "10.0.1.20",
+    "10.0.1.21"
+   ],
+   "expanded_samples": [
+    {
+     "value": "10.0.1.20",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "10.0.1.21",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "目的地址",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-2b9076651a76b07312f7d3a8"
+  },
+  {
+   "source_path": "dst_port",
+   "samples": [
+    "443",
+    "22"
+   ],
+   "expanded_samples": [
+    {
+     "value": "443",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "22",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "目的端口",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-8bfc8bb0d675d78d016301fd"
+  },
+  {
+   "source_path": "event_name",
+   "samples": [
+    "SQL注入攻击",
+    "端口扫描探测"
+   ],
+   "expanded_samples": [
+    {
+     "value": "SQL注入攻击",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "端口扫描探测",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "操作名称",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-be5117ec147054e4a7870f2f"
+  },
+  {
+   "source_path": "event_type",
+   "samples": [
+    "intrusion"
+   ],
+   "expanded_samples": [
+    {
+     "value": "intrusion",
+     "line_number": 1,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "事件类型",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-1ad9997d2219f82deaee0658"
+  },
+  {
+   "source_path": "protocol",
+   "samples": [
+    "TCP"
+   ],
+   "expanded_samples": [
+    {
+     "value": "TCP",
+     "line_number": 1,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "协议",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-7275a2364e500e9910e50d8a"
+  },
+  {
+   "source_path": "severity",
+   "samples": [
+    "high",
+    "medium"
+   ],
+   "expanded_samples": [
+    {
+     "value": "high",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "medium",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "威胁等级",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-bf51cd89238b0a52733e46c2"
+  },
+  {
+   "source_path": "src_ip",
+   "samples": [
+    "203.0.113.10",
+    "198.51.100.22",
+    "203.0.113.19"
+   ],
+   "expanded_samples": [
+    {
+     "value": "203.0.113.10",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "198.51.100.22",
+     "line_number": 2,
+     "source": "full-logs"
+    },
+    {
+     "value": "203.0.113.19",
+     "line_number": 8,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "源地址",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-ac6e0a1c26405c1baef08c57"
+  },
+  {
+   "source_path": "src_port",
+   "samples": [
+    "51234",
+    "44312",
+    "51890"
+   ],
+   "expanded_samples": [
+    {
+     "value": "51234",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "44312",
+     "line_number": 2,
+     "source": "full-logs"
+    },
+    {
+     "value": "51890",
+     "line_number": 8,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "源端口",
+   "evidence": "匹配成功",
+   "status": "matched",
+   "warning": "",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "matched",
+   "operation_key": "row-c887bc95e3a093fe4aa3328d"
+  },
+  {
+   "source_path": "threat_type",
+   "samples": [
+    "sql-injection",
+    "port-scan"
+   ],
+   "expanded_samples": [
+    {
+     "value": "sql-injection",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "port-scan",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "",
+   "evidence": "未匹配",
+   "status": "unmatched",
+   "warning": "未匹配",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "unmatched",
+   "operation_key": "row-b7b87101fbc61f025279f649"
+  },
+  {
+   "source_path": "vendor",
+   "samples": [
+    "SecFW"
+   ],
+   "expanded_samples": [
+    {
+     "value": "SecFW",
+     "line_number": 1,
+     "source": "full-logs"
+    }
+   ],
+   "standard_field": "",
+   "evidence": "未匹配",
+   "status": "unmatched",
+   "warning": "未匹配",
+   "user_modified": false,
+   "sub_rule_id": "0",
+   "editable": true,
+   "disabled_reason": null,
+   "draft_modified": false,
+   "group_status": "unmatched",
+   "operation_key": "row-a54461f8ac0ddb24c35aec1f"
+  }
+ ],
+ "total": 11,
+ "page": 1,
+ "page_size": 50,
+ "sample_line_reference": "log_entry",
+ "event_annotations": [
+  {
+   "rule_name": "通用_演示防火墙_intrusion_kv_子规则",
+   "event_name": "网络攻击",
+   "event_level": "提醒",
+   "threat_source_field": "threat_type",
+   "threat_types": [
+    "SQL注入"
+   ],
+   "status": "judged",
+   "type_source": "threat_type",
+   "type_values": [
+    "SQL注入"
+   ]
+  },
+  {
+   "rule_name": "通用_演示防火墙_traffic_kv_子规则",
+   "event_name": "网络连接",
+   "event_level": "信息",
+   "threat_source_field": "不适用",
+   "threat_types": [
+    "不适用"
+   ],
+   "status": "judged",
+   "type_source": "",
+   "type_values": [
+    "⚠️ 未生成"
+   ]
+  },
+  {
+   "rule_name": "通用_演示防火墙_auth_kv_子规则",
+   "event_name": "网络攻击",
+   "event_level": "提醒",
+   "threat_source_field": "threat_type",
+   "threat_types": [
+    "暴力破解"
+   ],
+   "status": "judged",
+   "type_source": "threat_type",
+   "type_values": [
+    "暴力破解"
+   ]
+  },
+  {
+   "rule_name": "通用_演示防火墙_web_kv_子规则",
+   "event_name": "网络攻击",
+   "event_level": "提醒",
+   "threat_source_field": "threat_type",
+   "threat_types": [
+    "网络钓鱼"
+   ],
+   "status": "judged",
+   "type_source": "threat_type",
+   "type_values": [
+    "网络钓鱼"
+   ]
+  }
+ ],
+ "warnings": []
+}

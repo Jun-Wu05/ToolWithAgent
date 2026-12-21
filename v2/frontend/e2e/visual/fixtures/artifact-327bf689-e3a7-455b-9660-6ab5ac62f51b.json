@@ -1,0 +1,1928 @@
+{
+ "config": [
+  {
+   "name": "通用_演示防火墙_intrusion_kv_子规则",
+   "sysType": 0,
+   "createtime": 1797851074280,
+   "source": 0,
+   "entities": [
+    "日志"
+   ],
+   "description": "通用_演示防火墙_intrusion_kv_子规则",
+   "normalize": [
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "block",
+       "mappingValue": "拦截"
+      },
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "deny",
+       "mappingValue": "拦截"
+      }
+     ],
+     "field": "事件动作",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "未知",
+     "index": "action"
+    },
+    {
+     "mappings": [],
+     "field": "目的地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_ip"
+    },
+    {
+     "mappings": [],
+     "field": "目的端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_port"
+    },
+    {
+     "mappings": [],
+     "field": "操作名称",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_name"
+    },
+    {
+     "mappings": [],
+     "field": "事件类型",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_type"
+    },
+    {
+     "mappings": [],
+     "field": "协议",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "protocol"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "high",
+       "mappingValue": "警告"
+      },
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "medium",
+       "mappingValue": "提醒"
+      }
+     ],
+     "field": "威胁等级",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "威胁",
+     "required": false,
+     "core": false,
+     "value": "提醒",
+     "index": "severity"
+    },
+    {
+     "mappings": [],
+     "field": "源地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_ip"
+    },
+    {
+     "mappings": [],
+     "field": "源端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_port"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "threat_type"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "vendor"
+    },
+    {
+     "mappings": [],
+     "field": "log_type",
+     "sim": true,
+     "result": [
+      "intrusion"
+     ],
+     "info": null,
+     "entity": "日志",
+     "required": false,
+     "core": false,
+     "value": "",
+     "index": "日志类型"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "网络攻击",
+       "orgValue": "网络攻击"
+      }
+     ],
+     "field": "event_name",
+     "sim": true,
+     "result": [
+      "网络攻击"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "网络攻击",
+     "index": "事件名称"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "1",
+       "orgValue": "提醒"
+      }
+     ],
+     "field": "event_level",
+     "sim": true,
+     "result": [
+      "提醒"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "1",
+     "index": "事件级别"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*sql-injection.*",
+       "mappingValue": "SQL注入"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*port-scan.*",
+       "mappingValue": "端口扫描"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*brute-force.*",
+       "mappingValue": "暴力破解"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*phishing.*",
+       "mappingValue": "网络钓鱼"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*webshell.*",
+       "mappingValue": "Webshell"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*none.*",
+       "mappingValue": "其他"
+      }
+     ],
+     "field": "threat_type",
+     "sim": true,
+     "result": [
+      "%{threat_type}"
+     ],
+     "info": null,
+     "entity": "威胁",
+     "required": false,
+     "core": false,
+     "value": "其他",
+     "index": "威胁类型"
+    }
+   ],
+   "lasttime": 1797851074280,
+   "parser": {
+    "name": "delimitWithKeyMap",
+    "resolverType": "event",
+    "unmappingKeep": false,
+    "deviceType": "1",
+    "filter": [
+     {
+      "fields": {
+       "product": "",
+       "event_name": "",
+       "event_level": "",
+       "log_vendor": ""
+      },
+      "name": "addFields",
+      "id": "additional_fields_filter"
+     },
+     {
+      "fields": {
+       "日志类型": "intrusion"
+      },
+      "name": "addFields",
+      "id": ""
+     },
+     {
+      "fields": {
+       "事件名称": "网络攻击",
+       "事件级别": "提醒"
+      },
+      "name": "addFields",
+      "id": ""
+     },
+     {
+      "name": "addFields",
+      "id": "",
+      "fields": {
+       "威胁类型": "%{threat_type}"
+      }
+     }
+    ],
+    "subResolver": 1,
+    "tab": "=",
+    "delimit": "\\s"
+   },
+   "resolverType": "event",
+   "deviceType": {
+    "id": "1",
+    "name": "设备分类",
+    "parentId": ""
+   },
+   "simEntities": [
+    "日志",
+    "事件"
+   ],
+   "version": "v1",
+   "change": 0,
+   "id": "449e8da7-e617-4556-9b3e-41212ff35f6c",
+   "properties": [],
+   "parserV2": null,
+   "sample": "09:00:01 vendor=SecFW event_type=intrusion event_name=SQL注入攻击 src_ip=203.0.113.10 src_port=51234 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=block threat_type=sql-injection severity=high",
+   "subResolver": 1,
+   "deleted": 0
+  },
+  {
+   "name": "通用_演示防火墙_traffic_kv_子规则",
+   "sysType": 0,
+   "createtime": 1797851074280,
+   "source": 0,
+   "entities": [
+    "日志"
+   ],
+   "description": "通用_演示防火墙_traffic_kv_子规则",
+   "normalize": [
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "allow",
+       "mappingValue": "放行"
+      }
+     ],
+     "field": "事件动作",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "未知",
+     "index": "action"
+    },
+    {
+     "mappings": [],
+     "field": "目的地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_ip"
+    },
+    {
+     "mappings": [],
+     "field": "目的端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_port"
+    },
+    {
+     "mappings": [],
+     "field": "操作名称",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_name"
+    },
+    {
+     "mappings": [],
+     "field": "事件类型",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_type"
+    },
+    {
+     "mappings": [],
+     "field": "协议",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "protocol"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "low",
+       "mappingValue": "提醒"
+      }
+     ],
+     "field": "威胁等级",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "威胁",
+     "required": false,
+     "core": false,
+     "value": "提醒",
+     "index": "severity"
+    },
+    {
+     "mappings": [],
+     "field": "源地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_ip"
+    },
+    {
+     "mappings": [],
+     "field": "源端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_port"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "threat_type"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "vendor"
+    },
+    {
+     "mappings": [],
+     "field": "log_type",
+     "sim": true,
+     "result": [
+      "traffic"
+     ],
+     "info": null,
+     "entity": "日志",
+     "required": false,
+     "core": false,
+     "value": "",
+     "index": "日志类型"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "网络连接",
+       "orgValue": "网络连接"
+      }
+     ],
+     "field": "event_name",
+     "sim": true,
+     "result": [
+      "网络连接"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "网络连接",
+     "index": "事件名称"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "0",
+       "orgValue": "信息"
+      }
+     ],
+     "field": "event_level",
+     "sim": true,
+     "result": [
+      "信息"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "0",
+     "index": "事件级别"
+    }
+   ],
+   "lasttime": 1797851074280,
+   "parser": {
+    "name": "delimitWithKeyMap",
+    "resolverType": "event",
+    "unmappingKeep": false,
+    "deviceType": "1",
+    "filter": [
+     {
+      "fields": {
+       "product": "",
+       "event_name": "",
+       "event_level": "",
+       "log_vendor": ""
+      },
+      "name": "addFields",
+      "id": "additional_fields_filter"
+     },
+     {
+      "fields": {
+       "日志类型": "traffic"
+      },
+      "name": "addFields",
+      "id": ""
+     },
+     {
+      "fields": {
+       "事件名称": "网络连接",
+       "事件级别": "信息"
+      },
+      "name": "addFields",
+      "id": ""
+     }
+    ],
+    "subResolver": 1,
+    "tab": "=",
+    "delimit": "\\s"
+   },
+   "resolverType": "event",
+   "deviceType": {
+    "id": "1",
+    "name": "设备分类",
+    "parentId": ""
+   },
+   "simEntities": [
+    "日志",
+    "事件"
+   ],
+   "version": "v1",
+   "change": 0,
+   "id": "2046fd2c-6ac1-42b3-84d1-a39587af8010",
+   "properties": [],
+   "parserV2": null,
+   "sample": "09:00:22 vendor=SecFW event_type=traffic event_name=正常HTTPS访问 src_ip=10.0.2.30 src_port=54321 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=allow threat_type=none severity=low",
+   "subResolver": 1,
+   "deleted": 0
+  },
+  {
+   "name": "通用_演示防火墙_auth_kv_子规则",
+   "sysType": 0,
+   "createtime": 1797851074280,
+   "source": 0,
+   "entities": [
+    "日志"
+   ],
+   "description": "通用_演示防火墙_auth_kv_子规则",
+   "normalize": [
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "block",
+       "mappingValue": "拦截"
+      },
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "deny",
+       "mappingValue": "拦截"
+      }
+     ],
+     "field": "事件动作",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "未知",
+     "index": "action"
+    },
+    {
+     "mappings": [],
+     "field": "目的地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_ip"
+    },
+    {
+     "mappings": [],
+     "field": "目的端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_port"
+    },
+    {
+     "mappings": [],
+     "field": "操作名称",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_name"
+    },
+    {
+     "mappings": [],
+     "field": "事件类型",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_type"
+    },
+    {
+     "mappings": [],
+     "field": "协议",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "protocol"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "high",
+       "mappingValue": "警告"
+      }
+     ],
+     "field": "威胁等级",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "威胁",
+     "required": false,
+     "core": false,
+     "value": "提醒",
+     "index": "severity"
+    },
+    {
+     "mappings": [],
+     "field": "源地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_ip"
+    },
+    {
+     "mappings": [],
+     "field": "源端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_port"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "threat_type"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "vendor"
+    },
+    {
+     "mappings": [],
+     "field": "log_type",
+     "sim": true,
+     "result": [
+      "auth"
+     ],
+     "info": null,
+     "entity": "日志",
+     "required": false,
+     "core": false,
+     "value": "",
+     "index": "日志类型"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "网络攻击",
+       "orgValue": "网络攻击"
+      }
+     ],
+     "field": "event_name",
+     "sim": true,
+     "result": [
+      "网络攻击"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "网络攻击",
+     "index": "事件名称"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "1",
+       "orgValue": "提醒"
+      }
+     ],
+     "field": "event_level",
+     "sim": true,
+     "result": [
+      "提醒"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "1",
+     "index": "事件级别"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*sql-injection.*",
+       "mappingValue": "SQL注入"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*port-scan.*",
+       "mappingValue": "端口扫描"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*brute-force.*",
+       "mappingValue": "暴力破解"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*phishing.*",
+       "mappingValue": "网络钓鱼"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*webshell.*",
+       "mappingValue": "Webshell"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*none.*",
+       "mappingValue": "其他"
+      }
+     ],
+     "field": "threat_type",
+     "sim": true,
+     "result": [
+      "%{threat_type}"
+     ],
+     "info": null,
+     "entity": "威胁",
+     "required": false,
+     "core": false,
+     "value": "其他",
+     "index": "威胁类型"
+    }
+   ],
+   "lasttime": 1797851074280,
+   "parser": {
+    "name": "delimitWithKeyMap",
+    "resolverType": "event",
+    "unmappingKeep": false,
+    "deviceType": "1",
+    "filter": [
+     {
+      "fields": {
+       "product": "",
+       "event_name": "",
+       "event_level": "",
+       "log_vendor": ""
+      },
+      "name": "addFields",
+      "id": "additional_fields_filter"
+     },
+     {
+      "fields": {
+       "日志类型": "auth"
+      },
+      "name": "addFields",
+      "id": ""
+     },
+     {
+      "fields": {
+       "事件名称": "网络攻击",
+       "事件级别": "提醒"
+      },
+      "name": "addFields",
+      "id": ""
+     },
+     {
+      "name": "addFields",
+      "id": "",
+      "fields": {
+       "威胁类型": "%{threat_type}"
+      }
+     }
+    ],
+    "subResolver": 1,
+    "tab": "=",
+    "delimit": "\\s"
+   },
+   "resolverType": "event",
+   "deviceType": {
+    "id": "1",
+    "name": "设备分类",
+    "parentId": ""
+   },
+   "simEntities": [
+    "日志",
+    "事件"
+   ],
+   "version": "v1",
+   "change": 0,
+   "id": "17a4fa2a-1646-48af-b978-269f060d1b30",
+   "properties": [],
+   "parserV2": null,
+   "sample": "09:00:09 vendor=SecFW event_type=auth event_name=SSH暴力破解 src_ip=198.51.100.45 src_port=60110 dst_ip=10.0.1.22 dst_port=22 protocol=TCP action=block threat_type=brute-force severity=high",
+   "subResolver": 1,
+   "deleted": 0
+  },
+  {
+   "name": "通用_演示防火墙_web_kv_子规则",
+   "sysType": 0,
+   "createtime": 1797851074280,
+   "source": 0,
+   "entities": [
+    "日志"
+   ],
+   "description": "通用_演示防火墙_web_kv_子规则",
+   "normalize": [
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "deny",
+       "mappingValue": "拦截"
+      },
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "block",
+       "mappingValue": "拦截"
+      }
+     ],
+     "field": "事件动作",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "未知",
+     "index": "action"
+    },
+    {
+     "mappings": [],
+     "field": "目的地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_ip"
+    },
+    {
+     "mappings": [],
+     "field": "目的端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "dst_port"
+    },
+    {
+     "mappings": [],
+     "field": "操作名称",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_name"
+    },
+    {
+     "mappings": [],
+     "field": "事件类型",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "event_type"
+    },
+    {
+     "mappings": [],
+     "field": "协议",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "protocol"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "medium",
+       "mappingValue": "警告"
+      },
+      {
+       "mappingType": "EQUAL",
+       "orgValue": "critical",
+       "mappingValue": "致命"
+      }
+     ],
+     "field": "威胁等级",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "威胁",
+     "required": false,
+     "core": false,
+     "value": "提醒",
+     "index": "severity"
+    },
+    {
+     "mappings": [],
+     "field": "源地址",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_ip"
+    },
+    {
+     "mappings": [],
+     "field": "源端口",
+     "sim": true,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": "流量",
+     "required": false,
+     "core": false,
+     "value": null,
+     "index": "src_port"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "threat_type"
+    },
+    {
+     "mappings": [],
+     "field": null,
+     "sim": null,
+     "result": [
+      ""
+     ],
+     "info": null,
+     "entity": null,
+     "required": false,
+     "core": null,
+     "value": null,
+     "index": "vendor"
+    },
+    {
+     "mappings": [],
+     "field": "log_type",
+     "sim": true,
+     "result": [
+      "web"
+     ],
+     "info": null,
+     "entity": "日志",
+     "required": false,
+     "core": false,
+     "value": "",
+     "index": "日志类型"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "网络攻击",
+       "orgValue": "网络攻击"
+      }
+     ],
+     "field": "event_name",
+     "sim": true,
+     "result": [
+      "网络攻击"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "网络攻击",
+     "index": "事件名称"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "EQUAL",
+       "mappingValue": "1",
+       "orgValue": "提醒"
+      }
+     ],
+     "field": "event_level",
+     "sim": true,
+     "result": [
+      "提醒"
+     ],
+     "info": null,
+     "entity": "事件",
+     "required": false,
+     "core": false,
+     "value": "1",
+     "index": "事件级别"
+    },
+    {
+     "mappings": [
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*sql-injection.*",
+       "mappingValue": "SQL注入"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*port-scan.*",
+       "mappingValue": "端口扫描"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*brute-force.*",
+       "mappingValue": "暴力破解"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*phishing.*",
+       "mappingValue": "网络钓鱼"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*webshell.*",
+       "mappingValue": "Webshell"
+      },
+      {
+       "mappingType": "REGULAR",
+       "orgValue": "(?i).*none.*",
+       "mappingValue": "其他"
+      }
+     ],
+     "field": "threat_type",
+     "sim": true,
+     "result": [
+      "%{threat_type}"
+     ],
+     "info": null,
+     "entity": "威胁",
+     "required": false,
+     "core": false,
+     "value": "其他",
+     "index": "威胁类型"
+    }
+   ],
+   "lasttime": 1797851074280,
+   "parser": {
+    "name": "delimitWithKeyMap",
+    "resolverType": "event",
+    "unmappingKeep": false,
+    "deviceType": "1",
+    "filter": [
+     {
+      "fields": {
+       "product": "",
+       "event_name": "",
+       "event_level": "",
+       "log_vendor": ""
+      },
+      "name": "addFields",
+      "id": "additional_fields_filter"
+     },
+     {
+      "fields": {
+       "日志类型": "web"
+      },
+      "name": "addFields",
+      "id": ""
+     },
+     {
+      "fields": {
+       "事件名称": "网络攻击",
+       "事件级别": "提醒"
+      },
+      "name": "addFields",
+      "id": ""
+     },
+     {
+      "name": "addFields",
+      "id": "",
+      "fields": {
+       "威胁类型": "%{threat_type}"
+      }
+     }
+    ],
+    "subResolver": 1,
+    "tab": "=",
+    "delimit": "\\s"
+   },
+   "resolverType": "event",
+   "deviceType": {
+    "id": "1",
+    "name": "设备分类",
+    "parentId": ""
+   },
+   "simEntities": [
+    "日志",
+    "事件"
+   ],
+   "version": "v1",
+   "change": 0,
+   "id": "aa3b39cd-69ef-45eb-97fa-213b51e49bee",
+   "properties": [],
+   "parserV2": null,
+   "sample": "09:00:14 vendor=SecFW event_type=web event_name=钓鱼链接访问 src_ip=10.0.2.15 src_port=52891 dst_ip=192.0.2.88 dst_port=80 protocol=TCP action=deny threat_type=phishing severity=medium",
+   "subResolver": 1,
+   "deleted": 0
+  }
+ ],
+ "mapping_rows": [
+  {
+   "原始字段名": "action",
+   "系统属性名称": "事件动作",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "dst_ip",
+   "系统属性名称": "目的地址",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "dst_port",
+   "系统属性名称": "目的端口",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "event_name",
+   "系统属性名称": "操作名称",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "event_type",
+   "系统属性名称": "事件类型",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "protocol",
+   "系统属性名称": "协议",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "severity",
+   "系统属性名称": "威胁等级",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "src_ip",
+   "系统属性名称": "源地址",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "src_port",
+   "系统属性名称": "源端口",
+   "匹配状态": "匹配成功"
+  },
+  {
+   "原始字段名": "threat_type",
+   "系统属性名称": "未匹配",
+   "匹配状态": "未匹配"
+  },
+  {
+   "原始字段名": "vendor",
+   "系统属性名称": "未匹配",
+   "匹配状态": "未匹配"
+  }
+ ],
+ "event_annotations": [
+  {
+   "rule_name": "通用_演示防火墙_intrusion_kv_子规则",
+   "event_name": "网络攻击",
+   "event_level": "提醒",
+   "threat_source_field": "threat_type",
+   "threat_types": [
+    "SQL注入"
+   ],
+   "status": "judged"
+  },
+  {
+   "rule_name": "通用_演示防火墙_traffic_kv_子规则",
+   "event_name": "网络连接",
+   "event_level": "信息",
+   "threat_source_field": "不适用",
+   "threat_types": [
+    "不适用"
+   ],
+   "status": "judged"
+  },
+  {
+   "rule_name": "通用_演示防火墙_auth_kv_子规则",
+   "event_name": "网络攻击",
+   "event_level": "提醒",
+   "threat_source_field": "threat_type",
+   "threat_types": [
+    "暴力破解"
+   ],
+   "status": "judged"
+  },
+  {
+   "rule_name": "通用_演示防火墙_web_kv_子规则",
+   "event_name": "网络攻击",
+   "event_level": "提醒",
+   "threat_source_field": "threat_type",
+   "threat_types": [
+    "网络钓鱼"
+   ],
+   "status": "judged"
+  }
+ ],
+ "warnings": [],
+ "samples": {
+  "0": {
+   "action": [
+    {
+     "value": "block",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "deny",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "dst_ip": [
+    {
+     "value": "10.0.1.20",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "10.0.1.21",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "dst_port": [
+    {
+     "value": "443",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "22",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "event_name": [
+    {
+     "value": "SQL注入攻击",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "端口扫描探测",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "event_type": [
+    {
+     "value": "intrusion",
+     "line_number": 1,
+     "source": "full-logs"
+    }
+   ],
+   "protocol": [
+    {
+     "value": "TCP",
+     "line_number": 1,
+     "source": "full-logs"
+    }
+   ],
+   "severity": [
+    {
+     "value": "high",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "medium",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "src_ip": [
+    {
+     "value": "203.0.113.10",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "198.51.100.22",
+     "line_number": 2,
+     "source": "full-logs"
+    },
+    {
+     "value": "203.0.113.19",
+     "line_number": 8,
+     "source": "full-logs"
+    }
+   ],
+   "src_port": [
+    {
+     "value": "51234",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "44312",
+     "line_number": 2,
+     "source": "full-logs"
+    },
+    {
+     "value": "51890",
+     "line_number": 8,
+     "source": "full-logs"
+    }
+   ],
+   "threat_type": [
+    {
+     "value": "sql-injection",
+     "line_number": 1,
+     "source": "full-logs"
+    },
+    {
+     "value": "port-scan",
+     "line_number": 2,
+     "source": "full-logs"
+    }
+   ],
+   "vendor": [
+    {
+     "value": "SecFW",
+     "line_number": 1,
+     "source": "full-logs"
+    }
+   ],
+   "日志类型": [],
+   "事件名称": [],
+   "事件级别": [],
+   "威胁类型": []
+  },
+  "1": {
+   "action": [
+    {
+     "value": "allow",
+     "line_number": 6,
+     "source": "full-logs"
+    }
+   ],
+   "dst_ip": [
+    {
+     "value": "10.0.1.20",
+     "line_number": 6,
+     "source": "full-logs"
+    },
+    {
+     "value": "10.0.1.53",
+     "line_number": 7,
+     "source": "full-logs"
+    },
+    {
+     "value": "10.0.1.25",
+     "line_number": 10,
+     "source": "full-logs"
+    }
+   ],
+   "dst_port": [
+    {
+     "value": "443",
+     "line_number": 6,
+     "source": "full-logs"
+    },
+    {
+     "value": "53",
+     "line_number": 7,
+     "source": "full-logs"
+    },
+    {
+     "value": "8443",
+     "line_number": 10,
+     "source": "full-logs"
+    }
+   ],
+   "event_name": [
+    {
+     "value": "正常HTTPS访问",
+     "line_number": 6,
+     "source": "full-logs"
+    },
+    {
+     "value": "正常DNS查询",
+     "line_number": 7,
+     "source": "full-logs"
+    },
+    {
+     "value": "业务接口放行",
+     "line_number": 10,
+     "source": "full-logs"
+    }
+   ],
+   "event_type": [
+    {
+     "value": "traffic",
+     "line_number": 6,
+     "source": "full-logs"
+    }
+   ],
+   "protocol": [
+    {
+     "value": "TCP",
+     "line_number": 6,
+     "source": "full-logs"
+    },
+    {
+     "value": "UDP",
+     "line_number": 7,
+     "source": "full-logs"
+    }
+   ],
+   "severity": [
+    {
+     "value": "low",
+     "line_number": 6,
+     "source": "full-logs"
+    }
+   ],
+   "src_ip": [
+    {
+     "value": "10.0.2.30",
+     "line_number": 6,
+     "source": "full-logs"
+    },
+    {
+     "value": "10.0.2.31",
+     "line_number": 7,
+     "source": "full-logs"
+    },
+    {
+     "value": "10.0.2.40",
+     "line_number": 10,
+     "source": "full-logs"
+    }
+   ],
+   "src_port": [
+    {
+     "value": "54321",
+     "line_number": 6,
+     "source": "full-logs"
+    },
+    {
+     "value": "55102",
+     "line_number": 7,
+     "source": "full-logs"
+    },
+    {
+     "value": "56001",
+     "line_number": 10,
+     "source": "full-logs"
+    }
+   ],
+   "threat_type": [
+    {
+     "value": "none",
+     "line_number": 6,
+     "source": "full-logs"
+    }
+   ],
+   "vendor": [
+    {
+     "value": "SecFW",
+     "line_number": 6,
+     "source": "full-logs"
+    }
+   ],
+   "日志类型": [],
+   "事件名称": [],
+   "事件级别": []
+  },
+  "2": {
+   "action": [
+    {
+     "value": "block",
+     "line_number": 3,
+     "source": "full-logs"
+    },
+    {
+     "value": "deny",
+     "line_number": 9,
+     "source": "full-logs"
+    }
+   ],
+   "dst_ip": [
+    {
+     "value": "10.0.1.22",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "dst_port": [
+    {
+     "value": "22",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "event_name": [
+    {
+     "value": "SSH暴力破解",
+     "line_number": 3,
+     "source": "full-logs"
+    },
+    {
+     "value": "管理口登录失败",
+     "line_number": 9,
+     "source": "full-logs"
+    }
+   ],
+   "event_type": [
+    {
+     "value": "auth",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "protocol": [
+    {
+     "value": "TCP",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "severity": [
+    {
+     "value": "high",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "src_ip": [
+    {
+     "value": "198.51.100.45",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "src_port": [
+    {
+     "value": "60110",
+     "line_number": 3,
+     "source": "full-logs"
+    },
+    {
+     "value": "60215",
+     "line_number": 9,
+     "source": "full-logs"
+    }
+   ],
+   "threat_type": [
+    {
+     "value": "brute-force",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "vendor": [
+    {
+     "value": "SecFW",
+     "line_number": 3,
+     "source": "full-logs"
+    }
+   ],
+   "日志类型": [],
+   "事件名称": [],
+   "事件级别": [],
+   "威胁类型": []
+  },
+  "3": {
+   "action": [
+    {
+     "value": "deny",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "block",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "dst_ip": [
+    {
+     "value": "192.0.2.88",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "10.0.1.20",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "dst_port": [
+    {
+     "value": "80",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "8080",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "event_name": [
+    {
+     "value": "钓鱼链接访问",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "Webshell上传尝试",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "event_type": [
+    {
+     "value": "web",
+     "line_number": 4,
+     "source": "full-logs"
+    }
+   ],
+   "protocol": [
+    {
+     "value": "TCP",
+     "line_number": 4,
+     "source": "full-logs"
+    }
+   ],
+   "severity": [
+    {
+     "value": "medium",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "critical",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "src_ip": [
+    {
+     "value": "10.0.2.15",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "203.0.113.77",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "src_port": [
+    {
+     "value": "52891",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "49152",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "threat_type": [
+    {
+     "value": "phishing",
+     "line_number": 4,
+     "source": "full-logs"
+    },
+    {
+     "value": "webshell",
+     "line_number": 5,
+     "source": "full-logs"
+    }
+   ],
+   "vendor": [
+    {
+     "value": "SecFW",
+     "line_number": 4,
+     "source": "full-logs"
+    }
+   ],
+   "日志类型": [],
+   "事件名称": [],
+   "事件级别": [],
+   "威胁类型": []
+  }
+ },
+ "download_kind": "mapped_sub_rules",
+ "download_content": "W3sibmFtZSI6ICLpgJrnlKhf5ryU56S66Ziy54Gr5aKZX2ludHJ1c2lvbl9rdl/lrZDop4TliJkiLCAic3lzVHlwZSI6IDAsICJjcmVhdGV0aW1lIjogMTc5Nzg1MTA3NDI4MCwgInNvdXJjZSI6IDAsICJlbnRpdGllcyI6IFsi5pel5b+XIl0sICJkZXNjcmlwdGlvbiI6ICLpgJrnlKhf5ryU56S66Ziy54Gr5aKZX2ludHJ1c2lvbl9rdl/lrZDop4TliJkiLCAibm9ybWFsaXplIjogW3sibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJvcmdWYWx1ZSI6ICJibG9jayIsICJtYXBwaW5nVmFsdWUiOiAi5oum5oiqIn0sIHsibWFwcGluZ1R5cGUiOiAiRVFVQUwiLCAib3JnVmFsdWUiOiAiZGVueSIsICJtYXBwaW5nVmFsdWUiOiAi5oum5oiqIn1dLCAiZmllbGQiOiAi5LqL5Lu25Yqo5L2cIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLmnKrnn6UiLCAiaW5kZXgiOiAiYWN0aW9uIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuebrueahOWcsOWdgCIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAiZHN0X2lwIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuebrueahOerr+WPoyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAiZHN0X3BvcnQifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi5pON5L2c5ZCN56ewIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJldmVudF9uYW1lIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuS6i+S7tuexu+WeiyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuS6i+S7tiIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAiZXZlbnRfdHlwZSJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICLljY/orq4iLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLmtYHph48iLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogbnVsbCwgImluZGV4IjogInByb3RvY29sIn0sIHsibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJvcmdWYWx1ZSI6ICJoaWdoIiwgIm1hcHBpbmdWYWx1ZSI6ICLorablkYoifSwgeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJvcmdWYWx1ZSI6ICJtZWRpdW0iLCAibWFwcGluZ1ZhbHVlIjogIuaPkOmGkiJ9XSwgImZpZWxkIjogIuWogeiDgeetiee6pyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuWogeiDgSIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAi5o+Q6YaSIiwgImluZGV4IjogInNldmVyaXR5In0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIua6kOWcsOWdgCIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAic3JjX2lwIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIua6kOerr+WPoyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAic3JjX3BvcnQifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiBudWxsLCAic2ltIjogbnVsbCwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6IG51bGwsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IG51bGwsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJ0aHJlYXRfdHlwZSJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6IG51bGwsICJzaW0iOiBudWxsLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogbnVsbCwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogbnVsbCwgInZhbHVlIjogbnVsbCwgImluZGV4IjogInZlbmRvciJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICJsb2dfdHlwZSIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyJpbnRydXNpb24iXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuaXpeW/lyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAiIiwgImluZGV4IjogIuaXpeW/l+exu+WeiyJ9LCB7Im1hcHBpbmdzIjogW3sibWFwcGluZ1R5cGUiOiAiRVFVQUwiLCAibWFwcGluZ1ZhbHVlIjogIue9kee7nOaUu+WHuyIsICJvcmdWYWx1ZSI6ICLnvZHnu5zmlLvlh7sifV0sICJmaWVsZCI6ICJldmVudF9uYW1lIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIue9kee7nOaUu+WHuyJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLnvZHnu5zmlLvlh7siLCAiaW5kZXgiOiAi5LqL5Lu25ZCN56ewIn0sIHsibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJtYXBwaW5nVmFsdWUiOiAiMSIsICJvcmdWYWx1ZSI6ICLmj5DphpIifV0sICJmaWVsZCI6ICJldmVudF9sZXZlbCIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyLmj5DphpIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuS6i+S7tiIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAiMSIsICJpbmRleCI6ICLkuovku7bnuqfliKsifSwgeyJtYXBwaW5ncyI6IFt7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qc3FsLWluamVjdGlvbi4qIiwgIm1hcHBpbmdWYWx1ZSI6ICJTUUzms6jlhaUifSwgeyJtYXBwaW5nVHlwZSI6ICJSRUdVTEFSIiwgIm9yZ1ZhbHVlIjogIig/aSkuKnBvcnQtc2Nhbi4qIiwgIm1hcHBpbmdWYWx1ZSI6ICLnq6/lj6Pmiavmj48ifSwgeyJtYXBwaW5nVHlwZSI6ICJSRUdVTEFSIiwgIm9yZ1ZhbHVlIjogIig/aSkuKmJydXRlLWZvcmNlLioiLCAibWFwcGluZ1ZhbHVlIjogIuaatOWKm+egtOinoyJ9LCB7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qcGhpc2hpbmcuKiIsICJtYXBwaW5nVmFsdWUiOiAi572R57uc6ZKT6bG8In0sIHsibWFwcGluZ1R5cGUiOiAiUkVHVUxBUiIsICJvcmdWYWx1ZSI6ICIoP2kpLip3ZWJzaGVsbC4qIiwgIm1hcHBpbmdWYWx1ZSI6ICJXZWJzaGVsbCJ9LCB7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qbm9uZS4qIiwgIm1hcHBpbmdWYWx1ZSI6ICLlhbbku5YifV0sICJmaWVsZCI6ICJ0aHJlYXRfdHlwZSIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIle3RocmVhdF90eXBlfSJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5aiB6IOBIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLlhbbku5YiLCAiaW5kZXgiOiAi5aiB6IOB57G75Z6LIn1dLCAibGFzdHRpbWUiOiAxNzk3ODUxMDc0MjgwLCAicGFyc2VyIjogeyJuYW1lIjogImRlbGltaXRXaXRoS2V5TWFwIiwgInJlc29sdmVyVHlwZSI6ICJldmVudCIsICJ1bm1hcHBpbmdLZWVwIjogZmFsc2UsICJkZXZpY2VUeXBlIjogIjEiLCAiZmlsdGVyIjogW3siZmllbGRzIjogeyJwcm9kdWN0IjogIiIsICJldmVudF9uYW1lIjogIiIsICJldmVudF9sZXZlbCI6ICIiLCAibG9nX3ZlbmRvciI6ICIifSwgIm5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogImFkZGl0aW9uYWxfZmllbGRzX2ZpbHRlciJ9LCB7ImZpZWxkcyI6IHsi5pel5b+X57G75Z6LIjogImludHJ1c2lvbiJ9LCAibmFtZSI6ICJhZGRGaWVsZHMiLCAiaWQiOiAiIn0sIHsiZmllbGRzIjogeyLkuovku7blkI3np7AiOiAi572R57uc5pS75Ye7IiwgIuS6i+S7tue6p+WIqyI6ICLmj5DphpIifSwgIm5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogIiJ9LCB7Im5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogIiIsICJmaWVsZHMiOiB7IuWogeiDgeexu+WeiyI6ICIle3RocmVhdF90eXBlfSJ9fV0sICJzdWJSZXNvbHZlciI6IDEsICJ0YWIiOiAiPSIsICJkZWxpbWl0IjogIlxccyJ9LCAicmVzb2x2ZXJUeXBlIjogImV2ZW50IiwgImRldmljZVR5cGUiOiB7ImlkIjogIjEiLCAibmFtZSI6ICLorr7lpIfliIbnsbsiLCAicGFyZW50SWQiOiAiIn0sICJzaW1FbnRpdGllcyI6IFsi5pel5b+XIiwgIuS6i+S7tiJdLCAidmVyc2lvbiI6ICJ2MSIsICJjaGFuZ2UiOiAwLCAiaWQiOiAiNDQ5ZThkYTctZTYxNy00NTU2LTliM2UtNDEyMTJmZjM1ZjZjIiwgInByb3BlcnRpZXMiOiBbXSwgInBhcnNlclYyIjogbnVsbCwgInNhbXBsZSI6ICIwOTowMDowMSB2ZW5kb3I9U2VjRlcgZXZlbnRfdHlwZT1pbnRydXNpb24gZXZlbnRfbmFtZT1TUUzms6jlhaXmlLvlh7sgc3JjX2lwPTIwMy4wLjExMy4xMCBzcmNfcG9ydD01MTIzNCBkc3RfaXA9MTAuMC4xLjIwIGRzdF9wb3J0PTQ0MyBwcm90b2NvbD1UQ1AgYWN0aW9uPWJsb2NrIHRocmVhdF90eXBlPXNxbC1pbmplY3Rpb24gc2V2ZXJpdHk9aGlnaCIsICJzdWJSZXNvbHZlciI6IDEsICJkZWxldGVkIjogMH0sIHsibmFtZSI6ICLpgJrnlKhf5ryU56S66Ziy54Gr5aKZX3RyYWZmaWNfa3Zf5a2Q6KeE5YiZIiwgInN5c1R5cGUiOiAwLCAiY3JlYXRldGltZSI6IDE3OTc4NTEwNzQyODAsICJzb3VyY2UiOiAwLCAiZW50aXRpZXMiOiBbIuaXpeW/lyJdLCAiZGVzY3JpcHRpb24iOiAi6YCa55SoX+a8lOekuumYsueBq+WimV90cmFmZmljX2t2X+WtkOinhOWImSIsICJub3JtYWxpemUiOiBbeyJtYXBwaW5ncyI6IFt7Im1hcHBpbmdUeXBlIjogIkVRVUFMIiwgIm9yZ1ZhbHVlIjogImFsbG93IiwgIm1hcHBpbmdWYWx1ZSI6ICLmlL7ooYwifV0sICJmaWVsZCI6ICLkuovku7bliqjkvZwiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLkuovku7YiLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogIuacquefpSIsICJpbmRleCI6ICJhY3Rpb24ifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi55uu55qE5Zyw5Z2AIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5rWB6YePIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJkc3RfaXAifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi55uu55qE56uv5Y+jIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5rWB6YePIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJkc3RfcG9ydCJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICLmk43kvZzlkI3np7AiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLkuovku7YiLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogbnVsbCwgImluZGV4IjogImV2ZW50X25hbWUifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi5LqL5Lu257G75Z6LIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJldmVudF90eXBlIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuWNj+iuriIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAicHJvdG9jb2wifSwgeyJtYXBwaW5ncyI6IFt7Im1hcHBpbmdUeXBlIjogIkVRVUFMIiwgIm9yZ1ZhbHVlIjogImxvdyIsICJtYXBwaW5nVmFsdWUiOiAi5o+Q6YaSIn1dLCAiZmllbGQiOiAi5aiB6IOB562J57qnIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5aiB6IOBIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLmj5DphpIiLCAiaW5kZXgiOiAic2V2ZXJpdHkifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi5rqQ5Zyw5Z2AIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5rWB6YePIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJzcmNfaXAifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi5rqQ56uv5Y+jIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5rWB6YePIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJzcmNfcG9ydCJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6IG51bGwsICJzaW0iOiBudWxsLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogbnVsbCwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogbnVsbCwgInZhbHVlIjogbnVsbCwgImluZGV4IjogInRocmVhdF90eXBlIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogbnVsbCwgInNpbSI6IG51bGwsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiBudWxsLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBudWxsLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAidmVuZG9yIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogImxvZ190eXBlIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbInRyYWZmaWMiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuaXpeW/lyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAiIiwgImluZGV4IjogIuaXpeW/l+exu+WeiyJ9LCB7Im1hcHBpbmdzIjogW3sibWFwcGluZ1R5cGUiOiAiRVFVQUwiLCAibWFwcGluZ1ZhbHVlIjogIue9kee7nOi/nuaOpSIsICJvcmdWYWx1ZSI6ICLnvZHnu5zov57mjqUifV0sICJmaWVsZCI6ICJldmVudF9uYW1lIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIue9kee7nOi/nuaOpSJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLnvZHnu5zov57mjqUiLCAiaW5kZXgiOiAi5LqL5Lu25ZCN56ewIn0sIHsibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJtYXBwaW5nVmFsdWUiOiAiMCIsICJvcmdWYWx1ZSI6ICLkv6Hmga8ifV0sICJmaWVsZCI6ICJldmVudF9sZXZlbCIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyLkv6Hmga8iXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuS6i+S7tiIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAiMCIsICJpbmRleCI6ICLkuovku7bnuqfliKsifV0sICJsYXN0dGltZSI6IDE3OTc4NTEwNzQyODAsICJwYXJzZXIiOiB7Im5hbWUiOiAiZGVsaW1pdFdpdGhLZXlNYXAiLCAicmVzb2x2ZXJUeXBlIjogImV2ZW50IiwgInVubWFwcGluZ0tlZXAiOiBmYWxzZSwgImRldmljZVR5cGUiOiAiMSIsICJmaWx0ZXIiOiBbeyJmaWVsZHMiOiB7InByb2R1Y3QiOiAiIiwgImV2ZW50X25hbWUiOiAiIiwgImV2ZW50X2xldmVsIjogIiIsICJsb2dfdmVuZG9yIjogIiJ9LCAibmFtZSI6ICJhZGRGaWVsZHMiLCAiaWQiOiAiYWRkaXRpb25hbF9maWVsZHNfZmlsdGVyIn0sIHsiZmllbGRzIjogeyLml6Xlv5fnsbvlnosiOiAidHJhZmZpYyJ9LCAibmFtZSI6ICJhZGRGaWVsZHMiLCAiaWQiOiAiIn0sIHsiZmllbGRzIjogeyLkuovku7blkI3np7AiOiAi572R57uc6L+e5o6lIiwgIuS6i+S7tue6p+WIqyI6ICLkv6Hmga8ifSwgIm5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogIiJ9XSwgInN1YlJlc29sdmVyIjogMSwgInRhYiI6ICI9IiwgImRlbGltaXQiOiAiXFxzIn0sICJyZXNvbHZlclR5cGUiOiAiZXZlbnQiLCAiZGV2aWNlVHlwZSI6IHsiaWQiOiAiMSIsICJuYW1lIjogIuiuvuWkh+WIhuexuyIsICJwYXJlbnRJZCI6ICIifSwgInNpbUVudGl0aWVzIjogWyLml6Xlv5ciLCAi5LqL5Lu2Il0sICJ2ZXJzaW9uIjogInYxIiwgImNoYW5nZSI6IDAsICJpZCI6ICIyMDQ2ZmQyYy02YWMxLTQyYjMtODRkMS1hMzk1ODdhZjgwMTAiLCAicHJvcGVydGllcyI6IFtdLCAicGFyc2VyVjIiOiBudWxsLCAic2FtcGxlIjogIjA5OjAwOjIyIHZlbmRvcj1TZWNGVyBldmVudF90eXBlPXRyYWZmaWMgZXZlbnRfbmFtZT3mraPluLhIVFRQU+iuv+mXriBzcmNfaXA9MTAuMC4yLjMwIHNyY19wb3J0PTU0MzIxIGRzdF9pcD0xMC4wLjEuMjAgZHN0X3BvcnQ9NDQzIHByb3RvY29sPVRDUCBhY3Rpb249YWxsb3cgdGhyZWF0X3R5cGU9bm9uZSBzZXZlcml0eT1sb3ciLCAic3ViUmVzb2x2ZXIiOiAxLCAiZGVsZXRlZCI6IDB9LCB7Im5hbWUiOiAi6YCa55SoX+a8lOekuumYsueBq+WimV9hdXRoX2t2X+WtkOinhOWImSIsICJzeXNUeXBlIjogMCwgImNyZWF0ZXRpbWUiOiAxNzk3ODUxMDc0MjgwLCAic291cmNlIjogMCwgImVudGl0aWVzIjogWyLml6Xlv5ciXSwgImRlc2NyaXB0aW9uIjogIumAmueUqF/mvJTnpLrpmLLngavloplfYXV0aF9rdl/lrZDop4TliJkiLCAibm9ybWFsaXplIjogW3sibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJvcmdWYWx1ZSI6ICJibG9jayIsICJtYXBwaW5nVmFsdWUiOiAi5oum5oiqIn0sIHsibWFwcGluZ1R5cGUiOiAiRVFVQUwiLCAib3JnVmFsdWUiOiAiZGVueSIsICJtYXBwaW5nVmFsdWUiOiAi5oum5oiqIn1dLCAiZmllbGQiOiAi5LqL5Lu25Yqo5L2cIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLmnKrnn6UiLCAiaW5kZXgiOiAiYWN0aW9uIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuebrueahOWcsOWdgCIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAiZHN0X2lwIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuebrueahOerr+WPoyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAiZHN0X3BvcnQifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi5pON5L2c5ZCN56ewIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJldmVudF9uYW1lIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuS6i+S7tuexu+WeiyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuS6i+S7tiIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAiZXZlbnRfdHlwZSJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICLljY/orq4iLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLmtYHph48iLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogbnVsbCwgImluZGV4IjogInByb3RvY29sIn0sIHsibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJvcmdWYWx1ZSI6ICJoaWdoIiwgIm1hcHBpbmdWYWx1ZSI6ICLorablkYoifV0sICJmaWVsZCI6ICLlqIHog4HnrYnnuqciLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLlqIHog4EiLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogIuaPkOmGkiIsICJpbmRleCI6ICJzZXZlcml0eSJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICLmupDlnLDlnYAiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLmtYHph48iLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogbnVsbCwgImluZGV4IjogInNyY19pcCJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICLmupDnq6/lj6MiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLmtYHph48iLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogbnVsbCwgImluZGV4IjogInNyY19wb3J0In0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogbnVsbCwgInNpbSI6IG51bGwsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiBudWxsLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBudWxsLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAidGhyZWF0X3R5cGUifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiBudWxsLCAic2ltIjogbnVsbCwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6IG51bGwsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IG51bGwsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJ2ZW5kb3IifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAibG9nX3R5cGUiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiYXV0aCJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5pel5b+XIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICIiLCAiaW5kZXgiOiAi5pel5b+X57G75Z6LIn0sIHsibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJtYXBwaW5nVmFsdWUiOiAi572R57uc5pS75Ye7IiwgIm9yZ1ZhbHVlIjogIue9kee7nOaUu+WHuyJ9XSwgImZpZWxkIjogImV2ZW50X25hbWUiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsi572R57uc5pS75Ye7Il0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLkuovku7YiLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogIue9kee7nOaUu+WHuyIsICJpbmRleCI6ICLkuovku7blkI3np7AifSwgeyJtYXBwaW5ncyI6IFt7Im1hcHBpbmdUeXBlIjogIkVRVUFMIiwgIm1hcHBpbmdWYWx1ZSI6ICIxIiwgIm9yZ1ZhbHVlIjogIuaPkOmGkiJ9XSwgImZpZWxkIjogImV2ZW50X2xldmVsIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIuaPkOmGkiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICIxIiwgImluZGV4IjogIuS6i+S7tue6p+WIqyJ9LCB7Im1hcHBpbmdzIjogW3sibWFwcGluZ1R5cGUiOiAiUkVHVUxBUiIsICJvcmdWYWx1ZSI6ICIoP2kpLipzcWwtaW5qZWN0aW9uLioiLCAibWFwcGluZ1ZhbHVlIjogIlNRTOazqOWFpSJ9LCB7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qcG9ydC1zY2FuLioiLCAibWFwcGluZ1ZhbHVlIjogIuerr+WPo+aJq+aPjyJ9LCB7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qYnJ1dGUtZm9yY2UuKiIsICJtYXBwaW5nVmFsdWUiOiAi5pq05Yqb56C06KejIn0sIHsibWFwcGluZ1R5cGUiOiAiUkVHVUxBUiIsICJvcmdWYWx1ZSI6ICIoP2kpLipwaGlzaGluZy4qIiwgIm1hcHBpbmdWYWx1ZSI6ICLnvZHnu5zpkpPpsbwifSwgeyJtYXBwaW5nVHlwZSI6ICJSRUdVTEFSIiwgIm9yZ1ZhbHVlIjogIig/aSkuKndlYnNoZWxsLioiLCAibWFwcGluZ1ZhbHVlIjogIldlYnNoZWxsIn0sIHsibWFwcGluZ1R5cGUiOiAiUkVHVUxBUiIsICJvcmdWYWx1ZSI6ICIoP2kpLipub25lLioiLCAibWFwcGluZ1ZhbHVlIjogIuWFtuS7liJ9XSwgImZpZWxkIjogInRocmVhdF90eXBlIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiV7dGhyZWF0X3R5cGV9Il0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLlqIHog4EiLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogIuWFtuS7liIsICJpbmRleCI6ICLlqIHog4HnsbvlnosifV0sICJsYXN0dGltZSI6IDE3OTc4NTEwNzQyODAsICJwYXJzZXIiOiB7Im5hbWUiOiAiZGVsaW1pdFdpdGhLZXlNYXAiLCAicmVzb2x2ZXJUeXBlIjogImV2ZW50IiwgInVubWFwcGluZ0tlZXAiOiBmYWxzZSwgImRldmljZVR5cGUiOiAiMSIsICJmaWx0ZXIiOiBbeyJmaWVsZHMiOiB7InByb2R1Y3QiOiAiIiwgImV2ZW50X25hbWUiOiAiIiwgImV2ZW50X2xldmVsIjogIiIsICJsb2dfdmVuZG9yIjogIiJ9LCAibmFtZSI6ICJhZGRGaWVsZHMiLCAiaWQiOiAiYWRkaXRpb25hbF9maWVsZHNfZmlsdGVyIn0sIHsiZmllbGRzIjogeyLml6Xlv5fnsbvlnosiOiAiYXV0aCJ9LCAibmFtZSI6ICJhZGRGaWVsZHMiLCAiaWQiOiAiIn0sIHsiZmllbGRzIjogeyLkuovku7blkI3np7AiOiAi572R57uc5pS75Ye7IiwgIuS6i+S7tue6p+WIqyI6ICLmj5DphpIifSwgIm5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogIiJ9LCB7Im5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogIiIsICJmaWVsZHMiOiB7IuWogeiDgeexu+WeiyI6ICIle3RocmVhdF90eXBlfSJ9fV0sICJzdWJSZXNvbHZlciI6IDEsICJ0YWIiOiAiPSIsICJkZWxpbWl0IjogIlxccyJ9LCAicmVzb2x2ZXJUeXBlIjogImV2ZW50IiwgImRldmljZVR5cGUiOiB7ImlkIjogIjEiLCAibmFtZSI6ICLorr7lpIfliIbnsbsiLCAicGFyZW50SWQiOiAiIn0sICJzaW1FbnRpdGllcyI6IFsi5pel5b+XIiwgIuS6i+S7tiJdLCAidmVyc2lvbiI6ICJ2MSIsICJjaGFuZ2UiOiAwLCAiaWQiOiAiMTdhNGZhMmEtMTY0Ni00OGFmLWI5NzgtMjY5ZjA2MGQxYjMwIiwgInByb3BlcnRpZXMiOiBbXSwgInBhcnNlclYyIjogbnVsbCwgInNhbXBsZSI6ICIwOTowMDowOSB2ZW5kb3I9U2VjRlcgZXZlbnRfdHlwZT1hdXRoIGV2ZW50X25hbWU9U1NI5pq05Yqb56C06KejIHNyY19pcD0xOTguNTEuMTAwLjQ1IHNyY19wb3J0PTYwMTEwIGRzdF9pcD0xMC4wLjEuMjIgZHN0X3BvcnQ9MjIgcHJvdG9jb2w9VENQIGFjdGlvbj1ibG9jayB0aHJlYXRfdHlwZT1icnV0ZS1mb3JjZSBzZXZlcml0eT1oaWdoIiwgInN1YlJlc29sdmVyIjogMSwgImRlbGV0ZWQiOiAwfSwgeyJuYW1lIjogIumAmueUqF/mvJTnpLrpmLLngavloplfd2ViX2t2X+WtkOinhOWImSIsICJzeXNUeXBlIjogMCwgImNyZWF0ZXRpbWUiOiAxNzk3ODUxMDc0MjgwLCAic291cmNlIjogMCwgImVudGl0aWVzIjogWyLml6Xlv5ciXSwgImRlc2NyaXB0aW9uIjogIumAmueUqF/mvJTnpLrpmLLngavloplfd2ViX2t2X+WtkOinhOWImSIsICJub3JtYWxpemUiOiBbeyJtYXBwaW5ncyI6IFt7Im1hcHBpbmdUeXBlIjogIkVRVUFMIiwgIm9yZ1ZhbHVlIjogImRlbnkiLCAibWFwcGluZ1ZhbHVlIjogIuaLpuaIqiJ9LCB7Im1hcHBpbmdUeXBlIjogIkVRVUFMIiwgIm9yZ1ZhbHVlIjogImJsb2NrIiwgIm1hcHBpbmdWYWx1ZSI6ICLmi6bmiKoifV0sICJmaWVsZCI6ICLkuovku7bliqjkvZwiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLkuovku7YiLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogIuacquefpSIsICJpbmRleCI6ICJhY3Rpb24ifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi55uu55qE5Zyw5Z2AIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5rWB6YePIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJkc3RfaXAifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi55uu55qE56uv5Y+jIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5rWB6YePIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJkc3RfcG9ydCJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICLmk43kvZzlkI3np7AiLCAic2ltIjogdHJ1ZSwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6ICLkuovku7YiLCAicmVxdWlyZWQiOiBmYWxzZSwgImNvcmUiOiBmYWxzZSwgInZhbHVlIjogbnVsbCwgImluZGV4IjogImV2ZW50X25hbWUifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiAi5LqL5Lu257G75Z6LIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIiJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJldmVudF90eXBlIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIuWNj+iuriIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAicHJvdG9jb2wifSwgeyJtYXBwaW5ncyI6IFt7Im1hcHBpbmdUeXBlIjogIkVRVUFMIiwgIm9yZ1ZhbHVlIjogIm1lZGl1bSIsICJtYXBwaW5nVmFsdWUiOiAi6K2m5ZGKIn0sIHsibWFwcGluZ1R5cGUiOiAiRVFVQUwiLCAib3JnVmFsdWUiOiAiY3JpdGljYWwiLCAibWFwcGluZ1ZhbHVlIjogIuiHtOWRvSJ9XSwgImZpZWxkIjogIuWogeiDgeetiee6pyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuWogeiDgSIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAi5o+Q6YaSIiwgImluZGV4IjogInNldmVyaXR5In0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIua6kOWcsOWdgCIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAic3JjX2lwIn0sIHsibWFwcGluZ3MiOiBbXSwgImZpZWxkIjogIua6kOerr+WPoyIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIua1gemHjyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiBudWxsLCAiaW5kZXgiOiAic3JjX3BvcnQifSwgeyJtYXBwaW5ncyI6IFtdLCAiZmllbGQiOiBudWxsLCAic2ltIjogbnVsbCwgInJlc3VsdCI6IFsiIl0sICJpbmZvIjogbnVsbCwgImVudGl0eSI6IG51bGwsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IG51bGwsICJ2YWx1ZSI6IG51bGwsICJpbmRleCI6ICJ0aHJlYXRfdHlwZSJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6IG51bGwsICJzaW0iOiBudWxsLCAicmVzdWx0IjogWyIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogbnVsbCwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogbnVsbCwgInZhbHVlIjogbnVsbCwgImluZGV4IjogInZlbmRvciJ9LCB7Im1hcHBpbmdzIjogW10sICJmaWVsZCI6ICJsb2dfdHlwZSIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyJ3ZWIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuaXpeW/lyIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAiIiwgImluZGV4IjogIuaXpeW/l+exu+WeiyJ9LCB7Im1hcHBpbmdzIjogW3sibWFwcGluZ1R5cGUiOiAiRVFVQUwiLCAibWFwcGluZ1ZhbHVlIjogIue9kee7nOaUu+WHuyIsICJvcmdWYWx1ZSI6ICLnvZHnu5zmlLvlh7sifV0sICJmaWVsZCI6ICJldmVudF9uYW1lIiwgInNpbSI6IHRydWUsICJyZXN1bHQiOiBbIue9kee7nOaUu+WHuyJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5LqL5Lu2IiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLnvZHnu5zmlLvlh7siLCAiaW5kZXgiOiAi5LqL5Lu25ZCN56ewIn0sIHsibWFwcGluZ3MiOiBbeyJtYXBwaW5nVHlwZSI6ICJFUVVBTCIsICJtYXBwaW5nVmFsdWUiOiAiMSIsICJvcmdWYWx1ZSI6ICLmj5DphpIifV0sICJmaWVsZCI6ICJldmVudF9sZXZlbCIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyLmj5DphpIiXSwgImluZm8iOiBudWxsLCAiZW50aXR5IjogIuS6i+S7tiIsICJyZXF1aXJlZCI6IGZhbHNlLCAiY29yZSI6IGZhbHNlLCAidmFsdWUiOiAiMSIsICJpbmRleCI6ICLkuovku7bnuqfliKsifSwgeyJtYXBwaW5ncyI6IFt7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qc3FsLWluamVjdGlvbi4qIiwgIm1hcHBpbmdWYWx1ZSI6ICJTUUzms6jlhaUifSwgeyJtYXBwaW5nVHlwZSI6ICJSRUdVTEFSIiwgIm9yZ1ZhbHVlIjogIig/aSkuKnBvcnQtc2Nhbi4qIiwgIm1hcHBpbmdWYWx1ZSI6ICLnq6/lj6Pmiavmj48ifSwgeyJtYXBwaW5nVHlwZSI6ICJSRUdVTEFSIiwgIm9yZ1ZhbHVlIjogIig/aSkuKmJydXRlLWZvcmNlLioiLCAibWFwcGluZ1ZhbHVlIjogIuaatOWKm+egtOinoyJ9LCB7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qcGhpc2hpbmcuKiIsICJtYXBwaW5nVmFsdWUiOiAi572R57uc6ZKT6bG8In0sIHsibWFwcGluZ1R5cGUiOiAiUkVHVUxBUiIsICJvcmdWYWx1ZSI6ICIoP2kpLip3ZWJzaGVsbC4qIiwgIm1hcHBpbmdWYWx1ZSI6ICJXZWJzaGVsbCJ9LCB7Im1hcHBpbmdUeXBlIjogIlJFR1VMQVIiLCAib3JnVmFsdWUiOiAiKD9pKS4qbm9uZS4qIiwgIm1hcHBpbmdWYWx1ZSI6ICLlhbbku5YifV0sICJmaWVsZCI6ICJ0aHJlYXRfdHlwZSIsICJzaW0iOiB0cnVlLCAicmVzdWx0IjogWyIle3RocmVhdF90eXBlfSJdLCAiaW5mbyI6IG51bGwsICJlbnRpdHkiOiAi5aiB6IOBIiwgInJlcXVpcmVkIjogZmFsc2UsICJjb3JlIjogZmFsc2UsICJ2YWx1ZSI6ICLlhbbku5YiLCAiaW5kZXgiOiAi5aiB6IOB57G75Z6LIn1dLCAibGFzdHRpbWUiOiAxNzk3ODUxMDc0MjgwLCAicGFyc2VyIjogeyJuYW1lIjogImRlbGltaXRXaXRoS2V5TWFwIiwgInJlc29sdmVyVHlwZSI6ICJldmVudCIsICJ1bm1hcHBpbmdLZWVwIjogZmFsc2UsICJkZXZpY2VUeXBlIjogIjEiLCAiZmlsdGVyIjogW3siZmllbGRzIjogeyJwcm9kdWN0IjogIiIsICJldmVudF9uYW1lIjogIiIsICJldmVudF9sZXZlbCI6ICIiLCAibG9nX3ZlbmRvciI6ICIifSwgIm5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogImFkZGl0aW9uYWxfZmllbGRzX2ZpbHRlciJ9LCB7ImZpZWxkcyI6IHsi5pel5b+X57G75Z6LIjogIndlYiJ9LCAibmFtZSI6ICJhZGRGaWVsZHMiLCAiaWQiOiAiIn0sIHsiZmllbGRzIjogeyLkuovku7blkI3np7AiOiAi572R57uc5pS75Ye7IiwgIuS6i+S7tue6p+WIqyI6ICLmj5DphpIifSwgIm5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogIiJ9LCB7Im5hbWUiOiAiYWRkRmllbGRzIiwgImlkIjogIiIsICJmaWVsZHMiOiB7IuWogeiDgeexu+WeiyI6ICIle3RocmVhdF90eXBlfSJ9fV0sICJzdWJSZXNvbHZlciI6IDEsICJ0YWIiOiAiPSIsICJkZWxpbWl0IjogIlxccyJ9LCAicmVzb2x2ZXJUeXBlIjogImV2ZW50IiwgImRldmljZVR5cGUiOiB7ImlkIjogIjEiLCAibmFtZSI6ICLorr7lpIfliIbnsbsiLCAicGFyZW50SWQiOiAiIn0sICJzaW1FbnRpdGllcyI6IFsi5pel5b+XIiwgIuS6i+S7tiJdLCAidmVyc2lvbiI6ICJ2MSIsICJjaGFuZ2UiOiAwLCAiaWQiOiAiYWEzYjM5Y2QtNjllZi00NWViLTk3ZmEtMjEzYjUxZTQ5YmVlIiwgInByb3BlcnRpZXMiOiBbXSwgInBhcnNlclYyIjogbnVsbCwgInNhbXBsZSI6ICIwOTowMDoxNCB2ZW5kb3I9U2VjRlcgZXZlbnRfdHlwZT13ZWIgZXZlbnRfbmFtZT3pkpPpsbzpk77mjqXorr/pl64gc3JjX2lwPTEwLjAuMi4xNSBzcmNfcG9ydD01Mjg5MSBkc3RfaXA9MTkyLjAuMi44OCBkc3RfcG9ydD04MCBwcm90b2NvbD1UQ1AgYWN0aW9uPWRlbnkgdGhyZWF0X3R5cGU9cGhpc2hpbmcgc2V2ZXJpdHk9bWVkaXVtIiwgInN1YlJlc29sdmVyIjogMSwgImRlbGV0ZWQiOiAwfV0="
+}

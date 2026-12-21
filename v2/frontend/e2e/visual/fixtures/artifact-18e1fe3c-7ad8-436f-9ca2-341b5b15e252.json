@@ -1,0 +1,37 @@
+{
+ "item_count": 6,
+ "artifact_type": "threat_mapping",
+ "mappings": [
+  {
+   "mapping_type": "REGULAR",
+   "original_value": "(?i).*sql-injection.*",
+   "mapped_value": "SQL注入"
+  },
+  {
+   "mapping_type": "REGULAR",
+   "original_value": "(?i).*port-scan.*",
+   "mapped_value": "端口扫描"
+  },
+  {
+   "mapping_type": "REGULAR",
+   "original_value": "(?i).*brute-force.*",
+   "mapped_value": "暴力破解"
+  },
+  {
+   "mapping_type": "REGULAR",
+   "original_value": "(?i).*phishing.*",
+   "mapped_value": "网络钓鱼"
+  },
+  {
+   "mapping_type": "REGULAR",
+   "original_value": "(?i).*webshell.*",
+   "mapped_value": "Webshell"
+  },
+  {
+   "mapping_type": "REGULAR",
+   "original_value": "(?i).*none.*",
+   "mapped_value": "其他"
+  }
+ ],
+ "source_field": "threat_type"
+}

@@ -1,0 +1,61 @@
+{
+ "classification": {
+  "Diversion_method": "日志类型",
+  "analysis": {
+   "delimit": "space",
+   "has_cef_prefix": false,
+   "has_delimited_structure": false,
+   "has_json_structure": false,
+   "has_key_value_pairs": true,
+   "tab": "="
+  },
+  "categorical_features": "event_type",
+  "classification_details": [
+   {
+    "count": 3,
+    "logtype": "intrusion",
+    "real_samples": "09:00:01 vendor=SecFW event_type=intrusion event_name=SQL注入攻击 src_ip=203.0.113.10 src_port=51234 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=block threat_type=sql-injection severity=high",
+    "sample": "2026-12-01 09:00:01 vendor=SecFW event_type=intrusion event_name=SQL注入攻击 src_ip=203.0.113.10 src_port=51234 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=block threat_type=sql-injection severity=high"
+   },
+   {
+    "count": 3,
+    "logtype": "traffic",
+    "real_samples": "09:00:22 vendor=SecFW event_type=traffic event_name=正常HTTPS访问 src_ip=10.0.2.30 src_port=54321 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=allow threat_type=none severity=low",
+    "sample": "2026-12-01 09:00:22 vendor=SecFW event_type=traffic event_name=正常HTTPS访问 src_ip=10.0.2.30 src_port=54321 dst_ip=10.0.1.20 dst_port=443 protocol=TCP action=allow threat_type=none severity=low"
+   },
+   {
+    "count": 2,
+    "logtype": "auth",
+    "real_samples": "09:00:09 vendor=SecFW event_type=auth event_name=SSH暴力破解 src_ip=198.51.100.45 src_port=60110 dst_ip=10.0.1.22 dst_port=22 protocol=TCP action=block threat_type=brute-force severity=high",
+    "sample": "2026-12-01 09:00:09 vendor=SecFW event_type=auth event_name=SSH暴力破解 src_ip=198.51.100.45 src_port=60110 dst_ip=10.0.1.22 dst_port=22 protocol=TCP action=block threat_type=brute-force severity=high"
+   },
+   {
+    "count": 2,
+    "logtype": "web",
+    "real_samples": "09:00:14 vendor=SecFW event_type=web event_name=钓鱼链接访问 src_ip=10.0.2.15 src_port=52891 dst_ip=192.0.2.88 dst_port=80 protocol=TCP action=deny threat_type=phishing severity=medium",
+    "sample": "2026-12-01 09:00:14 vendor=SecFW event_type=web event_name=钓鱼链接访问 src_ip=10.0.2.15 src_port=52891 dst_ip=192.0.2.88 dst_port=80 protocol=TCP action=deny threat_type=phishing severity=medium"
+   }
+  ],
+  "coverage": {
+   "matched_lines": 10,
+   "total_lines": 10,
+   "unmatched_lines": 0,
+   "unmatched_samples": []
+  },
+  "covered_lines": 10,
+  "fail_reason": "",
+  "feature_body_group": 1,
+  "feature_count": 4,
+  "feature_field": "event_type",
+  "feature_identifier": "^\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\\s+(.*)",
+  "feature_value_group": 0,
+  "log_format": "KV",
+  "log_format_detail": "日志头+KV",
+  "status": "SUCCESS",
+  "total_valid_lines": 10
+ },
+ "coverage": 1.0,
+ "submission_eligible": true,
+ "submission_token": "9cf4c4e05dc3fb2ad8dd6b63083e50702aaeb8097687ea0b1283635ba5805f07",
+ "total_lines": 10
+}
