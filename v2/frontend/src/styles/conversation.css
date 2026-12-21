@@ -17,7 +17,7 @@
 
 .timeline {
   width: 100%;
-  max-width: 960px;
+  max-width: var(--chat-column);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -51,7 +51,7 @@
   border-radius: 0;
   background: transparent;
   line-height: 1.55;
-  font-size: 14px;
+  font-size: var(--fs-card);
   white-space: pre-wrap;
 }
 .message.from-user,
@@ -68,12 +68,12 @@
   justify-content: space-between;
   gap: 18px;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   margin-bottom: 8px;
 }
 .message-head strong { color: var(--foreground); font-weight: 600; }
 .message p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-row .message p { font-size: 15px; line-height: 1.8; margin: 0; overflow-wrap: anywhere; }
+.chat-row .message p { font-size: var(--fs-chat); line-height: var(--lh-chat); margin: 0; overflow-wrap: anywhere; }
 .message .result-card { padding: 12px 0; background: transparent; }
 /* #529：文件卡恢复卡壳内边距与底色——.message .result-card 的透明/零内边距是给正文卡的口径，
  * 文件卡在气泡内曾因此文字紧贴边框、长文件名溢出。 */
@@ -95,14 +95,14 @@
   min-width: 0;
   min-height: 0;
   padding: 2px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   flex: none;
   margin-left: auto;
 }
 /* RunDisclosure 免渲染（如排队且无步骤内容）时跳转图标为首子节点，回落到行首不悬挂。 */
 .chat-run-row > .run-jump:first-child { margin-left: 0; }
 .operation-status .run-jump { margin-left: auto; }
-.run-disclosure { font-size: 12px; min-width: 0; }
+.run-disclosure { font-size: var(--fs-caption); min-width: 0; font-variant-numeric: tabular-nums; }
 .run-disclosure-toggle {
   display: inline-flex;
   align-items: center;
@@ -112,7 +112,7 @@
   color: var(--muted-foreground);
   cursor: pointer;
   padding: 0;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .run-disclosure-toggle:hover { color: var(--foreground); }
 /* #529：运行中折叠行微光——实时说明「正在<步骤> · 第 b/t 批」；动效遵守 prefers-reduced-motion。 */
@@ -135,7 +135,7 @@
   border-left: 2px solid var(--border-subtle);
   display: grid;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .run-step strong { font-weight: 500; }
 .run-step span { color: var(--muted-foreground); }
@@ -158,7 +158,7 @@
   color: var(--primary);
   border-radius: var(--radius-sm);
   padding: 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   margin-bottom: 8px;
 }
 .operation-record {
@@ -173,11 +173,11 @@
   border-radius: var(--radius-sm);
   padding: 0 6px;
   margin-right: 8px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--muted-foreground);
 }
-.operation-params { font-size: 12px; color: var(--muted-foreground); margin-top: 4px; }
-.operation-status { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.operation-params { font-size: var(--fs-caption); color: var(--muted-foreground); margin-top: 4px; }
+.operation-status { display: flex; align-items: center; gap: 10px; font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
 
 /* #512 O6：文件消息单层化——消息层只保留布局，虚线壳与 .message.from-user 继承的气泡底/padding
  * 一并解除，视觉由 .file-row 卡壳承担；#529 起 78% 上限由 chat-stack 承担，卡片在栈内等宽展开。 */
@@ -189,7 +189,7 @@
 }
 .file-message .file-row { margin: 0; }
 /* #472 file-row 收编进统一卡片外壳：标题/元信息/操作走 result-card 结构，仅保留紧凑内边距差异。 */
-.file-row { padding: 12px 14px; gap: 9px; font-size: 13px; }
+.file-row { padding: 12px 14px; gap: 9px; font-size: var(--fs-secondary); }
 /* #529：文件卡头部固定两列（文件名 + meta）——文件名列可收缩、尾部省略号，完整名悬停可见；
  * 任何宽度保持单行，meta 不再掉行、文件名不再溢出卡片。 */
 .file-row .result-card-head { display: grid; grid-template-columns: minmax(0, max-content) auto; align-items: baseline; }
@@ -197,7 +197,7 @@
 .file-row .result-card-meta { justify-content: flex-end; }
 .file-icon { display: inline-flex; align-items: center; font-size: 16px; color: var(--accent); }
 .file-actions { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
-.file-actions label { display: grid; gap: 4px; font-size: 11px; color: var(--muted-foreground); }
+.file-actions label { display: grid; gap: 4px; font-size: var(--fs-caption); color: var(--muted-foreground); }
 .file-actions input {
   min-width: 170px;
   border: 1px solid var(--border);
@@ -205,13 +205,13 @@
   background: var(--surface-card);
   color: var(--foreground);
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 /* #510 O1：分类特征字段收进「高级选项」折叠区——低频输入不占首屏；折叠色用既有 token。 */
 .file-advanced { display: grid; gap: 6px; }
 .file-advanced summary {
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--muted-foreground);
   list-style-position: inside;
 }
@@ -226,7 +226,7 @@
   border: 0;
   border-radius: var(--radius-md);
   color: var(--foreground);
-  font-size: 13px;
+  font-size: var(--fs-secondary);
   width: 100%;
   text-align: left;
 }
@@ -234,7 +234,7 @@
 
 /* #435 Phase 2 台账行：正式产物在时间线的紧凑登记形态（详情与操作集中在右侧工作区）。 */
 .ledger-row { padding: 8px 12px; border-left: 3px solid var(--border-subtle); background: var(--surface-card); }
-.ledger-row p { margin: 2px 0; font-size: 12px; color: var(--muted-foreground); }
+.ledger-row p { margin: 2px 0; font-size: var(--fs-caption); color: var(--muted-foreground); }
 .ledger-row .mapping-actions { margin-top: 6px; }
 /* #512 O6：时间线内台账行的 3px 左强调线改外绘 box-shadow，不再挤占排版位——
  * 卡边盒与内容均与正文左缘对齐（实测改前内容 +3px），右侧工作区台账形态不变。 */
@@ -247,7 +247,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface-card);
   color: var(--foreground);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   padding: 4px 12px;
   cursor: pointer;
 }
@@ -284,7 +284,7 @@
   background: var(--tint-warning);
   color: var(--warning);
   box-shadow: var(--shadow-toast);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
 }
 .timeline-system-notice .button-text { padding: 2px 6px; min-height: 24px; color: inherit; }
@@ -302,9 +302,16 @@
   overflow: auto;
 }
 .composer-region[hidden] { display: none; }
-/* #511 O2：composer 行宽统一 960，chip 行并入 composer 容器后与输入框天然同宽。 */
-.composer-region > * { width: 100%; max-width: 960px; margin-inline: auto; }
-.composer-region > .result-card { max-width: 800px; margin: 12px auto; max-height: 200px; overflow: auto; }
+
+/* U2 #540：窄视口下主列左右留白收到 --space-4；轨迹视图有自己的内边距，不在此列。 */
+@media (max-width: 1100px) {
+  .conversation-content:not(.trace-view) { padding-inline: var(--space-4); }
+  .composer-region { padding-inline: var(--space-4); }
+}
+
+/* #511 O2 / U2：composer 行宽统一引用 --chat-column，chip 行并入 composer 容器后与输入框天然同宽；输入坞上方的提示卡同宽。 */
+.composer-region > * { width: 100%; max-width: var(--chat-column); margin-inline: auto; }
+.composer-region > .result-card { max-width: var(--chat-column); margin: 12px auto; max-height: 200px; overflow: auto; }
 .composer-inline-notice { margin: 8px auto; }
 
 /* 待上传 chip 行（textarea 上方）：文件名 + 用途小标签 + 用途菜单（OverflowMenu）+ 移除 × */
@@ -319,7 +326,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-inset);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .composer-chip:focus-visible {
   border-color: var(--primary);
@@ -327,7 +334,7 @@
   outline: none;
 }
 .composer-chip-name { min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.composer-chip-role { flex: none; color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
+.composer-chip-role { flex: none; color: var(--muted-foreground); font-size: var(--fs-caption); white-space: nowrap; }
 .composer-chip .overflow-menu { margin-left: 0; }
 .composer-chip .overflow-toggle { min-width: 0; min-height: 0; padding: 2px; }
 /* #529：chip 菜单 portal 到 body 后统一由 overflowMenuPosition 定位（默认向下），不再需要本地覆写。 */
@@ -337,7 +344,7 @@
   padding: 1px 4px;
   border-radius: 999px;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--fs-secondary);
   line-height: 1;
 }
 .composer-chip-remove:hover:not(:disabled) { color: var(--foreground); background: var(--border); }
@@ -347,7 +354,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--fs-caption);
 }
 .composer-chip-more:hover { color: var(--foreground); border-color: var(--primary); }
 
@@ -365,7 +372,7 @@
   color: var(--foreground);
   border: 0;
   resize: none;
-  font-size: 14px;
+  font-size: var(--fs-card);
   line-height: 1.5;
   min-height: 54px;
   max-height: 160px;
@@ -385,7 +392,7 @@
   gap: 10px;
 }
 .composer-toolbar > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.composer-toolbar label { font-size: 12px; color: var(--muted-foreground); }
+.composer-toolbar label { font-size: var(--fs-caption); color: var(--muted-foreground); }
 .composer-toolbar select {
   max-width: 100%;
   min-width: 0;
@@ -396,7 +403,7 @@
   padding: 8px;
 }
 .attach-button { display: inline-flex; align-items: center; gap: 5px; }
-.composer-hint { color: var(--muted-foreground); font-size: 11px; margin-left: 12px; }
+.composer-hint { color: var(--muted-foreground); font-size: var(--fs-caption); margin-left: 12px; }
 .send-button { padding: 8px 17px; }
 
 @media (max-width: 760px) {
@@ -410,7 +417,7 @@
 @media (max-width: 750px) {
   .composer-toolbar > div { gap: 6px; }
   .composer-hint { display: none; }
-  .composer-toolbar label { font-size: 12px; }
+  .composer-toolbar label { font-size: var(--fs-caption); }
   .composer-toolbar select { max-width: 145px; }
   .composer-toolbar > .button-primary { min-width: 64px; white-space: nowrap; }
 }
