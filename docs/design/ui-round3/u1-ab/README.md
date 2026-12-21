@@ -43,6 +43,6 @@ B 深色的三个语义浅底（成功 `#243A31`、警告 `#40361F`、失败 `#4
 
 ## 对比度
 
-两套都按 `npm run tokens:check` 的口径算过：文字令牌 × 背景令牌，浅、深各 81 对，全部 ≥ 4.5:1。最低值：A 浅 4.79、A 深 5.02、B 浅 4.74、B 深 4.95。现配色同口径有 12 对不达标（见 `v2/frontend/scripts/check-tokens.mjs` 的欠账清单），两套方案都能清零。
+两套都按 `npm run tokens:check` 的口径算过：文字令牌 × 背景令牌，浅、深各 81 对，全部 ≥ 4.5:1。最低值：A 浅 4.79、A 深 5.02、B 浅 4.74、B 深 4.95。做这两组图时的配色（线顶 `80a584c8`）同口径有 12 对不达标，明细见 issue #533「现状证据」，当时登记的清单保存在 [`1c9ac915` 版本的 `check-tokens.mjs`](https://github.com/Jun-Wu05/ToolWithAgent/blob/1c9ac915bcbd348006925bfb8ab8d2453cb9e5d9/v2/frontend/scripts/check-tokens.mjs)；方案 B 落地后清单已清空。
 
-定稿值在 PR-1b 以 OKLCH 给出，并写入 `docs/design/v2-visual-baseline.md` §3.3、§3.4。
+定稿值已由 PR-1b 写入 `v2/frontend/src/styles.css`（HEX），并在 `docs/design/v2-visual-baseline.md` §3.3、§3.4 列出 OKLCH 换算值。
