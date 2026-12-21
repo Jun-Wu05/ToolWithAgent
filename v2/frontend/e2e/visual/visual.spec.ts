@@ -60,14 +60,17 @@ const ssePayloads = readFileSync(join(FIXTURES, 'conversation-firewall-events.ss
   .filter(line => line.startsWith('data: '))
   .map(line => line.slice('data: '.length))
 
-// 返回落到 404 兜底的接口路径：夹具覆盖不全时组件会以错误条降级渲染，调用方可据此断言。
+// 返回 expectSettled()：等接口请求都结束、且随后 500ms 内没有新请求，再断言没有接口落到 404 兜底。
+// 夹具覆盖不全时组件会以错误条降级渲染；晚到的请求若不等落定就断言，会漏掉并截到降级画面。
 async function mockApi(page: Page, opts: { conversations: 'main' | 'empty' | 'longname' | 'mapping' }) {
   const conversations = opts.conversations === 'main' ? conversationsMain
     : opts.conversations === 'longname' ? { items: [conversationLongname] }
     : opts.conversations === 'mapping' ? conversationsMapping
     : { items: [] }
   const unmocked: string[] = []
+  const traffic = { last: Date.now() }
   await page.route('**/api/v2/**', async route => {
+    traffic.last = Date.now()
     const url = new URL(route.request().url())
     const path = url.pathname
     const json = (data: unknown) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) })
@@ -94,7 +97,12 @@ async function mockApi(page: Page, opts: { conversations: 'main' | 'empty' | 'lo
     unmocked.push(path)
     return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"code":"not_mocked"}}' })
   })
-  return unmocked
+  return {
+    async expectSettled() {
+      await expect.poll(() => Date.now() - traffic.last >= 500).toBe(true)
+      expect(unmocked).toEqual([])
+    },
+  }
 }
 
 async function openWorkspace(page: Page, theme: 'light' | 'dark', activeId: string | null) {
@@ -211,31 +219,31 @@ for (const size of sizes) {
         await expect(page).toHaveScreenshot()
       })
 
-      // #537：以下四个视图此前没有基线。除 [role="alert"] 为零外，还断言没有接口落到 404 兜底。
+      // #537：以下四个视图此前没有基线。等接口请求落定后，断言 [role="alert"] 为零、没有接口落到 404 兜底。
       test('tasks', async ({ page }) => {
-        const unmocked = await mockApi(page, { conversations: 'mapping' })
+        const traffic = await mockApi(page, { conversations: 'mapping' })
         await openWorkspace(page, theme, null)
         await page.getByRole('button', { name: '我的任务' }).click()
         await expect(page.getByRole('heading', { level: 1, name: '我的任务' })).toBeVisible()
         await expect(page.getByRole('button', { name: /^回到原会话/ }).first()).toBeVisible()
+        await traffic.expectSettled()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
-        expect(unmocked).toEqual([])
         await expect(page).toHaveScreenshot()
       })
 
       test('runs', async ({ page }) => {
-        const unmocked = await mockApi(page, { conversations: 'mapping' })
+        const traffic = await mockApi(page, { conversations: 'mapping' })
         await openWorkspace(page, theme, null)
         await page.getByRole('button', { name: '我的执行' }).click()
         await expect(page.getByRole('heading', { level: 1, name: '我的执行' })).toBeVisible()
         await expect(page.getByRole('button', { name: /^回到原会话/ }).first()).toBeVisible()
+        await traffic.expectSettled()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
-        expect(unmocked).toEqual([])
         await expect(page).toHaveScreenshot()
       })
 
       test('results-panel', async ({ page }) => {
-        const unmocked = await mockApi(page, { conversations: 'main' })
+        const traffic = await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
         await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
         // 顶栏「结果与产物」打开资源工作区，在产物列表里点开第一个分类产物。
@@ -246,13 +254,13 @@ for (const size of sizes) {
         const detail = page.locator('.resource-artifact-detail')
         await expect(detail.getByRole('heading', { level: 3, name: /^日志类型提取 · 版本 / })).toBeVisible()
         await expect(detail.getByRole('button', { name: '下载产物' })).toBeVisible()
+        await traffic.expectSettled()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
-        expect(unmocked).toEqual([])
         await expect(page).toHaveScreenshot()
       })
 
       test('mapping-workspace', async ({ page }) => {
-        const unmocked = await mockApi(page, { conversations: 'mapping' })
+        const traffic = await mockApi(page, { conversations: 'mapping' })
         await openWorkspace(page, theme, MAPPING_ID)
         // 映射摘要卡的主按钮「查看完整结果」打开映射工作区。
         await page.getByRole('button', { name: '查看完整结果' }).click()
@@ -260,8 +268,8 @@ for (const size of sizes) {
         await expect(workspace.getByRole('heading', { level: 2, name: '字段映射结果' })).toBeVisible()
         await expect(workspace.getByRole('tablist', { name: '子规则' })).toBeVisible()
         await expect(page.locator('.mapping-loading')).toHaveCount(0)
+        await traffic.expectSettled()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
-        expect(unmocked).toEqual([])
         await expect(page).toHaveScreenshot()
       })
     })
