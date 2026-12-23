@@ -73,7 +73,9 @@
 }
 .message-head strong { color: var(--foreground); font-weight: 600; }
 .message p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-row .message p { font-size: var(--fs-chat); line-height: var(--lh-chat); margin: 0; overflow-wrap: anywhere; }
+/* U2 #540：只管消息的直接子段落。写成后代选择器会连带卡片内部的段落，让卡片正文变成 15px / 1.75，
+ * 而不是 .result-card 的 14px / 1.6。 */
+.chat-row .message > p { font-size: var(--fs-chat); line-height: var(--lh-chat); margin: 0; overflow-wrap: anywhere; }
 .message .result-card { padding: 12px 0; background: transparent; }
 /* #529：文件卡恢复卡壳内边距与底色——.message .result-card 的透明/零内边距是给正文卡的口径，
  * 文件卡在气泡内曾因此文字紧贴边框、长文件名溢出。 */
