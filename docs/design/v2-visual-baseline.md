@@ -57,6 +57,9 @@ DESIGN.md 继续有效的部分：设计理念（“可信的运维台”）、�
 
 - 圆角按语义取四档：控件 `--radius-control`（8px）、卡片 `--radius-card`（12px）、气泡 `--radius-bubble`（18px）、输入坞 `--radius-dock`（20px），胶囊用 `--radius-pill`。旧的 `--radius-sm` / `--radius-md` / `--radius-lg` / `--radius-xl` 是 v1 令牌，只服务尚未迁移的存量组件，新代码不再使用；
 - 阴影分两类：`--shadow-modal`、`--shadow-popover`、`--shadow-toast` 只给浮层用（弹窗、抽屉、下拉、轻提示）；`--shadow-dock` 只给输入坞，是极轻的一档。普通卡片不加阴影；
+- 字阶、行高、字重只用 `styles.css` 的语义令牌：可读内容不小于 `--fs-caption`（12px）；对话正文 `--fs-chat`（15px）/ `--lh-chat`（1.75）；卡片正文 `--fs-card`（14px）/ `--lh-card`（1.6）；字重只用 `--fw-regular` / `--fw-medium` / `--fw-semibold` 三档。图标字形（`.icon-button`、`.file-icon`、`.lcr-chevron`、`.brand-mark`、`.mobile-nav-toggle`、关闭建议按钮）与根字号、应用外壳的基准字号保持字面值，不接字阶令牌。映射工作区的样式（`styles/mapping.css`）尚未迁移，仍用字面值，改令牌时它不跟随；
+- 对话主列 `.timeline`、输入坞 `.composer-region` 及其上方的提示卡同宽，统一引用 `--chat-column`（760px）；1100px 及以下，主列与输入坞的左右留白收到 `--space-4`；
+- 承载数字的位置加 `tabular-nums`：运行披露、操作状态、结果卡元信息、最近会话时间、顶栏消息数、分类结果的计数与分页信息。不设在 `:root`；时间列与耗时列走等宽 `.num`；
 - 现行实现采用 224px 侧栏、56px 顶栏和约 384px 的轻量上下文抽屉；这些数值仅用于当前页面回归。新工作台的映射区尺寸与窄屏行为按 §0，侧栏和顶栏沿用可用的壳层能力，具体新尺寸不由旧原型数值推定。
 
 ### 2.5 本轮新增的"要 / 不要"
@@ -218,7 +221,7 @@ U1（[#533](https://github.com/Jun-Wu05/ToolWithAgent/issues/533)）选定的方
 
 ### 4.1 状态圆点 + 状态字（StatusDot / StatusText）
 
-- 结构：圆点（7×7px）+ 状态字（11px），如 `● 运行中`；
+- 结构：圆点（7×7px）+ 状态字（`--fs-caption`，12px），如 `● 运行中`；
 - 颜色按 §3.6 状态 × 主题两套取值；
 - 全站通用的最小状态零件：最近会话、任务列表、运行记录、映射编辑器状态列都用它。
 
@@ -239,7 +242,7 @@ U1（[#533](https://github.com/Jun-Wu05/ToolWithAgent/issues/533)）选定的方
 ### 4.4 工具调用块（ToolCallBlock）
 
 - 收起时一行：展开箭头 + 状态点 + 等宽工具名（如 `semantic_lookup`）+ 右对齐的耗时 / Token（`num`）；
-- 展开后：输入、输出各一段等宽代码块（11px / 行高 1.6），之间用细分隔线；
+- 展开后：输入、输出各一段等宽代码块（`--fs-caption` / 行高 1.6），之间用细分隔线；
 - 底色 `--surface-inset`、描边 `--border-subtle`、圆角 6px；aria-expanded 随折叠状态更新。
 
 ### 4.5 输入框区（Composer）
@@ -317,6 +320,8 @@ U1（[#533](https://github.com/Jun-Wu05/ToolWithAgent/issues/533)）选定的方
 | 2026-12-17 | Quiet Precision v2（第三轮 U1 #533）：新增语义圆角、字阶、间距阶与 `--shadow-dock` 令牌；§2.4、§2.5 与 §3 按现行代码修订，数值表对齐代码并收录全部令牌；新增 `npm run tokens:check`。不改页面外观；配色方案待 A/B 选定后另行登记 |
 | 2026-12-17 | U1 #533 配色定稿：采用方案 B（暖中性底、主色深青），§3.3、§3.4 更新为方案 B 取值；`--info`、`--accent` 对齐主色；文字 / 背景对比度欠账清零；视觉基线 26 张随配色刷新 |
 | 2026-12-21 | U1 #533 PR-1b 复审订正：§2.3 按方案 B 同步——`--faint` 与 `--muted-foreground` 同值，辅助文字与说明文字只靠字号和字重区分 |
+| 2026-12-21 | U2 #540 排版与版心：字号、行高、字重由像素值改为语义令牌，可读内容不再有 11px（图标字形除外）；对话主列、输入坞与其上方的提示卡同宽 760px（`--chat-column`），1100px 及以下留白 16px；承载数字的位置加 `tabular-nums`。§2.4 补字阶、版心与数字对齐三条，§4.1、§4 的状态字与代码块由 11px 改为 12px；视觉基线 40 张随之刷新 |
+| 2026-12-22 | U2 #540 复审补强：对话正文的规则限定为消息的直接子段落，卡片内部的段落回到卡片正文的 14px / 1.6；§2.4 注明映射工作区的样式尚未迁移到语义令牌 |
 
 
 ### 2026-10-22 Quiet Precision 正式接入（历史实施记录）

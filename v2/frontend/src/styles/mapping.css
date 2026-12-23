@@ -186,7 +186,7 @@
   font-size: 12px;
 }
 .mapping-table .mapping-select { font-size: 13px; min-height: 36px; }
-.mapping-draft-mark { display: block; margin-top: 6px; color: var(--primary); font-size: 11px; }
+.mapping-draft-mark { display: block; margin-top: 6px; color: var(--primary); font-size: var(--fs-caption); }
 .mapping-workspace:has(.mapping-select) .mapping-table { min-width: 950px; }
 .mapping-workspace:has(.mapping-select) .mapping-table th:nth-child(3) { width: 23%; }
 .mapping-workspace:has(.mapping-select) .mapping-table th:nth-child(4) { width: 16%; }
