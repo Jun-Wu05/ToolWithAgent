@@ -21,11 +21,12 @@
   margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: var(--space-5);
 }
 
-/* #472 轮次分组：轮次间距沿用 32px，轮内成员 16px 收拢；轮次头每轮仅一个，保持可访问文字、不做视觉身份列。 */
-.chat-round { display: flex; flex-direction: column; gap: 16px; width: 100%; min-width: 0; }
+/* #472 轮次分组：U3 #542 起轮次间距 24px（--space-5）、轮内成员 12px（--space-3）；轮次头每轮仅一个，
+ * 平时隐藏、悬停或键盘聚焦轮次时显示（见下方 .chat-round .message-head）。 */
+.chat-round { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; min-width: 0; }
 .chat-round .message-head {
   position: absolute;
   width: 1px;
@@ -40,10 +41,10 @@
 .chat-row { display: flex; gap: 0; align-items: flex-start; width: 100%; min-width: 0; }
 .chat-row-user { justify-content: flex-end; }
 .chat-row .chat-body { min-width: 0; flex: 1; }
-.chat-row-user .chat-body { flex: 0 1 auto; max-width: 78%; }
-/* #529：卡片/气泡与其执行明细行同栈（chat-stack）等宽——披露行与气泡左缘对齐；78% 上限由栈承担。 */
+.chat-row-user .chat-body { flex: 0 1 auto; max-width: 80%; }
+/* #529：卡片/气泡与其执行明细行同栈（chat-stack）等宽——披露行与气泡左缘对齐；80% 上限由栈承担（U3 #542 由 78% 放宽）。 */
 .chat-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.chat-row > .chat-stack { max-width: 78%; }
+.chat-row > .chat-stack { max-width: 80%; }
 
 .message {
   padding: 0;
@@ -59,9 +60,9 @@
   justify-self: end;
   max-width: 100%;
   margin-left: auto;
-  padding: 14px 18px;
-  border-radius: 18px;
-  background: var(--tint-primary);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-bubble);
+  background: var(--surface-inset);
 }
 .message-head {
   display: flex;
@@ -362,7 +363,7 @@
 .composer-chip-remove:hover:not(:disabled) { color: var(--foreground); background: var(--border); }
 .composer-chip-more {
   padding: 3px 10px;
-  border: 1px dashed var(--border);
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: transparent;
   color: var(--muted-foreground);
@@ -419,7 +420,7 @@
 .send-button { padding: 8px 17px; }
 
 @media (max-width: 760px) {
-  .timeline { gap: 24px; }
+  .timeline { gap: var(--space-5); }
   .chat-row-user .chat-body,
   .chat-row > .message { max-width: 92%; }
   .conversation-content { padding: 24px 16px; }
