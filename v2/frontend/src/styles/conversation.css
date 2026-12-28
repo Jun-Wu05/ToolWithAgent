@@ -103,7 +103,6 @@
 }
 /* RunDisclosure 免渲染（如排队且无步骤内容）时跳转图标为首子节点，回落到行首不悬挂。 */
 .chat-run-row > .run-jump:first-child { margin-left: 0; }
-.operation-status .run-jump { margin-left: auto; }
 .run-disclosure { font-size: var(--fs-caption); min-width: 0; font-variant-numeric: tabular-nums; }
 .run-disclosure-toggle {
   display: inline-flex;
@@ -163,23 +162,34 @@
   font-size: var(--fs-caption);
   margin-bottom: 8px;
 }
-.operation-record {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-xl);
-  padding: 12px 16px;
+/* U3 #542：操作记录是右对齐 chip，不再是卡片——抵消 .message.from-user 的气泡底与内边距。 */
+.operation-record, .chat-row .message.operation-record {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  margin-left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.operation-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
   background: var(--surface-card);
-}
-.operation-badge {
-  display: inline-block;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 0 6px;
-  margin-right: 8px;
+  color: var(--foreground);
   font-size: var(--fs-caption);
-  color: var(--muted-foreground);
+  font-weight: var(--fw-medium);
 }
-.operation-params { font-size: var(--fs-caption); color: var(--muted-foreground); margin-top: 4px; }
-.operation-status { display: flex; align-items: center; gap: 10px; font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
+.operation-chip:hover:not(:disabled) { background: var(--surface-inset); }
+.operation-chip:disabled { color: var(--muted-foreground); }
+.operation-chip-status { color: var(--muted-foreground); }
+.operation-params { font-size: var(--fs-caption); color: var(--muted-foreground); margin-top: 0; }
 
 /* #512 O6：文件消息单层化——消息层只保留布局，虚线壳与 .message.from-user 继承的气泡底/padding
  * 一并解除，视觉由 .file-row 卡壳承担；#529 起 78% 上限由 chat-stack 承担，卡片在栈内等宽展开。 */

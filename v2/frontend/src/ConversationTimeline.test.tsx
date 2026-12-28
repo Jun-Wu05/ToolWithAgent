@@ -103,12 +103,25 @@ it('renders input records as attachment and operation cards without fabricated s
   expect(screen.getByLabelText('输入附件：demo.log')).toBeInTheDocument()
   expect(screen.getByText('主数据 · 2.0 KB')).toBeInTheDocument()
   const operation = screen.getByLabelText('操作记录：日志类型提取')
-  expect(operation).toHaveTextContent('操作')
+  const chip = within(operation).getByRole('button', { name: '日志类型提取，已完成' })
+  expect(chip).toBeEnabled()
   expect(operation).toHaveTextContent('分类特征字段 level')
   expect(screen.queryByText('提交日志类型提取')).not.toBeInTheDocument()
   expect(screen.getByText('解析结果卡 art-class')).toBeInTheDocument()
   expect(screen.queryByLabelText('历史独立操作')).not.toBeInTheDocument()
   expect(screen.queryByText('业务结果卡 art-legacy')).not.toBeInTheDocument()
+})
+
+it('opens the current run from the operation chip; without runs the chip is not clickable (#542)', () => {
+  const onOpenRun = vi.fn()
+  render(<ConversationTimeline conversation={linkedConversation} actions={{ ...noopActions, onOpenRun }} renderers={renderers} />)
+  fireEvent.click(screen.getByRole('button', { name: '日志类型提取，已完成' }))
+  expect(onOpenRun).toHaveBeenCalledWith('run-parse')
+  cleanup()
+  const orphan: Conversation = { ...linkedConversation, runs: [] }
+  render(<ConversationTimeline conversation={orphan} actions={noopActions} renderers={renderers} />)
+  expect(screen.getByRole('button', { name: '日志类型提取' })).toBeDisabled()
+  cleanup()
 })
 
 it('summarizes submitted parameters across upload, mapping and operations', () => {

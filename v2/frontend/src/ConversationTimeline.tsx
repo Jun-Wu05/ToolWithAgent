@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Artifact, type Conversation, type EnumPreview, type FieldChangeSummary, type FieldMappingArtifact, type FileRecord, type Message, type ProgressSummary, type Run, type RunEvent, type Suggestion } from './api'
 import { businessName, phaseName, pipelineStageName, pipelineErrorName } from './BusinessWorkspace'
-import { Icon, ResultCard, StatusText, type IconName } from './VisualPrimitives'
+import { Icon, ResultCard, StatusDot, StatusText, type IconName } from './VisualPrimitives'
 
 const statusName: Record<string, string> = {
   queued: '排队中', pending: '排队中', running: '运行中', cancelling: '取消中', succeeded: '已完成',
@@ -160,18 +160,30 @@ export function FileRow({ file, actions, compact = false }: { file: FileRecord; 
   </ResultCard>
 }
 
-/** 操作记录卡：还原用户真实提交的业务动作与参数，不以用户口吻伪造文本；身份与时间由轮次头统一提供（#472）。
+/** 操作记录：右对齐 chip（U3 #542）——还原用户真实提交的业务动作与参数，不以用户口吻伪造文本；身份与时间由轮次头统一提供（#472）。
+ *  可访问名带业务名与状态；完成态视觉上只有状态点，进行中 / 待确认 / 失败在点旁显示状态字。有 Run 时点击打开执行详情。
  *  活跃 Run 的执行步骤就地可见（#474）：运行中的映射/解析在对话流内可见当前步骤与批次进度，不切视图；
  *  #496 B2/B7：failed 终态且无回复行披露时就地渲染披露保住失败原因；waiting_confirmation 归回复行承担。
- *  #529：明细行移出气泡——卡片与披露行同栈（chat-stack）等宽左缘对齐；跳转统一为行尾图标「在轨迹中查看」。 */
+ *  #529：明细行移出气泡——披露行与 chip 同栈（chat-stack）；跳转统一为行尾图标「在轨迹中查看」。 */
 function OperationCard({ message, runs, liveEvents, actions, coveredRunIds }: { message: Message; runs: Run[]; liveEvents?: Record<string, LiveRunEvent[]>; actions: TimelineActions; coveredRunIds: Set<string> }) {
   const payload = message.payload || {}
   const action = String(payload.action || '')
   const current = runs.find(run => ACTIVE_RUN_STATUSES.includes(run.status)) || runs.at(-1)
   const disclose = !!current && (ACTIVE_RUN_STATUSES.includes(current.status) || current.status === 'failed') && !coveredRunIds.has(current.id)
   const params = operationParamText(payload)
-  return <div className="chat-stack">
-    <article className="message from-user operation-record" aria-label={'操作记录：' + businessName(action)}><p><span className="operation-badge">操作</span>{businessName(action)}</p>{params && <p className="operation-params">{params}</p>}{current && <div className="operation-status"><StatusText status={current.status} />{runs.length > 1 && <small>共 {runs.length} 次尝试</small>}{!disclose && <RunJumpButton onOpen={() => actions.onOpenRun(current.id)} />}</div>}</article>
+  const settled = !current || current.status === 'succeeded' || current.status === 'completed'
+  return <div className="chat-stack chat-stack-operation">
+    <article className="message from-user operation-record" aria-label={'操作记录：' + businessName(action)}>
+      <button type="button" className="operation-chip" aria-label={businessName(action) + (current ? '，' + (statusName[current.status] || '') : '')}
+        onClick={() => current && actions.onOpenRun(current.id)} disabled={!current}>
+        <Icon name="chevron-right" size={12} />
+        {businessName(action)}
+        {current && <StatusDot status={current.status} />}
+        {current && !settled && <span className="operation-chip-status">{statusName[current.status] || ''}</span>}
+      </button>
+      {params && <p className="operation-params">{params}</p>}
+      {runs.length > 1 && <small>共 {runs.length} 次尝试</small>}
+    </article>
     {disclose && current && <div className="chat-run-row"><RunDisclosure key={current.id} run={current} liveEvents={liveEvents?.[current.id]} /><RunJumpButton onOpen={() => actions.onOpenRun(current.id)} /></div>}
   </div>
 }
