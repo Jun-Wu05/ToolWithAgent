@@ -759,3 +759,67 @@ it('jumps to the trace from the row-end icon without expanding (#529)', () => {
   // 折叠终态仍是懒取数：跳转动作本身不触发明细 GET。
   expect(vi.mocked(api.run).mock.calls).toHaveLength(0)
 })
+
+// #544：有结果卡的助手回复只留一句结论，原文经「复制原文」可得；纯文本回复不变。
+const classifyConversation = (content: string, artifacts: Conversation['artifacts']): Conversation => ({
+  ...base,
+  messages: [
+    { id: 'm-op', actor: 'user', kind: 'operation', content: '提交日志类型提取', payload: { action: 'log_parse', file_id: 'f1', name: 'demo.log', feature_field: 'level' } },
+    { id: 'm-reply', actor: 'assistant', kind: 'text', content, run_id: 'run-parse' },
+  ],
+  files: [], runs: [{ id: 'run-parse', status: 'succeeded', kind: 'log_parse', message_id: 'm-op' }],
+  artifacts, field_changes: [],
+})
+const originalReply = '日志类型提取完成：web 28、intrusion 22、auth 18、ddos 18、malware 17、data 8；覆盖率 111/111；解析规则：格式 KV；分类字段 event_type；键值分隔符 "="'
+const classificationArtifact = (summary: Record<string, unknown>, overrides: Record<string, unknown> = {}) =>
+  ({ id: 'art-1', run_id: 'run-parse', file_id: 'f1', kind: 'log_classification', status: 'published', submission_eligible: true, result_message_id: 'm-reply', summary, ...overrides }) as never
+
+it('replaces the reply text with one summary sentence when the turn carries a summarizable artifact (#544)', () => {
+  const conversation = classifyConversation(originalReply, [classificationArtifact({ log_types: [{ name: 'web', count: 28 }], coverage: { matched_lines: 111, total_lines: 111 }, rule_summary: 'KV' })])
+  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  expect(screen.getByText('识别出 1 类日志，覆盖全部 111 行。')).toBeInTheDocument()
+  // 原长句不再复述，避免与结果卡一屏两份。
+  expect(screen.queryByText(/解析规则：格式 KV/)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '复制原文' })).toBeInTheDocument()
+})
+
+it('copies the original backend text from the reply summary button (#544)', () => {
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+  try {
+    const conversation = classifyConversation(originalReply, [classificationArtifact({ log_types: [{ name: 'web', count: 28 }], coverage: { matched_lines: 111, total_lines: 111 } })])
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+    fireEvent.click(screen.getByRole('button', { name: '复制原文' }))
+    // 「复制原文」复制后端原文（被替换前的完整回复），不是结论句。
+    expect(writeText).toHaveBeenCalledWith(originalReply)
+    expect(writeText).not.toHaveBeenCalledWith('识别出 1 类日志，覆盖全部 111 行。')
+  } finally {
+    if (previous) Object.defineProperty(navigator, 'clipboard', previous)
+    else Reflect.deleteProperty(navigator, 'clipboard')
+  }
+})
+
+it('keeps the original reply text when the artifact is not summarizable (#544)', () => {
+  // summary 缺字段（历史夹具口径）与枚举填充产物都不可摘要——正文回退后端原文，不出复制按钮。
+  const emptySummary = classifyConversation('日志类型提取完成', [classificationArtifact({})])
+  render(<ConversationTimeline conversation={emptySummary} actions={noopActions} renderers={renderers} />)
+  expect(screen.getByText('日志类型提取完成')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '复制原文' })).not.toBeInTheDocument()
+  cleanup()
+  const enumFill = classifyConversation('提取完成：6 个枚举值', [{ id: 'art-2', run_id: 'run-parse', file_id: 'f1', kind: 'enum_values', status: 'published', current: true, result_message_id: 'm-reply', summary: { item_count: 6 } } as never])
+  render(<ConversationTimeline conversation={enumFill} actions={noopActions} renderers={renderers} />)
+  expect(screen.getByText('提取完成：6 个枚举值')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '复制原文' })).not.toBeInTheDocument()
+})
+
+it('keeps the original reply when more than one summarizable artifact would lose a conclusion (#544)', () => {
+  const conversation = classifyConversation('日志类型提取完成，字段映射完成。', [
+    classificationArtifact({ log_types: [{ name: 'web', count: 28 }], coverage: { matched_lines: 111, total_lines: 111 } }),
+    { id: 'art-3', run_id: 'run-parse', file_id: 'f1', kind: 'field_mapping', status: 'published', current: true, result_message_id: 'm-reply', summary: { rule_count: 4, field_count: 44, matched_count: 36, unmatched_count: 8, parse_error_count: 0 } } as never,
+  ])
+  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  // 两个可摘要产物时替换会丢其一的结论，保守保留原文。
+  expect(screen.getByText('日志类型提取完成，字段映射完成。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '复制原文' })).not.toBeInTheDocument()
+})
