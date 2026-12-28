@@ -124,6 +124,14 @@ it('opens the current run from the operation chip; without runs the chip is not 
   cleanup()
 })
 
+it('falls back to an explicit unknown-state label on the operation chip (#542)', () => {
+  const conversation: Conversation = { ...linkedConversation, runs: [{ id: 'run-x', status: 'mystery', kind: 'log_parse', message_id: 'm-op' } as Run] }
+  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  const chip = screen.getByRole('button', { name: '日志类型提取，未知状态' })
+  expect(chip).toHaveTextContent('未知状态')
+  cleanup()
+})
+
 describe('day separators between rounds (#542)', () => {
   beforeAll(() => { vi.stubEnv('TZ', 'Asia/Shanghai') })
   afterAll(() => { vi.unstubAllEnvs() })
@@ -156,6 +164,21 @@ describe('day separators between rounds (#542)', () => {
     const conversation: Conversation = { ...base, files: [], runs: [], messages: [at('m1', '2026-12-13T10:00:00+08:00'), { id: 'm2', actor: 'user', kind: 'text', content: 'm2' }] }
     render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
     expect(screen.queryAllByRole('separator')).toHaveLength(0)
+    cleanup()
+  })
+
+  it('does not insert a separator for an invalid timestamp (#542 复审)', () => {
+    const conversation: Conversation = { ...base, files: [], runs: [], messages: [at('m1', '2026-12-13T10:00:00+08:00'), { id: 'm2', actor: 'user', kind: 'text', content: 'm2', created_at: '不是时间' }] }
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+    expect(screen.queryAllByRole('separator')).toHaveLength(0)
+    expect(document.querySelector('.timeline-day')).toBeNull()
+    cleanup()
+  })
+
+  it('labels a cross-year separator even when an earlier round head lacks valid time (#542 复审)', () => {
+    const conversation: Conversation = { ...base, files: [], runs: [], messages: [{ id: 'm1', actor: 'user', kind: 'text', content: 'm1' }, at('m2', '2025-12-31T10:00:00+08:00'), at('m3', '2026-01-02T09:00:00+08:00')] }
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+    expect(screen.getByRole('separator', { name: '2026年1月2日' })).toBeInTheDocument()
     cleanup()
   })
 })

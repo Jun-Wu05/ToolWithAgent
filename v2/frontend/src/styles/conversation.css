@@ -27,16 +27,33 @@
 /* #472 轮次分组：U3 #542 起轮次间距 24px（--space-5）、轮内成员 12px（--space-3）；轮次头每轮仅一个，
  * 平时隐藏、悬停或键盘聚焦轮次时显示（见下方 .chat-round .message-head）。 */
 .chat-round { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; min-width: 0; }
-/* U3 #542：轮次头平时不占版面，悬停或键盘聚焦轮次时显示（时间带原生 title）；不再用 clip 视觉隐藏。 */
+/* U3 #542：轮次头平时剪裁隐藏（保留在无障碍树里，复审：display:none 会整体移出）、
+ * 悬停或键盘聚焦轮次时展开为正常行（时间带原生 title）。 */
 .chat-round .message-head {
-  display: none;
-  justify-content: space-between;
-  gap: 18px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
   color: var(--muted-foreground);
   font-size: var(--fs-caption);
-  margin-bottom: 8px;
 }
-.chat-round:hover .message-head, .chat-round:focus-within .message-head { display: flex; }
+.chat-round:hover .message-head, .chat-round:focus-within .message-head {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow: visible;
+  clip: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+}
 /* U3 #542：跨天日期分隔条——居中文字 + 两侧细分隔线。 */
 .timeline-day {
   display: flex;

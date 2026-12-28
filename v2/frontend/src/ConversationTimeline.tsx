@@ -186,14 +186,16 @@ function OperationCard({ message, runs, liveEvents, actions, coveredRunIds }: { 
   const disclose = !!current && (ACTIVE_RUN_STATUSES.includes(current.status) || current.status === 'failed') && !coveredRunIds.has(current.id)
   const params = operationParamText(payload)
   const settled = !current || current.status === 'succeeded' || current.status === 'completed'
+  // U3 #542 复审：未知状态也要有可访问与可见的状态字（StatusDot 是 aria-hidden 的装饰）。
+  const statusLabel = current ? (statusName[current.status] || '未知状态') : ''
   return <div className="chat-stack chat-stack-operation">
     <article className="message from-user operation-record" aria-label={'操作记录：' + businessName(action)}>
-      <button type="button" className="operation-chip" aria-label={businessName(action) + (current ? '，' + (statusName[current.status] || '') : '')}
+      <button type="button" className="operation-chip" aria-label={businessName(action) + (current ? '，' + statusLabel : '')}
         onClick={() => current && actions.onOpenRun(current.id)} disabled={!current}>
         <Icon name="chevron-right" size={12} />
         {businessName(action)}
         {current && <StatusDot status={current.status} />}
-        {current && !settled && <span className="operation-chip-status">{statusName[current.status] || ''}</span>}
+        {current && !settled && <span className="operation-chip-status">{statusLabel}</span>}
       </button>
       {params && <p className="operation-params">{params}</p>}
       {runs.length > 1 && <small>共 {runs.length} 次尝试</small>}
@@ -400,11 +402,14 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
         const turnRun = (message.run_id ? runs.find(run => run.id === message.run_id) || conversation.runs.find(run => run.id === message.run_id) : undefined) || runs.at(-1)
         return turnRun ? [turnRun.id] : []
       }))
-      // U3 #542：跨天会话在轮次之间插日期分隔——上一轮与本轮的头部时间都有效且日期不同才插，缺失或无效不插。
+      // U3 #542：跨天会话在轮次之间插日期分隔——上一轮与本轮的头部时间都有效且日期不同才插，缺失或无效不插
+      // （复审：本轮时间无效时 dayKey 为 null，不得落进 dayLabel）。
       const prevHead = index > 0 ? rounds[index - 1].head : null
       const prevKey = prevHead ? localDayKey(prevHead.created_at) : null
-      const referenceYear = yearOf(rounds[0]?.head.created_at)
-      const dayText = prevKey != null && head.created_at && localDayKey(head.created_at) !== prevKey ? dayLabel(head.created_at, referenceYear) : null
+      // 参照年取第一个有效时间戳的年份（复审：首轮时间无效时不得当作同年）。
+      const referenceYear = yearOf(rounds.map(round => round.head.created_at).find(value => yearOf(value) != null))
+      const dayKey = head.created_at ? localDayKey(head.created_at) : null
+      const dayText = head.created_at && prevKey != null && dayKey != null && dayKey !== prevKey ? dayLabel(head.created_at, referenceYear) : null
       return <Fragment key={head.id}>
         {dayText && <div className="timeline-day" role="separator" aria-label={dayText}>{dayText}</div>}
         <div className="chat-round">
