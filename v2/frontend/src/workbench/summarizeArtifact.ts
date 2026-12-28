@@ -25,6 +25,8 @@ export function summarizeArtifact(artifact: Artifact): string | null {
       : `识别出 ${types.length} 类日志，覆盖 ${matched}/${total} 行。`
   }
   if (artifact.kind === 'field_mapping') {
+    // #545 复审：填充操作发布的映射产物（enum_fill / threat_fill 元数据）不是映射生成结论——回退原文。
+    if (artifact.operation) return null
     if (!finitePositive(summary.field_count)) return null
     const unmatched = finiteCount(summary.unmatched_count) ? summary.unmatched_count : 0
     const parseErrors = finiteCount(summary.parse_error_count) ? summary.parse_error_count : 0

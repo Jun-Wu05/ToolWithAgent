@@ -253,12 +253,19 @@ function FieldChangeCard({ change, actions }: { change: FieldChangeSummary; acti
 }
 
 /** U4 #544：有结果卡的助手回复只留一句结论，原文经「复制原文」可得（复制后端原文）；纯文本回复不变。
- *  恰好带一个可摘要产物（log_classification / field_mapping）才替换——多个可摘要产物时
- *  正文替换会丢其一的结论，保守保留原文；用户消息不带产物，恒走原文。 */
+ *  恰好带一个产物且可摘要（log_classification / field_mapping，非填充操作）才替换——
+ *  轮次还带其他产物时替换会遮蔽其他结果的确认，保守保留原文；用户消息不带产物，恒走原文。
+ *  复制可能失败（剪贴板不可用/被拒），原文同时折叠在「查看原文」里展开可得，不依赖复制成功。 */
 function ReplyBody({ content, artifacts }: { content: string; artifacts: Artifact[] }) {
-  const summaries = artifacts.map(artifact => summarizeArtifact(artifact)).filter((text): text is string => text != null)
-  const summary = summaries.length === 1 ? summaries[0] : null
-  return <p>{summary ?? content}{summary && <CopyButton text={content} label="复制原文" />}</p>
+  const summary = artifacts.length === 1 ? summarizeArtifact(artifacts[0]!) : null
+  if (!summary) return <p>{content}</p>
+  return <>
+    <p>{summary}</p>
+    <div className="reply-original">
+      <CopyButton text={content} label="复制原文" />
+      <details><summary>查看原文</summary><pre>{content}</pre></details>
+    </div>
+  </>
 }
 
 export type StepLine = { label: string; detail: string; failed: boolean; running: boolean }

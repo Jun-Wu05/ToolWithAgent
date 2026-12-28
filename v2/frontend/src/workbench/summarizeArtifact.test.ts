@@ -5,8 +5,8 @@ import type { Artifact } from '../api'
 // #544：结论句模板单测——全/部分/无覆盖率不出 0% 或 NaN；映射句按后端投影语义；缺字段回退 null。
 const classification = (summary: Record<string, unknown>) =>
   ({ id: 'a1', run_id: 'r1', file_id: 'f1', kind: 'log_classification', status: 'published', submission_eligible: true, summary }) as never as Artifact
-const mapping = (summary: Record<string, unknown>) =>
-  ({ id: 'a2', run_id: 'r1', file_id: 'f1', kind: 'field_mapping', status: 'published', current: true, summary }) as never as Artifact
+const mapping = (summary: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+  ({ id: 'a2', run_id: 'r1', file_id: 'f1', kind: 'field_mapping', status: 'published', current: true, summary, ...extra }) as never as Artifact
 const business = (kind: 'enum_values' | 'threat_mapping' | 'config_export', summary?: Record<string, unknown>) =>
   ({ id: 'a3', run_id: 'r1', file_id: 'f1', kind, status: 'published', current: true, summary }) as never as Artifact
 
@@ -72,6 +72,13 @@ describe('summarizeArtifact — 字段映射', () => {
     expect(summarizeArtifact(mapping({}))).toBeNull()
     expect(summarizeArtifact(mapping({ field_count: 0, matched_count: 0, unmatched_count: 0, parse_error_count: 0 }))).toBeNull()
     expect(summarizeArtifact(mapping({ field_count: Number.NaN }))).toBeNull()
+  })
+
+  it('填充操作发布的映射产物回退 null——结论句只服务映射生成（#545 复审）', () => {
+    const summary = { rule_count: 4, field_count: 44, matched_count: 36, unmatched_count: 8, parse_error_count: 0 }
+    expect(summarizeArtifact(mapping(summary, { operation: 'enum_fill', target_fields: ['事件结果'] }))).toBeNull()
+    expect(summarizeArtifact(mapping(summary, { operation: 'threat_fill', target_fields: ['威胁类型'] }))).toBeNull()
+    expect(summarizeArtifact(mapping(summary))).not.toBeNull()
   })
 })
 

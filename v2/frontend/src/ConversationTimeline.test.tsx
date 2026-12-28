@@ -777,10 +777,17 @@ const classificationArtifact = (summary: Record<string, unknown>, overrides: Rec
 it('replaces the reply text with one summary sentence when the turn carries a summarizable artifact (#544)', () => {
   const conversation = classifyConversation(originalReply, [classificationArtifact({ log_types: [{ name: 'web', count: 28 }], coverage: { matched_lines: 111, total_lines: 111 }, rule_summary: 'KV' })])
   render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
-  expect(screen.getByText('识别出 1 类日志，覆盖全部 111 行。')).toBeInTheDocument()
-  // 原长句不再复述，避免与结果卡一屏两份。
-  expect(screen.queryByText(/解析规则：格式 KV/)).not.toBeInTheDocument()
+  const paragraph = screen.getByText('识别出 1 类日志，覆盖全部 111 行。')
+  expect(paragraph).toBeInTheDocument()
+  // 结论句段落不复述明细；原文只从「查看原文」折叠与「复制原文」可得。
+  expect(within(paragraph).queryByText(/解析规则：格式 KV/)).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: '复制原文' })).toBeInTheDocument()
+  // 复制可能失败（剪贴板不可用/被拒）：原文折叠默认收起，展开后可得，不依赖复制成功。
+  const details = screen.getByText('查看原文').closest('details')!
+  expect(details).not.toHaveAttribute('open')
+  fireEvent.click(screen.getByText('查看原文'))
+  expect(details).toHaveAttribute('open')
+  expect(details.textContent).toContain('解析规则：格式 KV')
 })
 
 it('copies the original backend text from the reply summary button (#544)', () => {
@@ -821,5 +828,26 @@ it('keeps the original reply when more than one summarizable artifact would lose
   render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
   // 两个可摘要产物时替换会丢其一的结论，保守保留原文。
   expect(screen.getByText('日志类型提取完成，字段映射完成。')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '复制原文' })).not.toBeInTheDocument()
+})
+
+it('keeps the original reply when the turn also carries another artifact alongside a summarizable one (#545 复审)', () => {
+  // 一个可摘要 + 一个不可摘要（导出产物）：替换会遮蔽导出完成的确认，保守保留原文。
+  const conversation = classifyConversation(originalReply, [
+    classificationArtifact({ log_types: [{ name: 'web', count: 28 }], coverage: { matched_lines: 111, total_lines: 111 } }),
+    { id: 'art-4', run_id: 'run-parse', file_id: 'f1', kind: 'config_export', status: 'published', current: true, result_message_id: 'm-reply' } as never,
+  ])
+  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  expect(screen.getByText(originalReply)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '复制原文' })).not.toBeInTheDocument()
+})
+
+it('keeps the original reply for fill-operation artifacts even when the summary has field counts (#545 复审)', () => {
+  // enum_fill / threat_fill 发布的映射产物带 operation 元数据，不是映射生成结论——回退原文。
+  const conversation = classifyConversation('枚举值填充完成：事件结果 6 个值已写入当前配置。', [
+    { id: 'art-5', run_id: 'run-parse', file_id: 'f1', kind: 'field_mapping', status: 'published', current: true, result_message_id: 'm-reply', operation: 'enum_fill', target_fields: ['事件结果'], summary: { rule_count: 4, field_count: 44, matched_count: 36, unmatched_count: 8, parse_error_count: 0 } } as never,
+  ])
+  render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+  expect(screen.getByText('枚举值填充完成：事件结果 6 个值已写入当前配置。')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: '复制原文' })).not.toBeInTheDocument()
 })
