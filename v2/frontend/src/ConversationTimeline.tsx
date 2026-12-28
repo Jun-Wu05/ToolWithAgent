@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Artifact, type Conversation, type EnumPreview, type FieldChangeSummary, type FieldMappingArtifact, type FileRecord, type Message, type ProgressSummary, type Run, type RunEvent, type Suggestion } from './api'
 import { businessName, phaseName, pipelineStageName, pipelineErrorName } from './BusinessWorkspace'
 import { Icon, ResultCard, StatusDot, StatusText, type IconName } from './VisualPrimitives'
@@ -17,6 +17,20 @@ const fileIconName = (name: string): IconName => {
   return 'file'
 }
 const sizeText = (size?: number) => size != null ? (size / 1024).toFixed(1) + ' KB' : '已上传'
+/** U3 #542：本地日期键与分隔条标签——轮次头部时间缺失或无效时不插日期分隔。 */
+const localDayKey = (value?: string) => {
+  const date = value ? new Date(value) : null
+  return date && !isNaN(date.getTime()) ? `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}` : null
+}
+const dayLabel = (value: string, referenceYear: number | null) => {
+  const date = new Date(value)
+  const sameYear = referenceYear == null || date.getFullYear() === referenceYear
+  return date.toLocaleDateString('zh-CN', sameYear ? { month: 'long', day: 'numeric' } : { year: 'numeric', month: 'long', day: 'numeric' })
+}
+const yearOf = (value?: string) => {
+  const date = value ? new Date(value) : null
+  return date && !isNaN(date.getTime()) ? date.getFullYear() : null
+}
 
 export type Turn = {
   message: Message
@@ -378,7 +392,7 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
   const renderArtifact = (artifact: Artifact) => artifact.kind === 'field_mapping' ? renderers.mappingSummary(artifact) : artifact.kind === 'log_classification' ? renderers.classificationCard(artifact) : renderers.businessCard(artifact)
   return <div className="timeline">
     {conversation.messages.length === 0 && conversation.files.length === 0 && <div className="empty-state compact"><h2>这段会话还没有内容</h2><p>发送消息或上传文件，工作台会在这里显示进展。</p></div>}
-    {rounds.map(({ head, members }) => {
+    {rounds.map(({ head, members }, index) => {
       const headIsUser = head.actor === 'user'
       // #496 B2：回复行已披露的 Run 由回复行承担摘要，操作卡不重复渲染披露。
       const coveredRunIds = new Set(members.flatMap(({ message, runs }) => {
@@ -386,9 +400,16 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
         const turnRun = (message.run_id ? runs.find(run => run.id === message.run_id) || conversation.runs.find(run => run.id === message.run_id) : undefined) || runs.at(-1)
         return turnRun ? [turnRun.id] : []
       }))
-      return <div className="chat-round" key={head.id}>
-        {/* 轮次头每轮只出现一次（#472）：沿用批准对话外观，仅保留可访问文字，不做视觉身份列。 */}
-        <div className="message-head round-head"><strong>{headIsUser ? '你' : 'ToolWithAgent'}</strong><time>{readableTime(head.created_at)}</time></div>
+      // U3 #542：跨天会话在轮次之间插日期分隔——上一轮与本轮的头部时间都有效且日期不同才插，缺失或无效不插。
+      const prevHead = index > 0 ? rounds[index - 1].head : null
+      const prevKey = prevHead ? localDayKey(prevHead.created_at) : null
+      const referenceYear = yearOf(rounds[0]?.head.created_at)
+      const dayText = prevKey != null && head.created_at && localDayKey(head.created_at) !== prevKey ? dayLabel(head.created_at, referenceYear) : null
+      return <Fragment key={head.id}>
+        {dayText && <div className="timeline-day" role="separator" aria-label={dayText}>{dayText}</div>}
+        <div className="chat-round">
+          {/* 轮次头每轮只出现一次（#472）：U3 #542 起平时隐藏，悬停或键盘聚焦轮次时显示，时间带原生 title。 */}
+          <div className="message-head round-head"><strong>{headIsUser ? '你' : 'ToolWithAgent'}</strong><time title={head.created_at ? new Date(head.created_at).toLocaleString('zh-CN') : undefined}>{readableTime(head.created_at)}</time></div>
         {members.map(({ message, artifacts, fieldChanges, runs }) => {
           // 回复经 message.run_id 正挂；输入行（用户文本）经 run.message_id 反向挂到 turn.runs，取最近一次尝试。
           const turnRun = (message.run_id ? runs.find(run => run.id === message.run_id) || conversation.runs.find(run => run.id === message.run_id) : undefined) || runs.at(-1)
@@ -401,7 +422,8 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
                 : <div className={'chat-body'}><div className="chat-stack"><article className={'message ' + (isUser ? 'from-user' : '')}><p>{message.content}</p>{!isUser && turnRun?.kind === 'file_ingest' && turnRun.status === 'succeeded' && conversation.files.some(file => file.id === turnRun.file_id && file.role === 'enum_mapping') && <EnumPreviewCard key={turnRun.file_id} fileId={turnRun.file_id!} actions={actions} />}{!isUser && !artifacts.some(artifact => artifact.kind === 'log_classification') && <SuggestionChips message={message} actions={actions} />}{artifacts.map(artifact => <div className="timeline-attached" key={artifact.id}>{renderArtifact(artifact)}</div>)}{fieldChanges.map(change => <div className="timeline-attached" key={change.run_id}><FieldChangeCard change={change} actions={actions} /></div>)}</article>{turnRun && (!isUser || ACTIVE_RUN_STATUSES.includes(turnRun.status)) && <div className="chat-run-row"><RunDisclosure key={turnRun.id} run={turnRun} liveEvents={liveEvents?.[turnRun.id]} /><RunJumpButton onOpen={() => actions.onOpenRun(turnRun.id)} /></div>}</div>{!isUser && renderers.paramsForm?.(message, turnRun)}</div>}
           </div>
         })}
-      </div>
+        </div>
+      </Fragment>
     })}
     {connectionNotice && <div className={'timeline-system-notice timeline-system-' + connectionNotice.kind} role="status">
       <span className="timeline-system-dot" aria-hidden="true" />

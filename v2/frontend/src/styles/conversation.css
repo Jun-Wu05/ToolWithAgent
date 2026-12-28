@@ -27,17 +27,25 @@
 /* #472 轮次分组：U3 #542 起轮次间距 24px（--space-5）、轮内成员 12px（--space-3）；轮次头每轮仅一个，
  * 平时隐藏、悬停或键盘聚焦轮次时显示（见下方 .chat-round .message-head）。 */
 .chat-round { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; min-width: 0; }
+/* U3 #542：轮次头平时不占版面，悬停或键盘聚焦轮次时显示（时间带原生 title）；不再用 clip 视觉隐藏。 */
 .chat-round .message-head {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+  display: none;
+  justify-content: space-between;
+  gap: 18px;
+  color: var(--muted-foreground);
+  font-size: var(--fs-caption);
+  margin-bottom: 8px;
 }
+.chat-round:hover .message-head, .chat-round:focus-within .message-head { display: flex; }
+/* U3 #542：跨天日期分隔条——居中文字 + 两侧细分隔线。 */
+.timeline-day {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--faint);
+  font-size: var(--fs-caption);
+}
+.timeline-day::before, .timeline-day::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
 .chat-row { display: flex; gap: 0; align-items: flex-start; width: 100%; min-width: 0; }
 .chat-row-user { justify-content: flex-end; }
 .chat-row .chat-body { min-width: 0; flex: 1; }
@@ -203,9 +211,10 @@
 .file-message .file-row { margin: 0; }
 /* #472 file-row 收编进统一卡片外壳：标题/元信息/操作走 result-card 结构，仅保留紧凑内边距差异。 */
 .file-row { padding: 12px 14px; gap: 9px; font-size: var(--fs-secondary); }
-/* #529：文件卡头部固定两列（文件名 + meta）——文件名列可收缩、尾部省略号，完整名悬停可见；
- * 任何宽度保持单行，meta 不再掉行、文件名不再溢出卡片。 */
-.file-row .result-card-head { display: grid; grid-template-columns: minmax(0, max-content) auto; align-items: baseline; }
+/* #529：文件卡头部网格化——文件名列可收缩、尾部省略号，完整名悬停可见；任何宽度保持单行，
+ * meta 不再掉行、文件名不再溢出卡片。U3 #542 起头部是三元素（图标 + 文件名 + meta），
+ * 显式三列：图标内容宽、标题占中段可收缩省略、meta 靠右。 */
+.file-row .result-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; }
 .file-row .result-card-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-row .result-card-meta { justify-content: flex-end; }
 .file-icon { display: inline-flex; align-items: center; font-size: 16px; color: var(--accent); }

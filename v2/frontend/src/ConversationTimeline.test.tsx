@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { buildTurns, ConversationTimeline, dedupeStepLines, operationParamText } from './ConversationTimeline'
 import { api } from './api'
 import type { Conversation, EnumPreview, Run } from './api'
@@ -122,6 +122,42 @@ it('opens the current run from the operation chip; without runs the chip is not 
   render(<ConversationTimeline conversation={orphan} actions={noopActions} renderers={renderers} />)
   expect(screen.getByRole('button', { name: '日志类型提取' })).toBeDisabled()
   cleanup()
+})
+
+describe('day separators between rounds (#542)', () => {
+  beforeAll(() => { vi.stubEnv('TZ', 'Asia/Shanghai') })
+  afterAll(() => { vi.unstubAllEnvs() })
+  const at = (id: string, iso: string) => ({ id, actor: 'user' as const, kind: 'text' as const, content: id, created_at: iso })
+  const reply = (id: string, iso: string) => ({ id, actor: 'assistant' as const, kind: 'text' as const, content: '回复 ' + id, created_at: iso })
+
+  it('does not insert a separator within the same day', () => {
+    const conversation: Conversation = { ...base, files: [], runs: [], messages: [at('m1', '2026-12-13T10:00:00+08:00'), reply('a1', '2026-12-13T10:01:00+08:00'), at('m2', '2026-12-13T18:00:00+08:00')] }
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+    expect(screen.queryAllByRole('separator')).toHaveLength(0)
+    cleanup()
+  })
+
+  it('inserts one separator on a new day, labeled without the year in the current year', () => {
+    const conversation: Conversation = { ...base, files: [], runs: [], messages: [at('m1', '2026-12-13T10:00:00+08:00'), reply('a1', '2026-12-13T10:01:00+08:00'), at('m2', '2026-12-14T09:00:00+08:00')] }
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+    expect(screen.getAllByRole('separator')).toHaveLength(1)
+    expect(screen.getByRole('separator', { name: '12月14日' })).toBeInTheDocument()
+    cleanup()
+  })
+
+  it('labels a separator from another year with the year', () => {
+    const conversation: Conversation = { ...base, files: [], runs: [], messages: [at('m1', '2025-12-30T10:00:00+08:00'), at('m2', '2026-01-02T09:00:00+08:00')] }
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+    expect(screen.getByRole('separator', { name: '2026年1月2日' })).toBeInTheDocument()
+    cleanup()
+  })
+
+  it('does not insert a separator when the round head has no time', () => {
+    const conversation: Conversation = { ...base, files: [], runs: [], messages: [at('m1', '2026-12-13T10:00:00+08:00'), { id: 'm2', actor: 'user', kind: 'text', content: 'm2' }] }
+    render(<ConversationTimeline conversation={conversation} actions={noopActions} renderers={renderers} />)
+    expect(screen.queryAllByRole('separator')).toHaveLength(0)
+    cleanup()
+  })
 })
 
 it('summarizes submitted parameters across upload, mapping and operations', () => {
