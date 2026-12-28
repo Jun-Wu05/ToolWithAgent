@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Artifact, type Conversation, type EnumPreview, type FieldChangeSummary, type FieldMappingArtifact, type FileRecord, type Message, type ProgressSummary, type Run, type RunEvent, type Suggestion } from './api'
 import { businessName, phaseName, pipelineStageName, pipelineErrorName } from './BusinessWorkspace'
-import { Icon, ResultCard, StatusText } from './VisualPrimitives'
+import { Icon, ResultCard, StatusText, type IconName } from './VisualPrimitives'
 
 const statusName: Record<string, string> = {
   queued: '排队中', pending: '排队中', running: '运行中', cancelling: '取消中', succeeded: '已完成',
@@ -9,6 +9,13 @@ const statusName: Record<string, string> = {
 }
 const readableTime = (value?: string) => value ? new Date(value).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const usageName = (role?: string) => role === 'enum_mapping' ? '枚举映射附件' : '主数据'
+/** U3 #542：文件卡图标按类型选择——文本日志 file-text，表格附件 table，其余 file。 */
+const fileIconName = (name: string): IconName => {
+  const suffix = name.split('.').pop()?.toLowerCase() || ''
+  if (['xlsx', 'xls', 'csv'].includes(suffix)) return 'table'
+  if (['log', 'txt', 'json', 'jsonl', 'md'].includes(suffix)) return 'file-text'
+  return 'file'
+}
 const sizeText = (size?: number) => size != null ? (size / 1024).toFixed(1) + ' KB' : '已上传'
 
 export type Turn = {
@@ -142,7 +149,8 @@ export function FileRow({ file, actions, compact = false }: { file: FileRecord; 
   const mappingEligible = !compact && actions.canOperate && file.active !== false && file.role !== 'enum_mapping' && file.mapping_eligible
   const source = { id: file.id, kind: 'file' as const, label: file.name }
   return <ResultCard className="file-row" title={file.name} titleText={file.name}
-    meta={<><span className="file-icon" aria-hidden="true"><Icon name="file" size={16} /></span><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
+    leading={<span className="file-icon" aria-hidden="true"><Icon name={fileIconName(file.name)} size={16} /></span>}
+    meta={<><span>{file.active === false ? '历史输入 · ' : ''}{usageName(file.role)} · {sizeText(file.size)}</span><StatusText status={file.parse_status || ''} label={statusName[file.parse_status || ''] || '已登记'} /></>}
     actions={<>{parseEligible && <button className="button-primary" onClick={() => actions.onParseLog(file)} disabled={!!actions.actionBusy}>{actions.actionBusy === file.id ? '启动中…' : '提取日志类型'}</button>}{mappingEligible && <button className={parseEligible ? 'button-secondary mapping-entry' : 'button-primary mapping-entry'} onClick={() => actions.onMappingSource(source)} disabled={!!actions.actionBusy}>标准字段映射</button>}</>}>
     {/* #510 O1：分类特征字段属低频输入，收进「高级选项」折叠区；契约（onFeatureField）不变。 */}
     {parseEligible && <details className="file-advanced">
