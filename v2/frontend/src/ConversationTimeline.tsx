@@ -412,8 +412,9 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
       const dayText = head.created_at && prevKey != null && dayKey != null && dayKey !== prevKey ? dayLabel(head.created_at, referenceYear) : null
       return <Fragment key={head.id}>
         {dayText && <div className="timeline-day" role="separator" aria-label={dayText}>{dayText}</div>}
-        <div className="chat-round">
-          {/* 轮次头每轮只出现一次（#472）：U3 #542 起平时隐藏，悬停或键盘聚焦轮次时显示，时间带原生 title。 */}
+        {/* 轮次头每轮只出现一次（#472）：U3 #542 起平时隐藏、悬停或键盘聚焦轮次时显示；
+         * 作者与时间对读屏用户由容器 aria-label 承载（复审：视觉隐藏元素的栅格相位会扰动全行文字渲染）。 */}
+        <div className="chat-round" role="group" aria-label={(headIsUser ? '你' : 'ToolWithAgent') + (head.created_at ? ' ' + readableTime(head.created_at) : '')}>
           <div className="message-head round-head"><strong>{headIsUser ? '你' : 'ToolWithAgent'}</strong><time title={head.created_at ? new Date(head.created_at).toLocaleString('zh-CN') : undefined}>{readableTime(head.created_at)}</time></div>
         {members.map(({ message, artifacts, fieldChanges, runs }) => {
           // 回复经 message.run_id 正挂；输入行（用户文本）经 run.message_id 反向挂到 turn.runs，取最近一次尝试。
