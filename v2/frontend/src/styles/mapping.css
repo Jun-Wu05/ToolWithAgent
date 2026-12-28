@@ -200,7 +200,7 @@
 .mapping-summary-card .summary-table tbody tr:hover { background: var(--surface-inset); }
 .mapping-summary-card .summary-table .mapping-select { font-size: 13px; min-height: 32px; }
 .mapping-summary-card .summary-toggle { margin-top: 2px; }
-.mapping-summary-card .summary-changes { margin-top: 12px; border-top: 1px dashed var(--border-subtle); padding-top: 8px; }
+.mapping-summary-card .summary-changes { margin-top: 12px; border-top: 1px solid var(--border-subtle); padding-top: 8px; }
 .mapping-summary-card .summary-changes h4 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
 
 /* StandardFieldPicker popover */

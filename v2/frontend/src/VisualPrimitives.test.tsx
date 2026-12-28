@@ -68,6 +68,13 @@ describe('approved visual primitives', () => {
     expect(within(card).getByText('11月26日 14:00')).toBeVisible()
     expect(within(card).getByText('已识别出 3 类日志。')).toBeVisible()
   })
+  it('renders an optional leading slot before the title (#542)', () => {
+    render(<ResultCard leading={<span data-testid="leading-icon" />} title="日志类型提取完成" />)
+    const leading = screen.getByTestId('leading-icon')
+    const first = leading.closest('.result-card-head')?.firstElementChild
+    expect(first).toHaveClass('result-card-leading')
+    expect(first).toContainElement(leading)
+  })
   it('keeps overflow actions hidden until expanded, closes after selection or Escape and restores toggle focus', () => {
     const picked = vi.fn()
     render(<OverflowMenu items={[

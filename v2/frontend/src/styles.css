@@ -300,7 +300,8 @@ select { font-size: var(--fs-secondary); }
 }
 .result-card strong { font-size: var(--fs-card); }
 .result-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.result-card-title { font-size: var(--fs-card); font-weight: 600; margin: 0; }
+.result-card-leading { align-self: center; display: inline-flex; flex: none; }
+.result-card-title { flex: 1 1 0; min-width: 0; font-size: var(--fs-card); font-weight: 600; margin: 0; }
 .result-card-meta { color: var(--muted-foreground); font-size: var(--fs-caption); display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .result-card-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .result-card .button-secondary { justify-self: start; }

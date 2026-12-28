@@ -6,6 +6,8 @@ export type IconName =
   | 'plus'
   | 'edit'
   | 'file'
+  | 'file-text'
+  | 'table'
   | 'chevron-right'
   | 'chevron-down'
   | 'more'
@@ -22,6 +24,8 @@ export const ICON_NAMES: readonly IconName[] = [
   'plus',
   'edit',
   'file',
+  'file-text',
+  'table',
   'chevron-right',
   'chevron-down',
   'more',
@@ -59,6 +63,10 @@ export function Icon({ name, size = 14, className = '' }: { name: IconName; size
       return <svg {...common}><path d="M11.3 2.7a1.5 1.5 0 0 1 2.1 2.1L5.8 12.4 2.5 13.5l1.1-3.3 7.7-7.5Z" /></svg>
     case 'file':
       return <svg {...common}><path d="M4 2h5.2L12.5 5.3V13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z" /><path d="M9 2v3.5h3.5M5.5 8.5h5M5.5 11h3.5" /></svg>
+    case 'file-text':
+      return <svg {...common}><path d="M3.5 2.5h9a.8.8 0 0 1 .8.8v9.4a.8.8 0 0 1-.8.8h-9a.8.8 0 0 1-.8-.8V3.3a.8.8 0 0 1 .8-.8Z" /><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h5M5.5 13h3.5" /></svg>
+    case 'table':
+      return <svg {...common}><rect x="2.5" y="3" width="11" height="10" rx="1" /><path d="M2.5 6.5h11M6.75 6.5V13M10.25 6.5V13" /></svg>
     case 'chevron-right':
       return <svg {...common}><path d="M6 3.5 10.5 8 6 12.5" /></svg>
     case 'chevron-down':
@@ -139,12 +147,12 @@ export function TaskHintBar({ state, status, title, description, children }: {
 
 /** 统一结果卡外壳（#472 C2）：标题/摘要/预览/操作区四段一体；标题统一为卡片内唯一 h3，不再混用 strong/h4。
  *  #529：titleText 提供原生悬停提示（文件卡长文件名截断省略后完整名可见）。 */
-export function ResultCard({ id, className = '', label, title, titleText, meta, actions, children }: {
-  id?: string; className?: string; label?: string; title: ReactNode; titleText?: string; meta?: ReactNode
+export function ResultCard({ id, className = '', label, leading, title, titleText, meta, actions, children }: {
+  id?: string; className?: string; label?: string; leading?: ReactNode; title: ReactNode; titleText?: string; meta?: ReactNode
   actions?: ReactNode; children?: ReactNode
 }) {
   return <article className={'result-card' + (className ? ' ' + className : '')} id={id} aria-label={label}>
-    <div className="result-card-head"><h3 className="result-card-title" title={titleText}>{title}</h3>{meta != null && <div className="result-card-meta">{meta}</div>}</div>
+    <div className="result-card-head">{leading != null && <span className="result-card-leading" aria-hidden="true">{leading}</span>}<h3 className="result-card-title" title={titleText}>{title}</h3>{meta != null && <div className="result-card-meta">{meta}</div>}</div>
     {children}
     {actions != null && <div className="result-card-actions">{actions}</div>}
   </article>
