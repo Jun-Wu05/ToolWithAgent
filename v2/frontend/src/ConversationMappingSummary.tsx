@@ -142,7 +142,7 @@ export function MappingSummaryCard({ artifact, draftId, draftSummary, editable =
   const rows = view ? (expanded ? view.items : view.items.slice(0, summaryLimit)) : []
   const changeView = changesExpanded ? changeRows : changeRows.slice(0, summaryLimit)
   // #461：卡片标题与摘要跟随输入意图——填充产物（operation 元数据）不再冒充「标准字段映射」。
-  const fillTitle = artifact.operation === 'enum_fill' ? '枚举值填充完成' : artifact.operation === 'threat_fill' ? '威胁类型填充完成' : null
+  const fillTitle = artifact.operation === 'enum_fill' ? '枚举值填充结果' : artifact.operation === 'threat_fill' ? '威胁类型填充结果' : null
   // #465 三层分工：填充卡自足承载操作——无映射表格、无行内编辑、无草稿区、无后续处理入口，
   // 只留标题 + 目标字段摘要 + 单一主操作（默认先在结果工作区复核，无入口时下载配置即主操作）。
   if (fillTitle) return <ResultCard className="mapping-summary-card" id={'mapping-' + artifact.id} title={fillTitle} meta={readableTime(artifact.created_at)}
@@ -151,7 +151,7 @@ export function MappingSummaryCard({ artifact, draftId, draftSummary, editable =
     {!artifact.current && <p className="mapping-warning">结果已过期，可查看和下载历史配置。</p>}
     {downloadError && <p className="mapping-error" role="alert">{downloadError}</p>}
   </ResultCard>
-  return <ResultCard className="mapping-summary-card" id={'mapping-' + artifact.id} title="标准字段映射完成" meta={readableTime(artifact.created_at)}
+  return <ResultCard className="mapping-summary-card" id={'mapping-' + artifact.id} title="标准字段映射结果" meta={readableTime(artifact.created_at)}
     actions={<><button className="button-primary" onClick={onOpenFull} disabled={saving || !!pendingEdit || !!scope}>查看完整结果</button>{editable && artifact.current && !editing && <button className="button-secondary" onClick={() => setEditing(true)} disabled={saving || !!pendingEdit || !!scope}>行内调整</button>}{editing && <button className="button-secondary" onClick={() => { setEditing(false); setCatalog([]) }} disabled={saving || !!pendingEdit || !!scope}>结束调整</button>}{onOpenDrawer && <button className="button-secondary" onClick={onOpenDrawer} disabled={saving || !!pendingEdit || !!scope}>后续处理</button>}<button className="button-secondary" onClick={onDownload} disabled={downloading || saving || !!pendingEdit || !!scope}>{downloading ? '下载中…' : '下载配置'}</button></>}>
     <p>{artifact.summary.rule_count} 条子规则，{artifact.summary.field_count} 个字段 · 映射成功 {artifact.summary.matched_count} · 未匹配 {artifact.summary.unmatched_count} · 解析异常 {artifact.summary.parse_error_count}</p>
     {(artifact.summary.uncertain_annotation_count || 0) > 0 && <p className="mapping-warning">待人工确认：{artifact.summary.uncertain_annotation_count} 条事件名称标注。</p>}

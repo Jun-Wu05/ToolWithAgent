@@ -169,7 +169,7 @@ for (const size of sizes) {
       test('conversation', async ({ page }) => {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
-        await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.getByRole('heading', { level: 3, name: '日志分类结果' }).first()).toBeVisible()
         // 防降级基线：夹具覆盖不全时卡片会以 role=alert 错误条渲染，此处必须为零。
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
         await expect(page).toHaveScreenshot()
@@ -178,7 +178,7 @@ for (const size of sizes) {
       test('trajectory', async ({ page }) => {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
-        await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.getByRole('heading', { level: 3, name: '日志分类结果' }).first()).toBeVisible()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
         // #529：跳转入口已改行尾图标「在轨迹中查看」。
         await page.getByRole('button', { name: '在轨迹中查看' }).first().click()
@@ -199,7 +199,7 @@ for (const size of sizes) {
       test('header-menu', async ({ page }) => {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
-        await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.getByRole('heading', { level: 3, name: '日志分类结果' }).first()).toBeVisible()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
         // #529：顶栏「···」菜单展开态——portal 到 body + 固定定位，必须完整可见（含 danger 项错误色）。
         await page.getByRole('button', { name: '会话操作' }).click()
@@ -210,7 +210,7 @@ for (const size of sizes) {
       test('clear-confirm-dialog', async ({ page }) => {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
-        await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.getByRole('heading', { level: 3, name: '日志分类结果' }).first()).toBeVisible()
         await expect(page.locator('[role="alert"]')).toHaveCount(0)
         await page.getByRole('button', { name: '会话操作' }).click()
         await expectFullyInViewport(page, page.getByRole('menuitem', { name: '清空业务数据（保留历史）' }))
@@ -245,7 +245,7 @@ for (const size of sizes) {
       test('results-panel', async ({ page }) => {
         const traffic = await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
-        await expect(page.getByText('日志类型提取完成').first()).toBeVisible()
+        await expect(page.getByRole('heading', { level: 3, name: '日志分类结果' }).first()).toBeVisible()
         // 顶栏「结果与产物」打开资源工作区，在产物列表里点开第一个分类产物。
         await page.getByRole('button', { name: '结果与产物' }).click()
         const results = page.getByRole('region', { name: '结果与产物' })

@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Artifact, type Conversation, type EnumPreview, type FieldChangeSummary, type FieldMappingArtifact, type FileRecord, type Message, type ProgressSummary, type Run, type RunEvent, type Suggestion } from './api'
 import { businessName, phaseName, pipelineStageName, pipelineErrorName } from './BusinessWorkspace'
-import { Icon, ResultCard, StatusDot, StatusText, type IconName } from './VisualPrimitives'
+import { CopyButton, Icon, ResultCard, StatusDot, StatusText, type IconName } from './VisualPrimitives'
+import { summarizeArtifact } from './workbench/summarizeArtifact'
 
 const statusName: Record<string, string> = {
   queued: '排队中', pending: '排队中', running: '运行中', cancelling: '取消中', succeeded: '已完成',
@@ -251,6 +252,22 @@ function FieldChangeCard({ change, actions }: { change: FieldChangeSummary; acti
   </ResultCard>
 }
 
+/** U4 #544：有结果卡的助手回复只留一句结论，原文经「复制原文」可得（复制后端原文）；纯文本回复不变。
+ *  恰好带一个产物且可摘要（log_classification / field_mapping，非填充操作）才替换——
+ *  轮次还带其他产物时替换会遮蔽其他结果的确认，保守保留原文；用户消息不带产物，恒走原文。
+ *  复制可能失败（剪贴板不可用/被拒），原文同时折叠在「查看原文」里展开可得，不依赖复制成功。 */
+function ReplyBody({ content, artifacts }: { content: string; artifacts: Artifact[] }) {
+  const summary = artifacts.length === 1 ? summarizeArtifact(artifacts[0]!) : null
+  if (!summary) return <p>{content}</p>
+  return <>
+    <p>{summary}</p>
+    <div className="reply-original">
+      <CopyButton text={content} label="复制原文" />
+      <details><summary>查看原文</summary><pre>{content}</pre></details>
+    </div>
+  </>
+}
+
 export type StepLine = { label: string; detail: string; failed: boolean; running: boolean }
 
 /** 同一步骤的重复进度事件按 scope 合并取最新；末尾并入 Run 的真实失败原因，不逐条回放原始事件。 */
@@ -425,7 +442,7 @@ export function ConversationTimeline({ conversation, actions, renderers, liveEve
               ? <FileMessageCard message={message} conversation={conversation} liveEvents={liveEvents} actions={actions} />
               : message.kind === 'operation'
                 ? <OperationCard message={message} runs={runs} liveEvents={liveEvents} actions={actions} coveredRunIds={coveredRunIds} />
-                : <div className={'chat-body'}><div className="chat-stack"><article className={'message ' + (isUser ? 'from-user' : '')}><p>{message.content}</p>{!isUser && turnRun?.kind === 'file_ingest' && turnRun.status === 'succeeded' && conversation.files.some(file => file.id === turnRun.file_id && file.role === 'enum_mapping') && <EnumPreviewCard key={turnRun.file_id} fileId={turnRun.file_id!} actions={actions} />}{!isUser && !artifacts.some(artifact => artifact.kind === 'log_classification') && <SuggestionChips message={message} actions={actions} />}{artifacts.map(artifact => <div className="timeline-attached" key={artifact.id}>{renderArtifact(artifact)}</div>)}{fieldChanges.map(change => <div className="timeline-attached" key={change.run_id}><FieldChangeCard change={change} actions={actions} /></div>)}</article>{turnRun && (!isUser || ACTIVE_RUN_STATUSES.includes(turnRun.status)) && <div className="chat-run-row"><RunDisclosure key={turnRun.id} run={turnRun} liveEvents={liveEvents?.[turnRun.id]} /><RunJumpButton onOpen={() => actions.onOpenRun(turnRun.id)} /></div>}</div>{!isUser && renderers.paramsForm?.(message, turnRun)}</div>}
+                : <div className={'chat-body'}><div className="chat-stack"><article className={'message ' + (isUser ? 'from-user' : '')}><ReplyBody content={message.content} artifacts={artifacts} />{!isUser && turnRun?.kind === 'file_ingest' && turnRun.status === 'succeeded' && conversation.files.some(file => file.id === turnRun.file_id && file.role === 'enum_mapping') && <EnumPreviewCard key={turnRun.file_id} fileId={turnRun.file_id!} actions={actions} />}{!isUser && !artifacts.some(artifact => artifact.kind === 'log_classification') && <SuggestionChips message={message} actions={actions} />}{artifacts.map(artifact => <div className="timeline-attached" key={artifact.id}>{renderArtifact(artifact)}</div>)}{fieldChanges.map(change => <div className="timeline-attached" key={change.run_id}><FieldChangeCard change={change} actions={actions} /></div>)}</article>{turnRun && (!isUser || ACTIVE_RUN_STATUSES.includes(turnRun.status)) && <div className="chat-run-row"><RunDisclosure key={turnRun.id} run={turnRun} liveEvents={liveEvents?.[turnRun.id]} /><RunJumpButton onOpen={() => actions.onOpenRun(turnRun.id)} /></div>}</div>{!isUser && renderers.paramsForm?.(message, turnRun)}</div>}
           </div>
         })}
         </div>
