@@ -172,7 +172,6 @@ export function LogClassificationResult({ content, rowKeyPrefix = '' }: { conten
     ['字段分隔符', separatorText(data.delimit)],
     ['键值分隔符', separatorText(data.tab)],
   ]
-  const fieldLabel = headerFeature ? '日志头特征' : featureField ? `${featureField} 字段` : ''
   const hasRuleInfo = !!(data.delimit || data.tab || data.analysisEntries.length || (isJson && featureField))
   const ruleSentence = !hasRuleInfo ? null : isJson
     ? (featureField ? `先按 JSON 结构读取日志正文，再通过 ${featureField} 定位分类值。` : '先按 JSON 结构读取日志正文，再定位分类值。')
@@ -180,7 +179,7 @@ export function LogClassificationResult({ content, rowKeyPrefix = '' }: { conten
       ? `按字段分隔符 ${data.delimit.raw} 读取键值对，再按 ${data.tab.raw} 区分键和值${featureField ? `，以 ${featureField} 的值分类` : ''}。单竖线 | 与双竖线 || 必须保持区别。`
       : featureField ? `以 ${featureField} 的值分类。` : '分类规则未记录。'
   return <section className="lcr" aria-label="日志类型提取结果">
-    <p className="lcr-intro">{fieldLabel ? `已按 ${fieldLabel}识别出 ${rows.length} 类日志。` : `已识别出 ${rows.length} 类日志。`}每类保留一条样例，展开即可查看完整内容。</p>
+    <p className="lcr-intro">每类保留一条样例，展开即可查看完整内容。</p>
     {data.invalidCount > 0 && <p className="lcr-invalid" role="status">部分明细格式异常，已跳过 {data.invalidCount} 项无效行。</p>}
     <div className={'lcr-summary' + (isJson ? ' lcr-summary-json' : '')}>{facts.map(([label, value]) => <div className="lcr-fact" key={label}><span className="lcr-fact-label">{label}</span><div className="lcr-fact-value">{value}</div></div>)}</div>
     <div className="lcr-toolbar">
@@ -258,7 +257,7 @@ export function LogClassificationCard({ artifact, identityKey, actions, footnote
       .catch(caught => { if (live) setState({ status: 'error', message: caught instanceof Error ? caught.message : '分类明细读取失败。' }) })
     return () => { live = false }
   }, [artifact.id, identityKey, retry])
-  return <ResultCard className="ledger-row lcr-card" label="日志类型提取结果" title="日志类型提取完成" meta={readableTime(artifact.created_at)} actions={actions}>
+  return <ResultCard className="ledger-row lcr-card" label="日志类型提取结果" title="日志分类结果" meta={readableTime(artifact.created_at)} actions={actions}>
     {artifact.status === 'stale' && <p className="mapping-warning">历史结果，可查看和下载。</p>}
     {state.status === 'loading' && <p role="status">正在读取分类明细…</p>}
     {state.status === 'error' && <p role="alert" className="mapping-error">{state.message} <button type="button" className="button-text" onClick={() => setRetry(retry + 1)}>重试</button></p>}

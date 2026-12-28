@@ -393,6 +393,14 @@ describe('LogClassificationCard 读取与隔离', () => {
     render(<LogClassificationCard artifact={{ ...artifact, status: 'stale' }} identityKey="u1:conv-1:cls-1" />)
     expect(await screen.findByText('历史结果，可查看和下载。')).toBeTruthy()
   })
+
+  it('卡片标题名词化，aria-label 口径不变（#544）', async () => {
+    vi.mocked(api.artifactContent).mockResolvedValue(kvContent)
+    render(<LogClassificationCard artifact={artifact} identityKey="u1:conv-1:cls-1" />)
+    expect(await screen.findByRole('heading', { level: 3, name: '日志分类结果' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { level: 3, name: '日志类型提取完成' })).toBeNull()
+    expect(screen.getAllByLabelText('日志类型提取结果').length).toBeGreaterThan(0)
+  })
 })
 
 describe('ArtifactValues 分类分支', () => {

@@ -433,7 +433,7 @@ describe('V2 workbench', () => {
     await screen.findByRole('button', { name: '登录事件' })
     expect(screen.getByText('（覆盖 3/4 行）')).toBeInTheDocument()
     // #435 Phase 2：正式产物在时间线以紧凑台账行呈现。
-    expect(screen.getByText('日志类型提取完成').closest('article')).toHaveClass('ledger-row')
+    expect(screen.getByText('日志分类结果').closest('article')).toHaveClass('ledger-row')
     // #472 J3：分类卡恰一个主操作（默认下一步=标准字段映射），其余低频动作收进「···」次级区。
     expect(screen.getByRole('button', { name: '标准字段映射' })).toHaveClass('button-primary')
     expect(screen.queryByRole('button', { name: '查看产物' })).not.toBeInTheDocument()
