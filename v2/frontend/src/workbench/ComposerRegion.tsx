@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { Identity, ProgressSummary, Run } from '../api'
 import { businessName, progressLabel } from '../BusinessWorkspace'
 import { Icon, OverflowMenu, TaskHintBar, type OverflowItem } from '../VisualPrimitives'
@@ -80,6 +80,8 @@ export function ComposerRegion({
 }: ComposerRegionProps) {
   const canSend = identity?.role === 'user'
   const [chipsExpanded, setChipsExpanded] = useState(false)
+  // U5 #546：输入坞 textarea 聚焦态——提示文字只在聚焦且有内容时显示（见 .composer-hint）。
+  const [composerFocused, setComposerFocused] = useState(false)
   const roleLocked = busy || uploading || clearBusy || loading
   // #511 O2：仅附件无文本时发送按钮变「上传」，只执行上传（#457 发送链不加拦截分支）。
   const attachmentsOnly = pendingFiles.length > 0 && !draft.trim()
@@ -104,6 +106,31 @@ export function ComposerRegion({
     }
   }
 
+  const textareaDisabled = busy || clearBusy || loading || hasSendResolution
+  // U5 #546：发送钮三态——运行中（activeRun 存在且 user 身份且非请求在途）主按钮位变「停止」，
+  // 复用既有 requestStopRun →「停止执行」确认弹窗，不新增取消链路；Enter 发送链不变（#478 拦截顺序不动）。
+  // TaskHintBar 内「停止」文字钮随之退场，停止入口统一到发送钮位（轨迹页 onStop 入口不变）。
+  const runningStop =
+    !!activeRun && identity?.role === 'user' && !busy && !uploading && !clearBusy && !loading
+  const sendLabel = runningStop
+    ? '停止执行'
+    : busy
+      ? '处理中…'
+      : uploading
+        ? '上传校验中…'
+        : attachmentsOnly
+          ? '上传'
+          : '发送'
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  // U5 #546：textarea 随内容增高（1 行起步，6 行封顶后内滚，见 .composer textarea 的 max-height）；
+  // 先归 auto 再取 scrollHeight，保证删除内容时能正确收缩。jsdom 里 scrollHeight 恒为 0，不影响断言。
+  useLayoutEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = el.scrollHeight + 'px'
+  }, [draft])
+
   return (
     <div className="composer-region" hidden={hidden}>
       {/* #496 D3：非用户身份为只读观察——禁用发送入口并就近说明，不再让发送静默失败。 */}
@@ -121,11 +148,6 @@ export function ComposerRegion({
         {hintedRun && (
           <button className="button-text" onClick={() => onOpenRun(hintedRun.id)}>
             {hintState === 'failed' ? '查看失败原因' : '查看执行详情'}
-          </button>
-        )}
-        {activeRun && hintedRun?.id === activeRun.id && identity?.role === 'user' && (
-          <button className="button-text" onClick={() => onRequestStopRun(activeRun.id)} disabled={!!actionBusy}>
-            停止
           </button>
         )}
       </TaskHintBar>
@@ -215,54 +237,69 @@ export function ComposerRegion({
             )}
           </div>
         )}
-        <textarea
-          aria-label="消息内容"
-          placeholder="描述要处理的日志、字段或规则…"
-          value={draft}
-          onChange={event => onDraftChange(event.target.value)}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              onSend()
-            }
-          }}
-          rows={2}
-          disabled={busy || clearBusy || loading || hasSendResolution}
-        />
-        <div className="composer-toolbar">
-          <div>
-            <input
-              ref={fileInput}
-              type="file"
-              multiple
-              hidden
-              aria-label="选择文件"
-              onChange={event => onStageFiles(event.target.files)}
-            />
-            {/* #496 E1：映射附件专用选择器，选择即钉 enum_mapping。 */}
-            <input
-              ref={enumFileInput}
-              type="file"
-              multiple
-              hidden
-              aria-label="选择映射附件"
-              onChange={event => onStageEnumFiles(event.target.files)}
-            />
-            <button
-              className="attach-button"
-              onClick={() => fileInput.current?.click()}
-              disabled={!canSend || busy || uploading || clearBusy || loading}
-            >
-              <Icon name="plus" size={13} /> 添加文件
-            </button>
+        <div className="composer-row">
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            aria-label="选择文件"
+            onChange={event => onStageFiles(event.target.files)}
+          />
+          {/* #496 E1：映射附件专用选择器，选择即钉 enum_mapping。 */}
+          <input
+            ref={enumFileInput}
+            type="file"
+            multiple
+            hidden
+            aria-label="选择映射附件"
+            onChange={event => onStageEnumFiles(event.target.files)}
+          />
+          <button
+            className="attach-button"
+            aria-label="添加文件"
+            title="添加文件"
+            onClick={() => fileInput.current?.click()}
+            disabled={!canSend || busy || uploading || clearBusy || loading}
+          >
+            <Icon name="plus" size={16} />
+          </button>
+          <textarea
+            ref={textareaRef}
+            aria-label="消息内容"
+            placeholder="描述要处理的日志、字段或规则…"
+            value={draft}
+            onChange={event => onDraftChange(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                onSend()
+              }
+            }}
+            onFocus={() => setComposerFocused(true)}
+            onBlur={() => setComposerFocused(false)}
+            onPaste={event => {
+              // U5 #546：粘贴文件直接进入待上传清单；身份与禁用守卫与拖拽（App.tsx）一致。
+              const files = event.clipboardData?.files
+              if (files && files.length > 0 && identity?.role === 'user' && !textareaDisabled) {
+                event.preventDefault()
+                onStageFiles(files)
+              }
+            }}
+            rows={1}
+            disabled={textareaDisabled}
+          />
+          {composerFocused && draft.trim() && (
             <span className="composer-hint">Enter 发送 · Shift+Enter 换行</span>
-          </div>
+          )}
           <button
             className="button-primary send-button"
-            onClick={attachmentsOnly ? onUploadPending : onSend}
-            disabled={!(draft.trim() || pendingFiles.length > 0) || !canSend || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
+            aria-label={sendLabel}
+            title={sendLabel}
+            onClick={runningStop ? () => onRequestStopRun(activeRun.id) : attachmentsOnly ? onUploadPending : onSend}
+            disabled={runningStop ? !!actionBusy : !(draft.trim() || pendingFiles.length > 0) || !canSend || busy || uploading || clearBusy || loading || editingPending || hasSendResolution}
           >
-            {busy ? '处理中…' : uploading ? '上传校验中…' : attachmentsOnly ? '上传' : '发送'}
+            <Icon name={runningStop ? 'stop' : 'arrow-up'} size={16} />
           </button>
         </div>
       </div>

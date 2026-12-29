@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import type { Artifact, ClassificationArtifact, Conversation, FieldMappingArtifact, Message } from './api'
 import { AdminConsole } from './AdminConsole'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -230,6 +230,40 @@ export function App() {
 
   const { conversation, identity, activeId } = session
   const activeRun = conversation?.runs.find(run => RUNNING_STATUS.has(run.status))
+  // U5 #546：整页拖拽进入待上传清单——根节点监听 dragenter/over/leave/drop（计数器防嵌套抖动），
+  // 拖入显示全窗口 .drop-overlay（全站唯一虚线语义）；只读身份与非对话页签不响应，drop 始终阻止浏览器开文件。
+  const dragDepth = useRef(0)
+  const [dropOverlay, setDropOverlay] = useState(false)
+  const canStageDrop =
+    workspaceTab === 'conversation' &&
+    identity?.role === 'user' &&
+    !session.busy &&
+    !upload.uploading &&
+    !clearBusy &&
+    !session.loading
+  const hasDragFiles = (event: DragEvent<HTMLDivElement>) => Array.from(event.dataTransfer?.types || []).includes('Files')
+  const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    if (!canStageDrop || !hasDragFiles(event)) return
+    event.preventDefault()
+    dragDepth.current += 1
+    setDropOverlay(true)
+  }
+  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!canStageDrop || !hasDragFiles(event)) return
+    event.preventDefault()
+  }
+  const onDragLeave = () => {
+    dragDepth.current = Math.max(0, dragDepth.current - 1)
+    if (dragDepth.current === 0) setDropOverlay(false)
+  }
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    dragDepth.current = 0
+    setDropOverlay(false)
+    if (!canStageDrop) return
+    const files = event.dataTransfer?.files
+    if (files && files.length > 0) upload.stageFiles(files)
+  }
   const waitingRun = conversation?.runs.find(
     run => run.status === 'waiting_confirmation' && !conversation?.field_changes?.some(item => item.run_id === run.id)
   )
@@ -345,7 +379,12 @@ export function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+      {dropOverlay && (
+        <div className="drop-overlay">
+          <span>松开以添加文件</span>
+        </div>
+      )}
       <WorkbenchSidebar
         navOpen={session.navOpen}
         onToggleNav={() => session.setNavOpen(!session.navOpen)}

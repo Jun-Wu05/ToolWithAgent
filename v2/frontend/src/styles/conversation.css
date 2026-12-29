@@ -386,15 +386,20 @@
 }
 .composer-chip-more:hover { color: var(--foreground); border-color: var(--primary); }
 
+/* U5 #546：输入坞——radius-dock + shadow-dock 的胶囊容器，单行起步（53px）随内容增高，
+ * textarea 6 行（150px）封顶后内部滚动；attach 左、textarea 中、发送右同一行（flex-end 对齐）。 */
 .composer {
   width: 100%;
   margin: 0 auto;
+  position: relative;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--radius-dock);
   background: var(--surface-card);
+  box-shadow: var(--shadow-dock);
 }
 .composer textarea {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: block;
   background: transparent;
   color: var(--foreground);
@@ -402,37 +407,76 @@
   resize: none;
   font-size: var(--fs-card);
   line-height: 1.5;
-  min-height: 54px;
-  max-height: 160px;
-  padding: 12px 14px;
+  min-height: calc(var(--fs-card) * 1.5 + var(--space-2) * 2);
+  /* 6 行 = 行高 1.5 × 15px × 6 + 上下内边距 8px × 2 ≈ 151px；由 ComposerRegion 的自动增高配合内滚。 */
+  max-height: 151px;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
   outline: none;
 }
 .composer textarea:focus-visible { outline: none; }
 .composer:focus-within {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent);
+  box-shadow: var(--shadow-dock), 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent);
 }
-.composer-toolbar {
+.composer-row {
   display: flex;
-  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+/* dock 内图标钮基类：32px 命中区域；禁用态 = surface-inset 底 + faint 图标，不再是大块蓝灰。 */
+.composer .attach-button,
+.composer .send-button {
+  display: inline-flex;
   align-items: center;
-  padding: 0 10px 10px;
-  gap: 10px;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  border-radius: var(--radius-pill);
 }
-.composer-toolbar > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.composer-toolbar label { font-size: var(--fs-caption); color: var(--muted-foreground); }
-.composer-toolbar select {
-  max-width: 100%;
-  min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+.composer .attach-button {
+  background: transparent;
+  border: 0;
+  color: var(--muted-foreground);
+}
+.composer .attach-button:hover:not(:disabled) { color: var(--foreground); background: var(--surface-inset); }
+.composer .attach-button:disabled { color: var(--faint); background: transparent; }
+.composer .send-button { min-height: 32px; font-size: var(--fs-secondary); font-weight: 600; }
+.composer .send-button:disabled { background: var(--surface-inset); color: var(--faint); opacity: 1; }
+/* 提示文字：聚焦且有内容时淡入的右下角浮层，pointer-events 关闭、不参与布局（不引起抖动）。 */
+.composer-hint {
+  position: absolute;
+  right: calc(32px + var(--space-3) + var(--space-2));
+  bottom: var(--space-1);
+  color: var(--faint);
+  font-size: var(--fs-caption);
+  pointer-events: none;
+}
+
+/* U5 #546：整页拖拽覆盖层——全站唯一虚线语义（拖拽放置区）；pointer-events 关闭让 drop 落到根监听。 */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in oklab, var(--surface-base) 72%, transparent);
+  border: 2px dashed var(--primary);
+  pointer-events: none;
+}
+.drop-overlay span {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
   background: var(--surface-card);
-  color: var(--foreground);
-  padding: 8px;
+  box-shadow: var(--shadow-modal);
+  color: var(--primary);
+  font-size: var(--fs-title);
+  font-weight: 600;
 }
-.attach-button { display: inline-flex; align-items: center; gap: 5px; }
-.composer-hint { color: var(--muted-foreground); font-size: var(--fs-caption); margin-left: 12px; }
-.send-button { padding: 8px 17px; }
 
 @media (max-width: 760px) {
   .timeline { gap: var(--space-5); }
@@ -440,14 +484,6 @@
   .chat-row > .message { max-width: 92%; }
   .conversation-content { padding: 24px 16px; }
   .composer-region { padding: 12px 16px; }
-}
-
-@media (max-width: 750px) {
-  .composer-toolbar > div { gap: 6px; }
-  .composer-hint { display: none; }
-  .composer-toolbar label { font-size: var(--fs-caption); }
-  .composer-toolbar select { max-width: 145px; }
-  .composer-toolbar > .button-primary { min-width: 64px; white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {

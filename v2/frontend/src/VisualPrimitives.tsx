@@ -18,6 +18,8 @@ export type IconName =
   | 'trash'
   | 'tasks'
   | 'runs'
+  | 'arrow-up'
+  | 'stop'
 
 export const ICON_NAMES: readonly IconName[] = [
   'menu',
@@ -36,6 +38,8 @@ export const ICON_NAMES: readonly IconName[] = [
   'trash',
   'tasks',
   'runs',
+  'arrow-up',
+  'stop',
 ] as const
 
 /** 自绘内联 SVG 图标集（#479 W9）：不引第三方图标库，全部 16×16 栅格对齐、继承 currentColor，适配明暗主题。 */
@@ -93,6 +97,11 @@ export function Icon({ name, size = 14, className = '' }: { name: IconName; size
       return <svg {...common}><path d="M3 4.5l1 1 1.5-1.5M7.5 4.5h5" /><path d="M3 8.5l1 1 1.5-1.5M7.5 8.5h5" /><path d="M3 12.5l1 1 1.5-1.5M7.5 12.5h5" /></svg>
     case 'runs':
       return <svg {...common}><path d="M2 8.5h2.8l1.6-4.5 3.2 8 1.6-3.5H14" /></svg>
+    case 'arrow-up':
+      return <svg {...common}><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
+    case 'stop':
+      // 圆角方块（与 rect x=4 y=4 8×8 rx=1 等价）；图标集约定只用 path/circle，见 VisualPrimitives.test。
+      return <svg {...common}><path d="M5 4h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" fill="currentColor" stroke="none" /></svg>
   }
 }
 
