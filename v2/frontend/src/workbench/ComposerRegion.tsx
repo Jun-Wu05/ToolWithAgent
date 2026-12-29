@@ -107,7 +107,7 @@ export function ComposerRegion({
   }
 
   const textareaDisabled = busy || clearBusy || loading || hasSendResolution
-  // U5 #546：发送钮三态——运行中（activeRun 存在且 user 身份且非请求在途）主按钮位变「停止」，
+  // U5 #546：发送钮三态——运行中（activeRun 存在且 user 身份，且非请求在途 / 清数据 / 会话加载）主按钮位变「停止」，
   // 复用既有 requestStopRun →「停止执行」确认弹窗，不新增取消链路；Enter 发送链不变（#478 拦截顺序不动）。
   // TaskHintBar 内「停止」文字钮随之退场，停止入口统一到发送钮位（轨迹页 onStop 入口不变）。
   const runningStop =
@@ -123,12 +123,27 @@ export function ComposerRegion({
           : '发送'
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   // U5 #546：textarea 随内容增高（1 行起步，6 行封顶后内滚，见 .composer textarea 的 max-height）；
-  // 先归 auto 再取 scrollHeight，保证删除内容时能正确收缩。jsdom 里 scrollHeight 恒为 0，不影响断言。
+  // 先归 auto 再取 scrollHeight，保证删除内容时能正确收缩。宽度变化（面板拖宽、视口缩放）会改变折行，
+  // 经 ResizeObserver 一并重算，避免旧高度裁切内容；只认宽度变化，高度本身的变化不触发（防环）。
+  // jsdom 无 ResizeObserver（scrollHeight 恒为 0），宽度自适应仅浏览器生效，不影响断言。
   useLayoutEffect(() => {
     const el = textareaRef.current
     if (!el) return
-    el.style.height = 'auto'
-    el.style.height = el.scrollHeight + 'px'
+    const fit = () => {
+      el.style.height = 'auto'
+      el.style.height = el.scrollHeight + 'px'
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    let lastWidth = el.clientWidth
+    const observer = new ResizeObserver(entries => {
+      const width = entries[0].contentRect.width
+      if (Math.abs(width - lastWidth) < 0.5) return
+      lastWidth = width
+      fit()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [draft])
 
   return (

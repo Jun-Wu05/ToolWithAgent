@@ -249,7 +249,9 @@ export function App() {
     setDropOverlay(true)
   }
   const onDragOver = (event: DragEvent<HTMLDivElement>) => {
-    if (!canStageDrop || !hasDragFiles(event)) return
+    // 文件拖拽一律 preventDefault 允许 drop（只读身份 / 非对话页签由 onDrop 兜底拦截暂存），
+    // 否则浏览器不派发 drop 而直接打开文件、把用户带离工作台；非文件拖放不拦截，保留默认行为。
+    if (!hasDragFiles(event)) return
     event.preventDefault()
   }
   const onDragLeave = () => {
@@ -257,6 +259,8 @@ export function App() {
     if (dragDepth.current === 0) setDropOverlay(false)
   }
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    // 纯文本等非文件拖放不拦截，保留浏览器默认行为（如拖选中词进输入框）。
+    if (!hasDragFiles(event)) return
     event.preventDefault()
     dragDepth.current = 0
     setDropOverlay(false)
