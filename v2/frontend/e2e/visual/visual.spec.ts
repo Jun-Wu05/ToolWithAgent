@@ -189,7 +189,8 @@ for (const size of sizes) {
       test('upload-staging', async ({ page }) => {
         await mockApi(page, { conversations: 'main' })
         await openWorkspace(page, theme, FIREWALL_ID)
-        const composer = page.locator('.composer-toolbar')
+        // U5 #546：composer-toolbar 已随输入坞重排退场，就绪锚点改整个 dock 容器。
+        const composer = page.locator('.composer')
         await expect(composer).toBeVisible()
         await page.setInputFiles('input[aria-label="选择文件"]', join(HERE, '..', '..', 'public', 'samples', 'sample-firewall.log'))
         await expect(page.getByRole('group', { name: '待上传 sample-firewall.log' })).toBeVisible()

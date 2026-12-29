@@ -127,6 +127,38 @@ try {
   else if (!timeline.includes('message')) fail('消息未在文件校验后发出（等待校验超时或链路断裂）')
   else if (timeline.indexOf('upload') > timeline.indexOf('message')) fail('消息先于上传发出（携带链路时序错误）')
   else console.log('[e2e] PASS: 发送即携带全链（upload → 等待校验 → message）')
+
+  // 发送链收尾后等 textarea 恢复可用，再做 U5 的拖拽与粘贴（disabled 时不响应）。
+  const inputReady = Date.now() + 10000
+  while (Date.now() < inputReady && await page.getByLabel('消息内容').isDisabled().catch(() => true)) await page.waitForTimeout(300)
+
+  // 4) U5 #546：整页拖拽——dragenter 显示覆盖层，drop 进入待上传 chip。
+  // transfer 对象在浏览器页内构造；本脚本 eslint 按纯 node 环境检查，需显式声明该浏览器全局。
+  /* global DataTransfer */
+  const dragTransfer = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File(['2026-11-24 10:00:00 login ok src=1.2.3.4'], 'dragged-file.txt', { type: 'text/plain' }))
+    return transfer
+  })
+  await page.dispatchEvent('.app', 'dragenter', { dataTransfer: dragTransfer })
+  const overlayVisible = await page.getByText('松开以添加文件').isVisible().catch(() => false)
+  if (!overlayVisible) fail('拖入时未出现整页覆盖层（U5）')
+  else console.log('[e2e] PASS: 拖拽覆盖层显示')
+  await page.dispatchEvent('.app', 'drop', { dataTransfer: dragTransfer })
+  await page.getByRole('group', { name: '待上传 dragged-file.txt' }).waitFor({ timeout: 5000 })
+  console.log('[e2e] PASS: 拖放文件进入待上传 chip')
+  await page.getByRole('button', { name: '移除 dragged-file.txt' }).click()
+
+  // 5) U5 #546：粘贴文件进入待上传 chip。
+  const pasteTransfer = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File(['2026-11-24 10:00:00 login ok src=8.8.8.8'], 'pasted-file.txt', { type: 'text/plain' }))
+    return transfer
+  })
+  await page.getByLabel('消息内容').dispatchEvent('paste', { clipboardData: pasteTransfer })
+  await page.getByRole('group', { name: '待上传 pasted-file.txt' }).waitFor({ timeout: 5000 })
+  console.log('[e2e] PASS: 粘贴文件进入待上传 chip')
+  await page.getByRole('button', { name: '移除 pasted-file.txt' }).click()
 } catch (error) {
   fail('脚本异常: ' + String(error).slice(0, 300))
 }

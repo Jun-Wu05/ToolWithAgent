@@ -612,10 +612,73 @@ describe('V2 workbench', () => {
     renderApp()
     await screen.findByRole('heading', { name: '日志任务' })
     expect(screen.queryByRole('button', { name: '申请加入知识库' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '停止' }))
+    // U5 #546：停止入口统一到发送钮位（TaskHintBar 停止钮退场），主按钮运行中变「停止执行」。
+    fireEvent.click(screen.getByRole('button', { name: '停止执行' }))
     expect(api.cancelRun).not.toHaveBeenCalled()
     fireEvent.click(within(await screen.findByRole('dialog', { name: '停止执行' })).getByRole('button', { name: '停止执行' }))
     await waitFor(() => expect(api.cancelRun).toHaveBeenCalledWith('r2', 'cancel-token'))
+  })
+  it('turns the main button into stop during an active run and keeps Enter send (#546)', async () => {
+    vi.mocked(api.conversation).mockResolvedValue({ ...detail, runs: [{ id: 'run-1', status: 'running', kind: 'log_parse' }] })
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    const stop = screen.getByRole('button', { name: '停止执行' })
+    expect(stop.querySelector('[data-icon="stop"]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: '发送' })).not.toBeInTheDocument()
+    // 运行中 Enter 仍走发送链（#478 拦截顺序不动），主按钮与 Enter 的语义分叉为已知取舍。
+    fireEvent.change(screen.getByRole('textbox', { name: '消息内容' }), { target: { value: '运行中补充指令' } })
+    fireEvent.keyDown(screen.getByRole('textbox', { name: '消息内容' }), { key: 'Enter' })
+    await waitFor(() => expect(api.sendMessage).toHaveBeenCalledWith('conv-1', '运行中补充指令'))
+  })
+  it('shows the send hint only while the textarea is focused with content (#546)', async () => {
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    const textarea = screen.getByRole('textbox', { name: '消息内容' })
+    expect(screen.queryByText('Enter 发送 · Shift+Enter 换行')).not.toBeInTheDocument()
+    fireEvent.focus(textarea)
+    expect(screen.queryByText('Enter 发送 · Shift+Enter 换行')).not.toBeInTheDocument()
+    fireEvent.change(textarea, { target: { value: '帮我看下这份日志' } })
+    expect(screen.getByText('Enter 发送 · Shift+Enter 换行')).toBeInTheDocument()
+    fireEvent.blur(textarea)
+    expect(screen.queryByText('Enter 发送 · Shift+Enter 换行')).not.toBeInTheDocument()
+  })
+  it('stages pasted files into the pending list (#546)', async () => {
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    const textarea = screen.getByRole('textbox', { name: '消息内容' })
+    const file = new File(['2026-11-24 login ok'], 'pasted.log', { type: 'text/plain' })
+    const paste = new Event('paste', { bubbles: true, cancelable: true }) as Event & { clipboardData?: { files: File[] } }
+    paste.clipboardData = { files: [file] }
+    fireEvent(textarea, paste)
+    expect(screen.getByRole('group', { name: '待上传 pasted.log' })).toBeInTheDocument()
+  })
+  it('shows the drop overlay and stages dropped files (#546)', async () => {
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    const app = document.querySelector('.app') as HTMLElement
+    expect(screen.queryByText('松开以添加文件')).not.toBeInTheDocument()
+    fireEvent.dragEnter(app, { dataTransfer: { types: ['Files'] } })
+    expect(screen.getByText('松开以添加文件')).toBeInTheDocument()
+    fireEvent.dragLeave(app)
+    expect(screen.queryByText('松开以添加文件')).not.toBeInTheDocument()
+    fireEvent.dragEnter(app, { dataTransfer: { types: ['Files'] } })
+    fireEvent.drop(app, { dataTransfer: { types: ['Files'], files: [new File(['data'], 'dragged.log', { type: 'text/plain' })] } })
+    expect(screen.queryByText('松开以添加文件')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '待上传 dragged.log' })).toBeInTheDocument()
+  })
+  it('ignores drag and paste for read-only identities (#546)', async () => {
+    vi.mocked(api.me).mockResolvedValue({ id: 'dev', display_name: '开发者', role: 'developer' })
+    renderApp()
+    await screen.findByRole('heading', { name: '日志任务' })
+    const app = document.querySelector('.app') as HTMLElement
+    fireEvent.dragEnter(app, { dataTransfer: { types: ['Files'] } })
+    expect(screen.queryByText('松开以添加文件')).not.toBeInTheDocument()
+    const textarea = screen.getByRole('textbox', { name: '消息内容' })
+    const file = new File(['x'], 'pasted.log', { type: 'text/plain' })
+    const paste = new Event('paste', { bubbles: true, cancelable: true }) as Event & { clipboardData?: { files: File[] } }
+    paste.clipboardData = { files: [file] }
+    fireEvent(textarea, paste)
+    expect(screen.queryByRole('group', { name: '待上传 pasted.log' })).not.toBeInTheDocument()
   })
   it('does not show user write actions to Developer', async () => {
     vi.mocked(api.me).mockResolvedValue({ id: 'dev', display_name: '开发者', role: 'developer' })
