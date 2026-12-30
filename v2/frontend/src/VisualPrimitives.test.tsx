@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BrandMark, CopyButton, ContextPanel, ICON_NAMES, Icon, OverflowMenu, ResultCard, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens, overflowMenuPosition } from './VisualPrimitives'
+import { BrandMark, CopyButton, ContextPanel, ICON_NAMES, Icon, OverflowMenu, ResultCard, SegmentedControl, StatusText, TaskHintBar, ToolCallBlock, fmtMs, fmtTokens, overflowMenuPosition } from './VisualPrimitives'
 
 afterEach(cleanup)
 describe('approved visual primitives', () => {
@@ -236,6 +236,47 @@ describe('self-authored inline SVG icon set (#479)', () => {
     expect(mark).toHaveAttribute('aria-hidden', 'true')
     expect(mark?.textContent).toBe('')
     expect(mark?.querySelector('svg[data-icon="brand"]')).not.toBeNull()
+  })
+})
+
+describe('SegmentedControl (#548)', () => {
+  const options = [{ id: 'conversation', label: '对话' }, { id: 'trace', label: '轨迹' }] as const
+
+  it('renders a tablist with roving tabindex and correct aria-selected', () => {
+    render(<SegmentedControl label="工作区视图" value="conversation" options={options} onChange={vi.fn()} />)
+    const list = screen.getByRole('tablist', { name: '工作区视图' })
+    expect(within(list).getByRole('tab', { name: '对话' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(list).getByRole('tab', { name: '对话' })).toHaveAttribute('tabindex', '0')
+    expect(within(list).getByRole('tab', { name: '轨迹' })).toHaveAttribute('aria-selected', 'false')
+    expect(within(list).getByRole('tab', { name: '轨迹' })).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('moves selection and focus with arrow keys, Home/End and wraps around', () => {
+    const change = vi.fn()
+    render(<SegmentedControl label="工作区视图" value="conversation" options={options} onChange={change} />)
+    const list = screen.getByRole('tablist', { name: '工作区视图' })
+    screen.getByRole('tab', { name: '对话' }).focus()
+    fireEvent.keyDown(list, { key: 'ArrowRight' })
+    expect(change).toHaveBeenCalledWith('trace')
+    expect(screen.getByRole('tab', { name: '轨迹' })).toHaveFocus()
+    fireEvent.keyDown(list, { key: 'ArrowRight' })
+    expect(change).toHaveBeenLastCalledWith('conversation')
+    fireEvent.keyDown(list, { key: 'Home' })
+    expect(change).toHaveBeenLastCalledWith('conversation')
+    expect(screen.getByRole('tab', { name: '对话' })).toHaveFocus()
+    fireEvent.keyDown(list, { key: 'End' })
+    expect(change).toHaveBeenLastCalledWith('trace')
+    expect(screen.getByRole('tab', { name: '轨迹' })).toHaveFocus()
+    fireEvent.keyDown(list, { key: 'ArrowLeft' })
+    expect(change).toHaveBeenLastCalledWith('conversation')
+  })
+
+  it('keeps the first tab tabbable and nothing selected when the value is outside the options (tasks/runs views)', () => {
+    render(<SegmentedControl label="工作区视图" value="tasks" options={options} onChange={vi.fn()} />)
+    const list = screen.getByRole('tablist', { name: '工作区视图' })
+    expect(within(list).getByRole('tab', { name: '对话' })).toHaveAttribute('aria-selected', 'false')
+    expect(within(list).getByRole('tab', { name: '对话' })).toHaveAttribute('tabindex', '0')
+    expect(within(list).getByRole('tab', { name: '轨迹' })).toHaveAttribute('tabindex', '-1')
   })
 })
 
