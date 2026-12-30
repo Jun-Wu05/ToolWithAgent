@@ -247,10 +247,10 @@ U1（[#533](https://github.com/Jun-Wu05/ToolWithAgent/issues/533)）选定的方
 
 ### 4.5 输入坞（Composer，U5 #546 重做）
 
-- 容器：胶囊输入坞——`--radius-dock`（20px）圆角 + `--shadow-dock` 极轻阴影 + 1px 控件描边；单行起步（约 53px，空输入 ≤ 56px），随内容增高，textarea 6 行（151px）封顶后内部滚动；
+- 容器：胶囊输入坞——`--radius-dock`（20px）圆角 + `--shadow-dock` 极轻阴影 + 1px 控件描边；单行起步（约 53px，空输入 ≤ 56px），随内容增高，textarea 6 行（142px）封顶后内部滚动；
 - 布局：同一行内左侧「添加文件」图标钮（32px，ghost 态，aria-label 与 title 均为「添加文件」，禁用态 = `--faint` 图标）、中间 textarea（`--fs-card` / 1.5）、右侧圆形发送钮（32px，`--radius-pill`）；
 - 发送钮三态：禁用 = `--surface-inset` 底 + `--faint` 图标；可用 = 主色底 arrow-up 图标，aria-label「发送」，仅附件无文本时动作为上传、aria-label「上传」；运行中（存在活跃 Run 且 user 身份，且非请求在途 / 清数据 / 会话加载）= stop 图标，aria-label「停止执行」，点击走既有「停止执行」确认弹窗；请求在途时 aria-label 沿用「处理中…」/「上传校验中…」；
-- 提示文字：默认隐藏，textarea 聚焦且有内容时以 `--fs-caption` / `--faint` 显示在输入坞右下（浮层定位，不参与布局、不引起抖动）；
+- 提示文字：默认隐藏，textarea 聚焦且有内容时以 `--fs-caption` / `--faint` 显示在输入坞右下（浮层定位，不参与布局、不引起抖动）。已知取舍：末行铺满宽度时可能被提示压住末尾数字，提示在失焦或清空后消失，不为它预留高度（预留会使空输入高度超出 56px 上限）；
 - 焦点态：整个输入坞描边转主色，叠加 3px、14% 透明度的主色光环（`color-mix`）；
 - 附件 chips：待上传 chip 行内嵌在输入坞顶部，胶囊形（999px 圆角）、内嵌底色，超 5 份折叠为「+N」（O2）；
 - 整页拖拽与粘贴：拖入文件显示全窗口 `.drop-overlay`「松开以添加文件」（全站唯一虚线语义），松开进入待上传 chip；textarea 粘贴文件同样生效；只读观察身份与非对话页签不响应；

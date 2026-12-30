@@ -408,8 +408,8 @@
   font-size: var(--fs-card);
   line-height: 1.5;
   min-height: calc(var(--fs-card) * 1.5 + var(--space-2) * 2);
-  /* 6 行 = 行高 1.5 × 15px × 6 + 上下内边距 8px × 2 ≈ 151px；由 ComposerRegion 的自动增高配合内滚。 */
-  max-height: 151px;
+  /* 6 行 = 行高 1.5 × 14px（--fs-card）× 6 + 上下内边距 8px × 2 = 142px；由 ComposerRegion 的自动增高配合内滚。 */
+  max-height: 142px;
   overflow-y: auto;
   padding: var(--space-2) var(--space-3);
   outline: none;

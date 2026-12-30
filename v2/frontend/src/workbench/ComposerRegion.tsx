@@ -122,7 +122,7 @@ export function ComposerRegion({
           ? '上传'
           : '发送'
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  // U5 #546：textarea 随内容增高（1 行起步，6 行封顶后内滚，见 .composer textarea 的 max-height）；
+  // U5 #546：textarea 随内容增高（1 行起步，6 行封顶后内滚，见 .composer textarea 的 max-height: 142px）；
   // 先归 auto 再取 scrollHeight，保证删除内容时能正确收缩。宽度变化（面板拖宽、视口缩放）会改变折行，
   // 经 ResizeObserver 一并重算，避免旧高度裁切内容；只认宽度变化，高度本身的变化不触发（防环）。
   // jsdom 无 ResizeObserver（scrollHeight 恒为 0），宽度自适应仅浏览器生效，不影响断言。
@@ -294,9 +294,10 @@ export function ComposerRegion({
             onFocus={() => setComposerFocused(true)}
             onBlur={() => setComposerFocused(false)}
             onPaste={event => {
-              // U5 #546：粘贴文件直接进入待上传清单；身份与禁用守卫与拖拽（App.tsx）一致。
+              // U5 #546：粘贴文件直接进入待上传清单；身份与禁用守卫与拖拽（App.tsx）一致，
+              // 上传中（uploading）同样拒绝——在途批次按既有快照上传，新暂存只会滞留到下一轮。
               const files = event.clipboardData?.files
-              if (files && files.length > 0 && identity?.role === 'user' && !textareaDisabled) {
+              if (files && files.length > 0 && identity?.role === 'user' && !textareaDisabled && !uploading) {
                 event.preventDefault()
                 onStageFiles(files)
               }
