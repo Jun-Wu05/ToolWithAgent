@@ -28,8 +28,9 @@ import urllib.request
 from pathlib import Path
 
 HOST = "127.0.0.1"
-API_PORT = 8100
-WEB_PORT = 5173
+# 端口可用环境变量覆盖（#546：双 Agent 并行时按线隔离——master 线 8000，V2 线 8112/5175）。
+API_PORT = int(os.environ.get("API_PORT", "8100"))
+WEB_PORT = int(os.environ.get("WEB_PORT", "5173"))
 HEALTH_PATH = "/health/live"
 HEALTH_TIMEOUT_SECONDS = 30.0
 INSTALL_MARKER = ".v2-dev-installed"
@@ -258,7 +259,7 @@ def main() -> int:
         print(f"[dev] API 就绪 http://{HOST}:{API_PORT} ，启动 Worker 与前端 …", flush=True)
         processes.append(("worker", spawn("worker", [str(python), "-m", "toolwithagent_v2.runtime.worker"],
                                           cwd=repo, env=env)))
-        processes.append(("web", spawn("web", [npm, "run", "dev", "--", "--strictPort"],
+        processes.append(("web", spawn("web", [npm, "run", "dev", "--", "--strictPort", "--port", str(WEB_PORT)],
                                        cwd=repo / "v2" / "frontend", env=env)))
         print(f"[dev] 全部就绪：前端 http://{HOST}:{WEB_PORT} ，API http://{HOST}:{API_PORT} 。Ctrl+C 一键停止。", flush=True)
         while True:
