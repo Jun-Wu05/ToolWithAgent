@@ -338,6 +338,9 @@ select { font-size: var(--fs-secondary); }
 /* #529：破坏性项用错误色，悬停不弱化为普通底色。 */
 .overflow-item.danger { color: var(--danger); }
 .overflow-item.danger:hover:not(:disabled) { background: var(--tint-danger); }
+/* U6 #548：菜单顶部的只读会话信息块（非 menuitem、不进 Tab 序）。 */
+.overflow-header { padding: 6px 12px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border-subtle); }
+.overflow-header p { font-size: var(--fs-caption); color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .empty-state {
   height: 100%;

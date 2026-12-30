@@ -174,79 +174,126 @@
   height: 100dvh;
   background: var(--surface-card);
 }
+/* 顶栏（U6 #548：两条横栏合并为单行 48px） */
 .workspace-header {
-  min-height: 57px;
-  height: auto;
+  height: 48px;
   flex: none;
   background: var(--surface-card);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 28px;
-  gap: 16px;
+  padding: 0 var(--space-5);
+  gap: var(--space-4);
 }
-.workspace-header > div:first-child,
-.workspace-title { min-width: 0; }
-.workspace-header h1 { font-size: var(--fs-title); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.workspace-title > h1 { display: inline; margin-right: 6px; }
-.workspace-header p { font-size: var(--fs-caption); color: var(--muted-foreground); margin-top: 3px; font-variant-numeric: tabular-nums; }
-.workspace-title > p { margin: 2px 0 0; }
+.workspace-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.workspace-title > h1 {
+  font-size: var(--fs-title);
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 标题内联编辑（U6）：展示态是按钮（点击/F2 进编辑态），hover 露出可编辑底色。
+   注意不要用负外边距抵消内边距——负边距会让父级的固有宽度计算缩水，短标题也会被误截断（几何探针实测）。 */
+.title-edit {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: inherit;
+  line-height: 1.4;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.title-edit:hover { background: var(--surface-inset); }
 .rename-input {
   font-size: var(--fs-title);
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 2px 8px;
+  border-radius: var(--radius-control);
+  padding: 2px var(--space-2);
   background: var(--surface-card);
   color: var(--foreground);
-  margin-right: 8px;
+  max-width: 100%;
 }
-.rename-trigger { opacity: .65; padding: 0 4px; display: inline-flex; align-items: center; gap: 4px; }
-.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.workspace-header .header-actions { flex: none; }
+.workspace-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+  flex: none;
+}
+.header-actions { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+
+/* 分段控件（U6：对话/轨迹；tablist 语义与方向键由 SegmentedControl 提供，选中态用底色分层不另设描边阴影） */
+.segmented-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-inset);
+  border-radius: var(--radius-control);
+  flex: none;
+}
+.segmented-control > button {
+  border: 0;
+  background: transparent;
+  padding: 3px 14px;
+  border-radius: calc(var(--radius-control) - 2px);
+  font-size: var(--fs-secondary);
+  line-height: 1.4;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.segmented-control > button:hover { color: var(--foreground); }
+.segmented-control > button[aria-selected=true] {
+  background: var(--surface-card);
+  color: var(--foreground);
+  font-weight: var(--fw-medium);
+}
+
+/* 「结果与产物」图标钮与产物计数角标（U6） */
 .header-actions .icon-button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  width: auto;
-  min-width: 34px;
-  padding-inline: 8px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  position: relative;
 }
-
-.workspace-tabs {
-  display: flex;
-  gap: 24px;
-  padding: 0 28px;
-  min-height: 44px;
-  flex: none;
-  border-bottom: 1px solid var(--border-subtle);
-  align-items: stretch;
-  overflow-x: auto;
-}
-.workspace-tabs > button {
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  padding: 8px 0;
-  font-size: var(--fs-secondary);
-  white-space: nowrap;
-  color: var(--muted-foreground);
-}
-.workspace-tabs > button[aria-selected=true] {
-  color: var(--foreground);
-  border-bottom-color: var(--primary);
-  font-weight: 600;
-}
-.workspace-task-status {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.results-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--tint-primary);
+  color: var(--primary);
   font-size: var(--fs-caption);
-  white-space: nowrap;
+  font-weight: var(--fw-semibold);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 /* Split layout & resource workspace */
@@ -348,14 +395,13 @@
     font-size: 20px;
     line-height: 1;
   }
-  .workspace-header { padding: 10px 12px 10px 56px; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
-  .workspace-header h1 { font-size: var(--fs-card); }
-  .header-actions { gap: 4px; }
-  .workspace-header .header-actions { max-width: 100%; flex: 1; justify-content: flex-end; }
-  .header-actions > .button-text { max-width: 130px; white-space: normal; font-size: var(--fs-caption); }
-  .workspace-header .header-actions > .button-secondary { font-size: var(--fs-caption); padding: 6px 8px; }
-  .workspace-tabs { padding: 0 16px; gap: 20px; }
-  .workspace-task-status { display: none; }
+  .workspace-header { padding: 0 12px 0 56px; gap: 8px; }
+  .workspace-title { gap: var(--space-2); }
+  .workspace-title > h1 { font-size: var(--fs-card); }
+  .header-actions { gap: var(--space-1); }
+  .header-actions > .button-secondary { font-size: var(--fs-caption); padding: 4px 8px; min-height: 28px; }
+  .segmented-control > button { padding: 3px 10px; }
+  .workspace-status { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
