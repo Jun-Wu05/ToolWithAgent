@@ -18,6 +18,7 @@ export type IconName =
   | 'trash'
   | 'tasks'
   | 'runs'
+  | 'folder'
   | 'arrow-up'
   | 'stop'
 
@@ -38,6 +39,7 @@ export const ICON_NAMES: readonly IconName[] = [
   'trash',
   'tasks',
   'runs',
+  'folder',
   'arrow-up',
   'stop',
 ] as const
@@ -97,6 +99,9 @@ export function Icon({ name, size = 14, className = '' }: { name: IconName; size
       return <svg {...common}><path d="M3 4.5l1 1 1.5-1.5M7.5 4.5h5" /><path d="M3 8.5l1 1 1.5-1.5M7.5 8.5h5" /><path d="M3 12.5l1 1 1.5-1.5M7.5 12.5h5" /></svg>
     case 'runs':
       return <svg {...common}><path d="M2 8.5h2.8l1.6-4.5 3.2 8 1.6-3.5H14" /></svg>
+    case 'folder':
+      // 「结果与产物」（U6 #548）：带标签页缺口的文件夹轮廓。
+      return <svg {...common}><path d="M2.5 12.5v-8a1 1 0 0 1 1-1h3l1.5 2h5.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1Z" /></svg>
     case 'arrow-up':
       return <svg {...common}><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
     case 'stop':
@@ -141,6 +146,52 @@ export function StatusDot({ status }: { status: string }) {
 
 export function StatusText({ status, label, className = '' }: { status: string; label?: string; className?: string }) {
   return <span className={'status-text tone-' + statusInfo(status).tone + ' ' + className}><StatusDot status={status} /><span>{label || statusInfo(status).label}</span></span>
+}
+
+/** 分段控件（U6 #548）：顶栏「对话/轨迹」的分段 tablist。roving tabindex + ←/→/Home/End 在选项间移动并触发切换；
+ *  value 不在选项内时（我的任务/我的执行视图）首项保持可 Tab 进入、两项均不选中。 */
+export function SegmentedControl<T extends string>({ label, value, options, onChange }: {
+  label: string
+  value: T
+  options: readonly { id: T; label: string }[]
+  onChange: (id: T) => void
+}) {
+  const tabbable = options.some(option => option.id === value) ? value : options[0]?.id
+  return (
+    <div
+      className="segmented-control"
+      role="tablist"
+      aria-label={label}
+      onKeyDown={event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+        const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')]
+        const index = tabs.indexOf(document.activeElement as HTMLButtonElement)
+        if (index < 0) return
+        event.preventDefault()
+        const next =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? tabs.length - 1
+              : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length
+        tabs[next]?.click()
+        tabs[next]?.focus()
+      }}
+    >
+      {options.map(option => (
+        <button
+          key={option.id}
+          type="button"
+          role="tab"
+          aria-selected={value === option.id}
+          tabIndex={option.id === tabbable ? 0 : -1}
+          onClick={() => onChange(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 export function TaskHintBar({ state, status, title, description, children }: {
@@ -194,7 +245,7 @@ export function overflowMenuPosition(trigger: { top: number; bottom: number; lef
  *  键盘支持：Esc 关闭并归还焦点到触发钮；菜单内 ↑/↓/Home/End 在可用项间移动焦点。
  *  #529：菜单 portal 到 body 并固定定位（见 overflowMenuPosition），顶栏等被裁剪容器内不再被吞；
  *  破坏性项用 danger 标记（错误色），禁用项经 disabledReason 悬停显示原因。 */
-export function OverflowMenu({ items, label = '更多操作' }: { items: OverflowItem[]; label?: string }) {
+export function OverflowMenu({ items, label = '更多操作', header }: { items: OverflowItem[]; label?: string; header?: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState<{ left: number; top: number; placement: 'down' | 'up' } | null>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -236,6 +287,7 @@ export function OverflowMenu({ items, label = '更多操作' }: { items: Overflo
     {open && createPortal(
       <div ref={list} className="overflow-list" role="menu" aria-label={label} data-placement={position?.placement || 'down'} onKeyDown={moveFocus}
         style={position ? { left: position.left, top: position.top } : { visibility: 'hidden' }}>
+        {header != null && <div className="overflow-header">{header}</div>}
         {items.map(item => <button key={item.key} type="button" role="menuitem" className={'overflow-item' + (item.danger ? ' danger' : '')} disabled={item.disabled}
           title={item.disabled && item.disabledReason ? item.disabledReason : undefined}
           onClick={() => { close(true); item.onSelect() }}>{item.label}</button>)}

@@ -263,7 +263,11 @@ for (const size of sizes) {
       test('mapping-workspace', async ({ page }) => {
         const traffic = await mockApi(page, { conversations: 'mapping' })
         await openWorkspace(page, theme, MAPPING_ID)
-        // 映射摘要卡的主按钮「查看完整结果」打开映射工作区。
+        // #548：先等懒加载内容（各产物明细）落定，再点「查看完整结果」。此前摘要卡标题一出现就点：
+        // 按钮上方的卡片还在流入，Playwright 把按钮滚入视口的落点随那一刻的渲染进度漂移，面板打开后的
+        // 滚动锚定跟着抖动（实测同一组合的对话列 scrollTop 多值落点；U6 顶栏变矮后在门禁里约 1/4 概率
+        // 失配）。对产物接口注入 0–400ms 随机延迟可在改动前后两版复现，改为落定后点击则恒定。
+        await traffic.expectSettled()
         await page.getByRole('button', { name: '查看完整结果' }).click()
         const workspace = page.getByRole('region', { name: '字段映射结果' })
         await expect(workspace.getByRole('heading', { level: 2, name: '字段映射结果' })).toBeVisible()
