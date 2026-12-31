@@ -310,6 +310,19 @@ describe('V2 workbench', () => {
       expect(api.renameConversation).not.toHaveBeenCalled()
       expect(screen.queryByRole('textbox', { name: '会话名称' })).not.toBeInTheDocument()
     })
+    it('保存失败时保留编辑态并提示错误', async () => {
+      vi.mocked(api.renameConversation).mockRejectedValue(new Error('名称已被占用'))
+      renderApp()
+      const heading = await screen.findByRole('heading', { name: '日志任务' })
+      fireEvent.click(within(heading).getByRole('button', { name: '日志任务' }))
+      const input = screen.getByRole('textbox', { name: '会话名称' })
+      fireEvent.change(input, { target: { value: '重复的名字' } })
+      fireEvent.keyDown(input, { key: 'Enter' })
+      expect(await screen.findByRole('alert')).toHaveTextContent('名称已被占用')
+      // 失败不打断编辑：输入框与草稿保留，可直接改名再存。
+      expect(screen.getByRole('textbox', { name: '会话名称' })).toHaveValue('重复的名字')
+      expect(screen.getByRole('heading', { name: '日志任务' })).toBeInTheDocument()
+    })
     it('空会话标题不可进编辑（#505 O4），任务视图标题同样只读', async () => {
       vi.mocked(api.conversation).mockResolvedValue({ ...detail, files: [], runs: [] })
       renderApp()
